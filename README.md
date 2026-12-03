@@ -16,12 +16,15 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 - In Steam, unsubscribe from every Workshop mod for *Knights of the Old Republic II*.
 - Install *Star Wars: The Old Republic* (free to play). Setup needs it.
 - Install the [Microsoft .NET 9 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/9.0).
-- Free space: about **185 GB** on a normal Windows (NTFS) drive while installing, plus about **51 GB** for the downloads.
+- Free space: about **185 GB** on a normal Windows (NTFS) drive while installing, plus about **51 GB** for the downloads (about **29 GB** without the upscaled cutscenes).
   The first time you open the launcher it shrinks the install to about **76 GB** in the background (about an hour; you can play meanwhile).
 
 **2. Install**
 - Download **`KJA-Setup.exe`** from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.4) into an empty folder, for example `D:\KJA_Setup`, and run it.
 - Check the folders it found. Set **Install Kotor Academy to** to a short path without spaces, for example `D:\KotorAcademy`.
+- **Upscaled cutscenes** is ticked: Setup downloads the 1080p HD cutscenes (about 22 GB more). Untick it to keep the game's original
+  cutscenes. If that one download does not finish, Setup installs with the original cutscenes; to add the upscaled ones later, put
+  `k2rs_30fps_1920x1080.7z` in the **Downloaded mod archives** folder and press **Install / Repair**.
 - Press **Download and install**. Setup downloads the Kotor Academy files and every mod archive from its author's own page and checks
   each file. A download window opens as soon as the first file needs a click, while the other downloads carry on: sign in to Nexus Mods
   there (a free account is fine) and press **Slow download** for each Nexus file (22 files); one more file needs one click. Interrupted? Run Setup again; it continues.

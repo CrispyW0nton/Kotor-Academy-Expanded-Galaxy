@@ -6,7 +6,7 @@ Artwork, audio and game-derived files are not covered (see the main README).
 | Folder | What it is | Built with |
 |---|---|---|
 | `launcher/` | The Kotor Academy launcher: Play, Configure, Check for Updates, Verify, bug reports. Launcher design, artwork and original audio by Thor110, adapted at his request. | .NET 9 SDK (Windows) |
-| `setup/` | `KJA-Setup.exe`: installs Kotor Academy from your own games, the mod archives you downloaded, and our content pack. Every file is checked against its SHA-256. | Python 3.14 + PyInstaller 6.19 |
+| `setup/` | `KJA-Setup.exe`: installs Kotor Academy from your own games, the mod archives you downloaded, and our content pack. Every file is checked against its SHA-256. The upscaled cutscenes are optional: unticked or not downloaded, the game's original cutscenes are used. Current files: `kja_setup_app_v023.py` (window), `kja_direct_setup_v015.py` (engine), `kja_direct_update_v010.py` (updater); older versions are kept for reference. | Python 3.14 + PyInstaller 6.19 |
 | `downloader/` | `kja-dl.exe`, bundled in `KJA-Setup.exe` and run as a separate program: downloads the mod archives from their authors' pages and checks each file's SHA-256; files that need a click or a sign-in open in its own window. GPL-3.0-or-later; parts adapted from Wabbajack (see `downloader/THIRD_PARTY_NOTICES.md`). | .NET 9 SDK (Windows) |
 | `backend/` | The installed backend (`KotorAcademy.exe`): starts a session, applies signed updates (delta-update), verifies files. | Python 3.14 + PyInstaller 6.19 |
 | `bridge/` | The bridge (`kja-bridge-k2.dll`) loaded into each campaign: real-time combat, first person, space combat, the console and the other gameplay systems. See `bridge/BUILD.md`. | MSVC 14.44, x86 |
@@ -26,6 +26,7 @@ dotnet publish launcher/src/Launcher.Wpf/Launcher.Wpf.csproj -c Release -o out/l
 cd setup
 pyinstaller KJA-Setup.spec
 ```
+Put `kja-dl.exe` (built from `downloader/`), its `LICENSE-GPL-3.0.txt` and `THIRD_PARTY_NOTICES.md` next to the spec first; Setup bundles them.
 Setup also needs `7z.exe` / `7z.dll` (7-Zip, LGPL) and `innoextract.exe` (zlib licence) next to it. They come in `KJA-tools.zip` on each release, with their licences.
 
 **Backend**

@@ -2,10 +2,10 @@
 
 
 a = Analysis(
-    ['kja_setup_app_v017.py'],
+    ['kja_setup_app_v023.py'],
     pathex=['.'],
     binaries=[],
-    datas=[('GoldIcon_v004.ico', '.'), ('setup_lockup_440.png', '.')],
+    datas=[('kja-dl.exe', '.'), ('LICENSE-GPL-3.0.txt', '.'), ('THIRD_PARTY_NOTICES.md', '.'), ('GoldIcon_v004.ico', '.'), ('setup_lockup_440.png', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
