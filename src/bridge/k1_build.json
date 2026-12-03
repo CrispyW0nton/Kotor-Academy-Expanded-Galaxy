@@ -1,0 +1,86 @@
+{
+ "units": [
+  {
+   "unit": "bridge",
+   "source": "bridge/native/bridge_root_registration_JR01_v001.cpp",
+   "options": [
+    "/I\"bridge/native\"",
+    "/I\"bridge/native\"",
+    "/c",
+    "/bigobj",
+    "/nologo",
+    "/std:c++17",
+    "/EHsc",
+    "/MT",
+    "/O2",
+    "/Oy-",
+    "/DNDEBUG",
+    "/DKJA_LEVELPICK_K1",
+    "/DWIN32_LEAN_AND_MEAN",
+    "/DNOMINMAX",
+    "/D_CRT_SECURE_NO_WARNINGS",
+    "/I\"bridge/base/k2/v004\"",
+    "/I\"bridge/native\""
+   ],
+   "object": "obj/k1/bridge.obj",
+   "reference_object_sha256": "439fc4f23157923a2f350b9fe50a2f7b644cf15e1cc831763ef29e8b8b4059f0",
+   "files": 1243
+  },
+  {
+   "unit": "console",
+   "source": "console/native/s1_transaction_console_JR01_v001.cpp",
+   "options": [
+    "\"/c\"",
+    "\"/bigobj\"",
+    "\"/nologo\"",
+    "\"/std:c++17\"",
+    "\"/EHsc\"",
+    "\"/MT\"",
+    "\"/O2\"",
+    "\"/Oy-\"",
+    "\"/DNDEBUG\"",
+    "\"/DWIN32_LEAN_AND_MEAN\"",
+    "\"/DNOMINMAX\"",
+    "\"/D_CRT_SECURE_NO_WARNINGS\"",
+    "/I\"console/base/k2/v004\"",
+    "/I\"console/native\""
+   ],
+   "object": "obj/k1/console.obj",
+   "reference_object_sha256": "ed3b045a3683e3e8b6ac07cc4196b94967120f5b17e4b7cb253958e8a4da286b",
+   "files": 12
+  }
+ ],
+ "link": {
+  "options": [
+   "/nologo",
+   "/DLL",
+   "/MACHINE:X86",
+   "/SAFESEH",
+   "/DYNAMICBASE",
+   "/NXCOMPAT",
+   "/INCREMENTAL:NO",
+   "/DEF:exports.def",
+   "/OUT:out/k1/kja-bridge-k2.dll",
+   "/IMPLIB:out/k1/kja-bridge-k2.lib",
+   "kernel32.lib",
+   "user32.lib",
+   "bcrypt.lib",
+   "gdi32.lib",
+   "winspool.lib",
+   "shell32.lib",
+   "ole32.lib",
+   "oleaut32.lib",
+   "uuid.lib",
+   "comdlg32.lib",
+   "advapi32.lib"
+  ],
+  "objects": [
+   "obj/k1/bridge.obj",
+   "obj/k1/imports.obj",
+   "obj/k1/console.obj"
+  ],
+  "output": "out/k1/kja-bridge-k2.dll",
+  "import_stub": "ml /nologo /safeseh /c /Fo obj/k1/imports.obj imports.asm"
+ },
+ "shipped_sha256": "ec102d419aae8d5a312becf3170ae4110f743db41a9c02f48eb5415ae1528941"
+}

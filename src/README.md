@@ -8,8 +8,10 @@ Artwork, audio and game-derived files are not covered (see the main README).
 | `launcher/` | The Kotor Academy launcher: Play, Configure, Check for Updates, Verify, bug reports. Launcher design, artwork and original audio by Thor110, adapted at his request. | .NET 9 SDK (Windows) |
 | `setup/` | `KJA-Setup.exe`: installs Kotor Academy from your own games, the mod archives you downloaded, and our content pack. Every file is checked against its SHA-256. | Python 3.14 + PyInstaller 6.19 |
 | `backend/` | The installed backend (`KotorAcademy.exe`): starts a session, applies signed updates (delta-update), verifies files. | Python 3.14 + PyInstaller 6.19 |
+| `bridge/` | The bridge (`kja-bridge-k2.dll`) loaded into each campaign: real-time combat, first person, space combat, the console and the other gameplay systems. See `bridge/BUILD.md`. | MSVC 14.44, x86 |
+| `openjk/` | The modified OpenJK (Jedi Academy) runtime: engine and game library (GPL version 2 only). See `openjk/BUILD.md`; the renderer and the space combat runtime are under the written offer in `openjk/SOURCE_OFFER.md`. | MSVC, x64 |
 
-The Jedi Academy runtime (modified OpenJK) is published separately: see `KJA_OpenJK_source_*.zip` on the releases page.
+The same OpenJK source also comes as `KJA_OpenJK_source_*.zip` with each release.
 
 ## Building
 

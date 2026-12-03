@@ -1,0 +1,84 @@
+{
+ "units": [
+  {
+   "unit": "bridge",
+   "source": "bridge/native/bridge_root_registration_JR01_v001.cpp",
+   "options": [
+    "/cgthreads1",
+    "/c",
+    "/bigobj",
+    "/nologo",
+    "/std:c++17",
+    "/EHsc",
+    "/MT",
+    "/O2",
+    "/Oy-",
+    "/DNDEBUG",
+    "/DWIN32_LEAN_AND_MEAN",
+    "/DNOMINMAX",
+    "/D_CRT_SECURE_NO_WARNINGS",
+    "/I\"bridge/base/k2/v004\"",
+    "/I\"bridge/native\""
+   ],
+   "object": "obj/k2/bridge.obj",
+   "reference_object_sha256": "ba6bb3eeaa9e769b0f3db5d8fa73b4b34f6125048d01440924672d250d43f406",
+   "files": 1259
+  },
+  {
+   "unit": "console",
+   "source": "console/native/s1_transaction_console_JR01_v001.cpp",
+   "options": [
+    "/cgthreads1",
+    "\"/c\"",
+    "\"/bigobj\"",
+    "\"/nologo\"",
+    "\"/std:c++17\"",
+    "\"/EHsc\"",
+    "\"/MT\"",
+    "\"/O2\"",
+    "\"/Oy-\"",
+    "\"/DNDEBUG\"",
+    "\"/DWIN32_LEAN_AND_MEAN\"",
+    "\"/DNOMINMAX\"",
+    "\"/D_CRT_SECURE_NO_WARNINGS\"",
+    "/I\"console/base/k2/v004\"",
+    "/I\"console/native\""
+   ],
+   "object": "obj/k2/console.obj",
+   "reference_object_sha256": "12d92a16eb78ad5a3391d1bb52574b5a04dc999e0833997f4056064539ae03bb",
+   "files": 12
+  }
+ ],
+ "link": {
+  "options": [
+   "/nologo",
+   "/DLL",
+   "/MACHINE:X86",
+   "/SAFESEH",
+   "/DYNAMICBASE",
+   "/NXCOMPAT",
+   "/INCREMENTAL:NO",
+   "/DEF:exports.def",
+   "/OUT:out/k2/kja-bridge-k2.dll",
+   "/IMPLIB:out/k2/kja-bridge-k2.lib",
+   "kernel32.lib",
+   "user32.lib",
+   "bcrypt.lib",
+   "gdi32.lib",
+   "winspool.lib",
+   "shell32.lib",
+   "ole32.lib",
+   "oleaut32.lib",
+   "uuid.lib",
+   "comdlg32.lib",
+   "advapi32.lib"
+  ],
+  "objects": [
+   "obj/k2/bridge.obj",
+   "obj/k2/console.obj"
+  ],
+  "output": "out/k2/kja-bridge-k2.dll",
+  "import_stub": null
+ },
+ "shipped_sha256": "9e084c104449d2c870b95052cb4cfd9c9420b64d962e1f90be375af001a9b52a"
+}

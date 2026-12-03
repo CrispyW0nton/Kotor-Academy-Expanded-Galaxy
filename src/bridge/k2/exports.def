@@ -1,0 +1,16 @@
+LIBRARY "kja-bridge-k2"
+EXPORTS
+    KJA_OnCastControllersApplied @1
+    KjaBeforeCull @2
+    KjaBeforeRender @3
+    KjaConsole=KjaS1ConsoleGateV1 @4
+    KjaFpvPartsBegin @5
+    KjaFpvPartsEnd @6
+    KjaFpvShadowBegin @7
+    KjaFpvShadowEnd @8
+    KjaFrame @9
+    KjaKeyboard @10
+    KjaMouse @11
+    KjaPoseBeforeSkin @12
+    KjaUaFrameV1 @13 DATA
+    KjaS1InvocationObserverV1 @14 DATA
