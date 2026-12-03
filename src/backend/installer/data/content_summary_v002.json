@@ -1,0 +1,45 @@
+{
+  "bytes": 43120152966,
+  "candidate": "candidate009_v087_h26f_showcase13r",
+  "counts": {
+    "dev_test_excluded": {
+      "bytes": 51555137,
+      "files": 30
+    },
+    "original_attributed": {
+      "bytes": 2253733,
+      "files": 21
+    },
+    "player_owned_derivative_shipped": {
+      "bytes": 10631953,
+      "files": 217
+    },
+    "third_party": {
+      "bytes": 1018880,
+      "files": 1
+    },
+    "third_party_swtor_gated": {
+      "bytes": 529471548,
+      "files": 141
+    },
+    "unclear": {
+      "bytes": 42525221715,
+      "files": 16008
+    }
+  },
+  "files": 16418,
+  "latest_at_capture": "2026-11-16 00:02",
+  "latest_pointer_sha256": "9b0a5dae141c41b93912a29b6c41166217d8e62912a3efaf3c24c9f2ec5e1480",
+  "limits": [
+    "No published 13s observed at capture; current publication used, never unpublished build trees",
+    "Unclear entries include possible TSLRCM/inherited content and are all excluded from payload",
+    "Project-original attribution is exact earlier evidence, not a new authorship assertion",
+    "Director decisions supersede 217 recipe blockers; stock JKA archives remain local-only",
+    "No complete baseline, native launch, source/notices or clean-machine acceptance claimed"
+  ],
+  "manifest_sha256": "c09aa4b7b9cc56b6bd89f8630bd63941135251755c5ac0e6a74ec12fe6626250",
+  "published_13s_or_later": false,
+  "release_ready": false,
+  "schema": 1,
+  "verified_files": 379
+}

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0-windows</TargetFramework><UseWPF>true</UseWPF><AssemblyName>Launcher.Wpf.Review</AssemblyName></PropertyGroup>
+ <ItemGroup><ProjectReference Include="../../src/Launcher.Wpf/Launcher.Wpf.csproj" /></ItemGroup>
+</Project>

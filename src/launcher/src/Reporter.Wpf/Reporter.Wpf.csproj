@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net9.0-windows</TargetFramework><UseWPF>true</UseWPF></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Reporter.Core/Reporter.Core.csproj" /></ItemGroup>
+  <ItemGroup><Resource Include="Assets/lockup_720.png" /></ItemGroup>
+</Project>

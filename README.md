@@ -63,7 +63,7 @@ Press **Check for Updates** in the launcher. The update downloads in the backgro
 ## Credits and licences
 Kotor Academy builds on the work of many others. See [CREDITS.md](CREDITS.md) and the licence texts in [licenses](licenses).
 
-- Our own source code is free software under the **GNU General Public License, version 2 or (at your option) any later
+- Our own source code ([src](src): the launcher, Setup and the installed backend) is free software under the **GNU General Public License, version 2 or (at your option) any later
   version** ([LICENSE](LICENSE), `GPL-2.0-or-later`), with the permission in [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
 - The Jedi Academy runtime is a modified [OpenJK](https://github.com/JACoders/OpenJK) (GPL version 2 only, based on commit
   260c59c2907187af555a676fe0cc798893bf7757). Its source and build files come with every release (`KJA_OpenJK_source_v0.2.1.zip`); for the renderer and the space

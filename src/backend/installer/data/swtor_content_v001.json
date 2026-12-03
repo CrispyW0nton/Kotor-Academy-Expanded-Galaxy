@@ -1,0 +1,3010 @@
+{
+  "candidate": "candidate009_v086_h26f_showcase13q",
+  "classification": "third-party SWTOR-derived, shipped by director decision, install gated on SWTOR",
+  "director_decision": "director-swtor-beta-2026-11-16",
+  "features": {
+    "Cathar female character creator": {
+      "bytes": 206702216,
+      "files": 38
+    },
+    "Cathar male character creator": {
+      "bytes": 207882172,
+      "files": 45
+    },
+    "Nautolan female character creator": {
+      "bytes": 38536224,
+      "files": 24
+    },
+    "Nautolan male character creator": {
+      "bytes": 38536224,
+      "files": 24
+    },
+    "Sullustan male character creator": {
+      "bytes": 15794308,
+      "files": 3
+    },
+    "Togruta character creator": {
+      "bytes": 22020404,
+      "files": 7
+    }
+  },
+  "files": [
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf01ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf01ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf01.mdl",
+          "kcxfa1.mdl",
+          "kcxfb1.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf01ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf01hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "375ecf58d4eeaabcb5c674d9156a37d1f955fe4245b813c5ad78528dfbcbac2c",
+      "target": "GAME/Override/kcxf01hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf01.mdl",
+          "kcxfa1.mdl",
+          "kcxfb1.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf01hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 786476,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxhfa02_tga",
+      "origin": "swtor_derived",
+      "sha256": "b7fb067c62357b03543606c356b79350743f8aed36c7c49c38a27d2cee0584f0",
+      "target": "GAME/Override/kcxhfa02.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxfa1.mdl",
+          "kcxfa2.mdl",
+          "kcxfa3.mdl",
+          "kcxfa4.mdl",
+          "kcxfa5.mdl",
+          "kcxfa6.mdl",
+          "kcxfa7.mdl",
+          "kcxfa8.mdl",
+          "kcxfa9.mdl",
+          "kcxfc1.mdl",
+          "kcxfc2.mdl",
+          "kcxfc3.mdl",
+          "kcxfc4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxhfa02.tga",
+        "portrait_rows": [],
+        "role": "hair texture"
+      }
+    },
+    {
+      "bytes": 786476,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxhfa08_tga",
+      "origin": "swtor_derived",
+      "sha256": "e3b75568e521e610ab4da59c3b98812b71f3a586c4eef1d807cdd92c0857ff2b",
+      "target": "GAME/Override/kcxhfa08.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxfb1.mdl",
+          "kcxfb2.mdl",
+          "kcxfb3.mdl",
+          "kcxfb4.mdl",
+          "kcxfb5.mdl",
+          "kcxfb6.mdl",
+          "kcxfb7.mdl",
+          "kcxfb8.mdl",
+          "kcxfb9.mdl",
+          "kcxfd1.mdl",
+          "kcxfd2.mdl",
+          "kcxfd3.mdl",
+          "kcxfd4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxhfa08.tga",
+        "portrait_rows": [],
+        "role": "hair texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf02ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf02ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf02.mdl",
+          "kcxfa2.mdl",
+          "kcxfb2.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf02ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf02hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "33bf58041460bb0774cf4720489995dfe153529a5a1bb74b1b550b5a01790998",
+      "target": "GAME/Override/kcxf02hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf02.mdl",
+          "kcxfa2.mdl",
+          "kcxfb2.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf02hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf03ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf03ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf03.mdl",
+          "kcxfa3.mdl",
+          "kcxfb3.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf03ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf03hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "76eb33772d6231b182ef7b275813ca6e58faec74134c701c94a32ffcc9141f1a",
+      "target": "GAME/Override/kcxf03hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf03.mdl",
+          "kcxfa3.mdl",
+          "kcxfb3.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf03hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf04ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf04ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf04.mdl",
+          "kcxfa4.mdl",
+          "kcxfb4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf04ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf04hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "d385bf09396126a57e643163c8e3e4293fe31596f8cc964d4e3a9b6710d1c5c6",
+      "target": "GAME/Override/kcxf04hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf04.mdl",
+          "kcxfa4.mdl",
+          "kcxfb4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf04hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf05ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf05ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf05.mdl",
+          "kcxfa5.mdl",
+          "kcxfb5.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf05ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf05hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "7fbe01b52354f1b6fc5acbb916838ef608d9a58aa98915007177e39eee9a7be8",
+      "target": "GAME/Override/kcxf05hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf05.mdl",
+          "kcxfa5.mdl",
+          "kcxfb5.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf05hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf06ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf06ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf06.mdl",
+          "kcxfa6.mdl",
+          "kcxfb6.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf06ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf06hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "cd3a7aba57d61aaf36588703d3c0f86b1bdf47af4bc82dc088c0845b451981b7",
+      "target": "GAME/Override/kcxf06hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf06.mdl",
+          "kcxfa6.mdl",
+          "kcxfb6.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf06hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf07ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf07ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf07.mdl",
+          "kcxfa7.mdl",
+          "kcxfb7.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf07ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf07hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "302d98c7691d1c642194b834f3360c8de0ed663759f2fe37931c9cf0aa400bf3",
+      "target": "GAME/Override/kcxf07hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf07.mdl",
+          "kcxfa7.mdl",
+          "kcxfb7.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf07hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf08ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf08ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf08.mdl",
+          "kcxfa8.mdl",
+          "kcxfb8.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf08ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf08hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "83b61e2feee24745b92b365cc13f79f669d664c73b8f0cd5f5e15636223537e0",
+      "target": "GAME/Override/kcxf08hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf08.mdl",
+          "kcxfa8.mdl",
+          "kcxfb8.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf08hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_po_kcxfb8_tga",
+      "origin": "swtor_derived",
+      "sha256": "bb7be452b9adf624276a5fee31ab185575ba4a4a8f363da4033bd73995350aac",
+      "target": "GAME/Override/po_kcxfb8.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxfb8.tga",
+        "portrait_rows": [
+          381
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf09ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf09ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf09.mdl",
+          "kcxfa9.mdl",
+          "kcxfb9.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf09ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf09hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "b7b16dceaf47e8df8858aab82319d1f0c97d2617a7687cc4638fc6a8b40f4290",
+      "target": "GAME/Override/kcxf09hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf09.mdl",
+          "kcxfa9.mdl",
+          "kcxfb9.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf09hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_po_kcxfb9_tga",
+      "origin": "swtor_derived",
+      "sha256": "a2468aa795da4a48460c7543b860819522f7bb39737fd2bb7b82d4dff9577a5d",
+      "target": "GAME/Override/po_kcxfb9.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxfb9.tga",
+        "portrait_rows": [
+          384
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf11ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf11ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf11.mdl",
+          "kcxfc1.mdl",
+          "kcxfd1.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf11ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf11hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "40c2fff73c3b27f6f1bd43b1ac1a46bb3dd6feaa2e25ba9af880098ab651f168",
+      "target": "GAME/Override/kcxf11hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf11.mdl",
+          "kcxfc1.mdl",
+          "kcxfd1.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf11hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_po_kcxfc1_tga",
+      "origin": "swtor_derived",
+      "sha256": "265fe9fb506d7172a6515ecc2272c4c60e9837894f211c6c077ef44c2c82d91c",
+      "target": "GAME/Override/po_kcxfc1.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxfc1.tga",
+        "portrait_rows": [
+          386
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_po_kcxfd1_tga",
+      "origin": "swtor_derived",
+      "sha256": "621222cbf9294a1b2391bb2a2b0c771a3bad714d6ee75fa5b188e37dc75f076a",
+      "target": "GAME/Override/po_kcxfd1.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxfd1.tga",
+        "portrait_rows": [
+          387
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf12ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf12ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf12.mdl",
+          "kcxfc2.mdl",
+          "kcxfd2.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf12ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf12hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "29165d047b8ede784459900a9852a17c3c3697fd456059d6a51d0bd358461b73",
+      "target": "GAME/Override/kcxf12hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf12.mdl",
+          "kcxfc2.mdl",
+          "kcxfd2.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf12hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_po_kcxfc2_tga",
+      "origin": "swtor_derived",
+      "sha256": "b65ff3ca9b5be0071a11c7b2fa900ddc249a8d71cf2df6652d86a40ce547f044",
+      "target": "GAME/Override/po_kcxfc2.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxfc2.tga",
+        "portrait_rows": [
+          389
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_po_kcxfd2_tga",
+      "origin": "swtor_derived",
+      "sha256": "0670fa85e1c72acdb08c6ca5d06fa7e3bfbe4f26fa4e6fb71f4d70d7cee94c7b",
+      "target": "GAME/Override/po_kcxfd2.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxfd2.tga",
+        "portrait_rows": [
+          390
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf13ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf13ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf13.mdl",
+          "kcxfc3.mdl",
+          "kcxfd3.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf13ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf13hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "e71ab8d3846fde058d53eb7e986955a78e34708db048172be4333e20a7a58e35",
+      "target": "GAME/Override/kcxf13hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf13.mdl",
+          "kcxfc3.mdl",
+          "kcxfd3.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf13hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_po_kcxfc3_tga",
+      "origin": "swtor_derived",
+      "sha256": "7d5480f397b830883cbf377278d8a2352b0f85257c7263987eb56230979dc527",
+      "target": "GAME/Override/po_kcxfc3.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxfc3.tga",
+        "portrait_rows": [
+          392
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_po_kcxfd3_tga",
+      "origin": "swtor_derived",
+      "sha256": "54acdfb1708d2e5fea75a9d76bf26f870956c37bf06d4d33211f6efd366c48e4",
+      "target": "GAME/Override/po_kcxfd3.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxfd3.tga",
+        "portrait_rows": [
+          393
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf14ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxf14ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf14.mdl",
+          "kcxfc4.mdl",
+          "kcxfd4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf14ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_kcxf14hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "6208873471b57e94b3af774b9e0347d6fcb70612a0ca6227b0a1ea81b3d64571",
+      "target": "GAME/Override/kcxf14hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxf14.mdl",
+          "kcxfc4.mdl",
+          "kcxfd4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxf14hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_po_kcxfc4_tga",
+      "origin": "swtor_derived",
+      "sha256": "803aaf204bfc8a57b26869b15b2604bd496b694a3687f09c5493f012938d8141",
+      "target": "GAME/Override/po_kcxfc4.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxfc4.tga",
+        "portrait_rows": [
+          395
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar female character creator",
+      "key": "swtorcc01_po_kcxfd4_tga",
+      "origin": "swtor_derived",
+      "sha256": "4891886930498b50c4303b006a218ca0131942656274963da9b825e731fb0cf2",
+      "target": "GAME/Override/po_kcxfd4.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxfd4.tga",
+        "portrait_rows": [
+          396
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm01ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm01ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm01.mdl",
+          "kcxma1.mdl",
+          "kcxmb1.mdl",
+          "kcxmc1.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm01ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm01hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "54ec50cdb90c6f6307e3d8a16aea15c687db6dbe5152df4568a9001d02294781",
+      "target": "GAME/Override/kcxm01hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm01.mdl",
+          "kcxma1.mdl",
+          "kcxmb1.mdl",
+          "kcxmc1.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm01hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 786476,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxhma01_tga",
+      "origin": "swtor_derived",
+      "sha256": "7ec01a84e6d4dd8422921ac5c808810baa30ddd78fb294f8b0c5bd24fdc886b5",
+      "target": "GAME/Override/kcxhma01.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxma1.mdl",
+          "kcxma2.mdl",
+          "kcxma3.mdl",
+          "kcxma4.mdl",
+          "kcxma5.mdl",
+          "kcxma6.mdl",
+          "kcxma7.mdl",
+          "kcxma8.mdl",
+          "kcxma9.mdl",
+          "kcxmd1.mdl",
+          "kcxmd2.mdl",
+          "kcxmd3.mdl",
+          "kcxmd4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxhma01.tga",
+        "portrait_rows": [],
+        "role": "hair texture"
+      }
+    },
+    {
+      "bytes": 786476,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxhma02_tga",
+      "origin": "swtor_derived",
+      "sha256": "b7fb067c62357b03543606c356b79350743f8aed36c7c49c38a27d2cee0584f0",
+      "target": "GAME/Override/kcxhma02.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxmb1.mdl",
+          "kcxmb2.mdl",
+          "kcxmb3.mdl",
+          "kcxmb4.mdl",
+          "kcxmb5.mdl",
+          "kcxmb6.mdl",
+          "kcxmb7.mdl",
+          "kcxmb8.mdl",
+          "kcxmb9.mdl",
+          "kcxme1.mdl",
+          "kcxme2.mdl",
+          "kcxme3.mdl",
+          "kcxme4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxhma02.tga",
+        "portrait_rows": [],
+        "role": "hair texture"
+      }
+    },
+    {
+      "bytes": 786476,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxhma08_tga",
+      "origin": "swtor_derived",
+      "sha256": "e3b75568e521e610ab4da59c3b98812b71f3a586c4eef1d807cdd92c0857ff2b",
+      "target": "GAME/Override/kcxhma08.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxmc1.mdl",
+          "kcxmc2.mdl",
+          "kcxmc3.mdl",
+          "kcxmc4.mdl",
+          "kcxmc5.mdl",
+          "kcxmc6.mdl",
+          "kcxmc7.mdl",
+          "kcxmc8.mdl",
+          "kcxmc9.mdl",
+          "kcxmf1.mdl",
+          "kcxmf2.mdl",
+          "kcxmf3.mdl",
+          "kcxmf4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxhma08.tga",
+        "portrait_rows": [],
+        "role": "hair texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm02ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm02ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm02.mdl",
+          "kcxma2.mdl",
+          "kcxmb2.mdl",
+          "kcxmc2.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm02ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm02hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "e985e33c8246ff6f55ac4ba7d71c1e269f0627a998b705d48ea85ab21049a153",
+      "target": "GAME/Override/kcxm02hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm02.mdl",
+          "kcxma2.mdl",
+          "kcxmb2.mdl",
+          "kcxmc2.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm02hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm03ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm03ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm03.mdl",
+          "kcxma3.mdl",
+          "kcxmb3.mdl",
+          "kcxmc3.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm03ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm03hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "f2e9ffd4ceee13f1b38c30e4e63a1718bd88fb34dc24d31e7b280134b18d2209",
+      "target": "GAME/Override/kcxm03hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm03.mdl",
+          "kcxma3.mdl",
+          "kcxmb3.mdl",
+          "kcxmc3.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm03hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm04ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm04ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm04.mdl",
+          "kcxma4.mdl",
+          "kcxmb4.mdl",
+          "kcxmc4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm04ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm04hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "fb9459c57e0d32e13a60d217417511d9b7479e7f34d95b319c50364eb12484cc",
+      "target": "GAME/Override/kcxm04hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm04.mdl",
+          "kcxma4.mdl",
+          "kcxmb4.mdl",
+          "kcxmc4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm04hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm05ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm05ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm05.mdl",
+          "kcxma5.mdl",
+          "kcxmb5.mdl",
+          "kcxmc5.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm05ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm05hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "fc8c0a62d53c98fb0ff142c4636e666633278d65a65b44b4fb1e744e9fff55f9",
+      "target": "GAME/Override/kcxm05hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm05.mdl",
+          "kcxma5.mdl",
+          "kcxmb5.mdl",
+          "kcxmc5.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm05hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm06ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm06ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm06.mdl",
+          "kcxma6.mdl",
+          "kcxmb6.mdl",
+          "kcxmc6.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm06ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm06hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "e5cb26b7469c59920e999098a74ac490b6b4ce47ec2600ac17f887acbe8f7b6c",
+      "target": "GAME/Override/kcxm06hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm06.mdl",
+          "kcxma6.mdl",
+          "kcxmb6.mdl",
+          "kcxmc6.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm06hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmc6_tga",
+      "origin": "swtor_derived",
+      "sha256": "9cc17f27b249deaf43c8505221b0e9f7e5736d4069ce3a8be78d1f6f1290d0d9",
+      "target": "GAME/Override/po_kcxmc6.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmc6.tga",
+        "portrait_rows": [
+          420
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm07ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm07ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm07.mdl",
+          "kcxma7.mdl",
+          "kcxmb7.mdl",
+          "kcxmc7.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm07ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm07hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "c1dc43d4f8ec2df5a687a38398c2ae0478b70c7dc8a35fd1ebc7f9614bad7ff3",
+      "target": "GAME/Override/kcxm07hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm07.mdl",
+          "kcxma7.mdl",
+          "kcxmb7.mdl",
+          "kcxmc7.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm07hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmc7_tga",
+      "origin": "swtor_derived",
+      "sha256": "c2e7c5c1286c1cb0be9d860c79d983d07deb516576fe7e6701a4567643d0d9fa",
+      "target": "GAME/Override/po_kcxmc7.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmc7.tga",
+        "portrait_rows": [
+          424
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm08ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm08ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm08.mdl",
+          "kcxma8.mdl",
+          "kcxmb8.mdl",
+          "kcxmc8.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm08ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm08hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "4092b465c4810b35ff99e162dea3e7f8f3abc8e72d27be0075bbd0ab5ff999c1",
+      "target": "GAME/Override/kcxm08hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm08.mdl",
+          "kcxma8.mdl",
+          "kcxmb8.mdl",
+          "kcxmc8.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm08hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmc8_tga",
+      "origin": "swtor_derived",
+      "sha256": "d29a56762eedfb4912a74e626b38d085ee44159c2516d7b8d7dbabda68ec68bf",
+      "target": "GAME/Override/po_kcxmc8.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmc8.tga",
+        "portrait_rows": [
+          428
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm09ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm09ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm09.mdl",
+          "kcxma9.mdl",
+          "kcxmb9.mdl",
+          "kcxmc9.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm09ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm09hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "c687281fb6f531d3f37731dc241e71f804ca67be908ddd14e70d55bf898abfcc",
+      "target": "GAME/Override/kcxm09hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm09.mdl",
+          "kcxma9.mdl",
+          "kcxmb9.mdl",
+          "kcxmc9.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm09hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmc9_tga",
+      "origin": "swtor_derived",
+      "sha256": "8b785c9e61b7c5819d0e6ec67affabdf29ffe551d3852c9d97f0dee5712676d1",
+      "target": "GAME/Override/po_kcxmc9.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmc9.tga",
+        "portrait_rows": [
+          432
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm11ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm11ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm11.mdl",
+          "kcxmd1.mdl",
+          "kcxme1.mdl",
+          "kcxmf1.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm11ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm11hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "3e7fb30a472cd0edea2466a576283ddb250e385aa460d42c9a0e708d7ecad549",
+      "target": "GAME/Override/kcxm11hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm11.mdl",
+          "kcxmd1.mdl",
+          "kcxme1.mdl",
+          "kcxmf1.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm11hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmd1_tga",
+      "origin": "swtor_derived",
+      "sha256": "8c789c16c786623317d79e116e2a0fae04d42bf262ab5dc021764bad43b5da0b",
+      "target": "GAME/Override/po_kcxmd1.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmd1.tga",
+        "portrait_rows": [
+          434
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxme1_tga",
+      "origin": "swtor_derived",
+      "sha256": "61675bb13c9d631aaf9ac17335251556280d515d7144d34fea7fb669362bfb9a",
+      "target": "GAME/Override/po_kcxme1.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxme1.tga",
+        "portrait_rows": [
+          435
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmf1_tga",
+      "origin": "swtor_derived",
+      "sha256": "20029642a06f41b9633739606566cf4b309757a0c6ee907b0d4594906071caac",
+      "target": "GAME/Override/po_kcxmf1.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmf1.tga",
+        "portrait_rows": [
+          436
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm12ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm12ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm12.mdl",
+          "kcxmd2.mdl",
+          "kcxme2.mdl",
+          "kcxmf2.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm12ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm12hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "c9ecbae99d58bba9350796ddfe40f6e97a3cd1f8b49ccf377e28c6558977ee89",
+      "target": "GAME/Override/kcxm12hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm12.mdl",
+          "kcxmd2.mdl",
+          "kcxme2.mdl",
+          "kcxmf2.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm12hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmd2_tga",
+      "origin": "swtor_derived",
+      "sha256": "1792e5348934e09282f469f85e1b59b92dd2e07710bc6e7b16a713ec1e26ada3",
+      "target": "GAME/Override/po_kcxmd2.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmd2.tga",
+        "portrait_rows": [
+          438
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxme2_tga",
+      "origin": "swtor_derived",
+      "sha256": "797eefa106b454597ae40fb4539566b55f79f69b074f38f5b54d165f33340b95",
+      "target": "GAME/Override/po_kcxme2.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxme2.tga",
+        "portrait_rows": [
+          439
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmf2_tga",
+      "origin": "swtor_derived",
+      "sha256": "8864450628e88c682296c9402eefc6837e9852e99951209c2a534257a094b4a2",
+      "target": "GAME/Override/po_kcxmf2.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmf2.tga",
+        "portrait_rows": [
+          440
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm13ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm13ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm13.mdl",
+          "kcxmd3.mdl",
+          "kcxme3.mdl",
+          "kcxmf3.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm13ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm13hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "bb954016fe30bd61f45727062ef362fb06502cfa8ea83db07245a6b7022d1b29",
+      "target": "GAME/Override/kcxm13hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm13.mdl",
+          "kcxmd3.mdl",
+          "kcxme3.mdl",
+          "kcxmf3.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm13hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmd3_tga",
+      "origin": "swtor_derived",
+      "sha256": "a577a90eee299c784b73fa4d3b677749fefab5385037801d5234c7b672dd05f2",
+      "target": "GAME/Override/po_kcxmd3.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmd3.tga",
+        "portrait_rows": [
+          442
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxme3_tga",
+      "origin": "swtor_derived",
+      "sha256": "1331486bffd252725975c5f838f69470113f797a5a05bce64265fe31b09cca76",
+      "target": "GAME/Override/po_kcxme3.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxme3.tga",
+        "portrait_rows": [
+          443
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmf3_tga",
+      "origin": "swtor_derived",
+      "sha256": "defa883aa9cd9761e91215e0f59c755570f9b45aba9389c8496d6ed027259f3d",
+      "target": "GAME/Override/po_kcxmf3.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmf3.tga",
+        "portrait_rows": [
+          444
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm14ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "f0ca24a7385d26cc09ed21375cce34224b4c81bd0e10e86ed8c7256b66df902c",
+      "target": "GAME/Override/kcxm14ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm14.mdl",
+          "kcxmd4.mdl",
+          "kcxme4.mdl",
+          "kcxmf4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm14ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_kcxm14hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "20da34537f903ae058dd0f287bcd3eb8d1345b4ee1994c7b0ab2dc6bdb5c595d",
+      "target": "GAME/Override/kcxm14hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kcxm14.mdl",
+          "kcxmd4.mdl",
+          "kcxme4.mdl",
+          "kcxmf4.mdl"
+        ],
+        "installed_resource": "GAME/Override/kcxm14hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmd4_tga",
+      "origin": "swtor_derived",
+      "sha256": "45331a943d6cd26dc3dc9f8f2a9764e642e5b186c34a28cb70fde196c2c39650",
+      "target": "GAME/Override/po_kcxmd4.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmd4.tga",
+        "portrait_rows": [
+          446
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxme4_tga",
+      "origin": "swtor_derived",
+      "sha256": "74f2517512ae0399cc101b174f97e80284a49d401f37f9c9f3a041f93e46f6e3",
+      "target": "GAME/Override/po_kcxme4.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxme4.tga",
+        "portrait_rows": [
+          447
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Cathar male character creator",
+      "key": "swtorcc01_po_kcxmf4_tga",
+      "origin": "swtor_derived",
+      "sha256": "0ed8529cdde0e476bbccd3d225daf8feb9c0119795c64a8cda484104b6b7606c",
+      "target": "GAME/Override/po_kcxmf4.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kcxmf4.tga",
+        "portrait_rows": [
+          448
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Togruta character creator",
+      "key": "swtorcc01_kgxf01ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "e9281a134affee21972f88464630c443c93790d05be0e7a5bf6b91abdd89edbb",
+      "target": "GAME/Override/kgxf01ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kgxf01.mdl"
+        ],
+        "installed_resource": "GAME/Override/kgxf01ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Togruta character creator",
+      "key": "swtorcc01_kgxf02ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "e9281a134affee21972f88464630c443c93790d05be0e7a5bf6b91abdd89edbb",
+      "target": "GAME/Override/kgxf02ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kgxf02.mdl"
+        ],
+        "installed_resource": "GAME/Override/kgxf02ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Togruta character creator",
+      "key": "swtorcc01_kgxf04ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "e9281a134affee21972f88464630c443c93790d05be0e7a5bf6b91abdd89edbb",
+      "target": "GAME/Override/kgxf04ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kgxf04.mdl"
+        ],
+        "installed_resource": "GAME/Override/kgxf04ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Togruta character creator",
+      "key": "swtorcc01_kgxm01ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "e9281a134affee21972f88464630c443c93790d05be0e7a5bf6b91abdd89edbb",
+      "target": "GAME/Override/kgxm01ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kgxm01.mdl"
+        ],
+        "installed_resource": "GAME/Override/kgxm01ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Togruta character creator",
+      "key": "swtorcc01_kgxm02ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "e9281a134affee21972f88464630c443c93790d05be0e7a5bf6b91abdd89edbb",
+      "target": "GAME/Override/kgxm02ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kgxm02.mdl"
+        ],
+        "installed_resource": "GAME/Override/kgxm02ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Togruta character creator",
+      "key": "swtorcc01_kgxm03ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "e9281a134affee21972f88464630c443c93790d05be0e7a5bf6b91abdd89edbb",
+      "target": "GAME/Override/kgxm03ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kgxm03.mdl"
+        ],
+        "installed_resource": "GAME/Override/kgxm03ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Togruta character creator",
+      "key": "swtorcc01_kgxm04ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "e9281a134affee21972f88464630c443c93790d05be0e7a5bf6b91abdd89edbb",
+      "target": "GAME/Override/kgxm04ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kgxm04.mdl"
+        ],
+        "installed_resource": "GAME/Override/kgxm04ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf01ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf01ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf01ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf01_tga",
+      "origin": "swtor_derived",
+      "sha256": "6bc819781188142bc62b77a83abcd2635d6400cc0a1a551a3264ac06c46b45ed",
+      "target": "GAME/Override/po_knxf01.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf01.tga",
+        "portrait_rows": [
+          456
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf02ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf02ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf02ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf02_tga",
+      "origin": "swtor_derived",
+      "sha256": "89090524ba7478498c3d30b9ec74570cf0303d5dfb0861c7f3dd6bfe4d016e06",
+      "target": "GAME/Override/po_knxf02.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf02.tga",
+        "portrait_rows": [
+          457
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf03ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf03ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf03ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf03_tga",
+      "origin": "swtor_derived",
+      "sha256": "c89f863caeced2b2560cc82bbeeec326bff36d23f87242ff1b821a0dfb99a6c8",
+      "target": "GAME/Override/po_knxf03.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf03.tga",
+        "portrait_rows": [
+          458
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf04ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf04ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf04ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf04_tga",
+      "origin": "swtor_derived",
+      "sha256": "9d3742f9ce27a009193ac8bd9ab934c2c7c2e900ca319e1a19ef1db5b6b15541",
+      "target": "GAME/Override/po_knxf04.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf04.tga",
+        "portrait_rows": [
+          459
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf05ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf05ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf05ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf05_tga",
+      "origin": "swtor_derived",
+      "sha256": "af4cb77c4d08586b7c1d36fd25ad366a821dcf8ac40562d6a99ac75ef05dac37",
+      "target": "GAME/Override/po_knxf05.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf05.tga",
+        "portrait_rows": [
+          460
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf06ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf06ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf06ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf06_tga",
+      "origin": "swtor_derived",
+      "sha256": "2d279d01b91ff930ff9431bbe852caa0a30e837c9b8f6818215b0e06fcbc96f8",
+      "target": "GAME/Override/po_knxf06.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf06.tga",
+        "portrait_rows": [
+          461
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf07ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf07ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf07ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf07_tga",
+      "origin": "swtor_derived",
+      "sha256": "4d87259a16346e8eaa43ee8622e65a32d06287f340d2f090323ec8a8c857db3e",
+      "target": "GAME/Override/po_knxf07.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf07.tga",
+        "portrait_rows": [
+          462
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf08ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf08ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf08ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf08_tga",
+      "origin": "swtor_derived",
+      "sha256": "a27d5954d2bc6dd7fed6595836c03e449b7b8f4ca389d29e07e46e3363c9ac01",
+      "target": "GAME/Override/po_knxf08.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf08.tga",
+        "portrait_rows": [
+          463
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf09ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf09ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf09ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf09_tga",
+      "origin": "swtor_derived",
+      "sha256": "bb8a4fce6b35ca1fdd27b6e2fd465d79a0413ad9eae95e3aea9bdc87d2ec3eed",
+      "target": "GAME/Override/po_knxf09.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf09.tga",
+        "portrait_rows": [
+          464
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf10ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf10ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf10ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf10_tga",
+      "origin": "swtor_derived",
+      "sha256": "8948b6b8618b0ea311ca1f102fe91b83a73226826447a9d3353a7254759e5257",
+      "target": "GAME/Override/po_knxf10.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf10.tga",
+        "portrait_rows": [
+          465
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf11ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf11ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf11ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf11_tga",
+      "origin": "swtor_derived",
+      "sha256": "88790e61ac730ddee978cbba79c6c779b883f3a9b0aa7f06308d513e20459852",
+      "target": "GAME/Override/po_knxf11.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf11.tga",
+        "portrait_rows": [
+          466
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_knxf12ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxf12ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxf12ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan female character creator",
+      "key": "swtorcc01_po_knxf12_tga",
+      "origin": "swtor_derived",
+      "sha256": "c2ac4f1647c0d4adbe13a1dc6b2c5c5fe35431f03fb24740e06f907ae6980fee",
+      "target": "GAME/Override/po_knxf12.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxf12.tga",
+        "portrait_rows": [
+          467
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm01ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm01ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm01ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm01_tga",
+      "origin": "swtor_derived",
+      "sha256": "4020bc7b6a5315831abfbb60f61ead53526cee9b0d73756585d81fde606ba564",
+      "target": "GAME/Override/po_knxm01.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm01.tga",
+        "portrait_rows": [
+          468
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm02ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm02ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm02ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm02_tga",
+      "origin": "swtor_derived",
+      "sha256": "5356dd396a3aa25aea4d6a2bc90654e50bf083ac3acad93a32d12bd8c4bafba1",
+      "target": "GAME/Override/po_knxm02.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm02.tga",
+        "portrait_rows": [
+          469
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm03ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm03ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm03ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm03_tga",
+      "origin": "swtor_derived",
+      "sha256": "b842de3d1a4a7b260afa96b4d8b83ef891ca5aac306133d52d2c63f861d60893",
+      "target": "GAME/Override/po_knxm03.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm03.tga",
+        "portrait_rows": [
+          470
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm04ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm04ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm04ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm04_tga",
+      "origin": "swtor_derived",
+      "sha256": "106ba6de1cc2f29671a4759531ce489a0f1fb46a07b3ace4a42ae9c628dcc94f",
+      "target": "GAME/Override/po_knxm04.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm04.tga",
+        "portrait_rows": [
+          471
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm05ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm05ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm05ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm05_tga",
+      "origin": "swtor_derived",
+      "sha256": "8f3defb5c24251ef668da2bd6eb6a99986746728c590f6a0b2ae905c83ed8ff3",
+      "target": "GAME/Override/po_knxm05.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm05.tga",
+        "portrait_rows": [
+          472
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm06ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm06ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm06ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm06_tga",
+      "origin": "swtor_derived",
+      "sha256": "2fb89b1465ad313cd319ddd1f6bed85485ec97970bf93ab8c9c3c809126ff0b1",
+      "target": "GAME/Override/po_knxm06.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm06.tga",
+        "portrait_rows": [
+          473
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm07ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm07ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm07ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm07_tga",
+      "origin": "swtor_derived",
+      "sha256": "0d0f9a76b2c582c715288218fbd25afde9e7001c4a4e742b1a8d8c0f5ac756a3",
+      "target": "GAME/Override/po_knxm07.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm07.tga",
+        "portrait_rows": [
+          474
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm08ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm08ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm08ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm08_tga",
+      "origin": "swtor_derived",
+      "sha256": "2e2caf97c9219b7535cf777c04d559e77f6245b693d857392c1207dcee7fd17e",
+      "target": "GAME/Override/po_knxm08.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm08.tga",
+        "portrait_rows": [
+          475
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm09ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm09ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm09ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm09_tga",
+      "origin": "swtor_derived",
+      "sha256": "dbf4643823661ad13fe90ae6ebebcafe980d1e7d5832aed5da95b27b1bd0bb31",
+      "target": "GAME/Override/po_knxm09.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm09.tga",
+        "portrait_rows": [
+          476
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm10ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm10ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm10ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm10_tga",
+      "origin": "swtor_derived",
+      "sha256": "5acf79c04983b5c9d76a7e7ce86dd78e50ad244e79809f03022fe7fb91f74c18",
+      "target": "GAME/Override/po_knxm10.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm10.tga",
+        "portrait_rows": [
+          477
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm11ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm11ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm11ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm11_tga",
+      "origin": "swtor_derived",
+      "sha256": "be59cb6b43f488b0eb4556171e8ef4ea9992bac5936a64f5c6d7b3ab6c4f15d4",
+      "target": "GAME/Override/po_knxm11.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm11.tga",
+        "portrait_rows": [
+          478
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_knxm12ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "c8f58700ff3b13aeb80debd632e53c34c9d063ea8896ff6d88b6c956382fec3f",
+      "target": "GAME/Override/knxm12ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/knxm12ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Nautolan male character creator",
+      "key": "swtorcc01_po_knxm12_tga",
+      "origin": "swtor_derived",
+      "sha256": "05954a18a058ae84b3ea187eb9302eb250c34b60426234bfe9abb1435079d198",
+      "target": "GAME/Override/po_knxm12.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_knxm12.tga",
+        "portrait_rows": [
+          479
+        ],
+        "role": "portrait"
+      }
+    },
+    {
+      "bytes": 3145772,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Sullustan male character creator",
+      "key": "swtorcc01_kuxm01ey_tga",
+      "origin": "swtor_derived",
+      "sha256": "70e92174b124844f175dd4c7415d9f43be0382dab8d3b6138299f9cc0f5a4706",
+      "target": "GAME/Override/kuxm01ey.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kuxm01.mdl"
+        ],
+        "installed_resource": "GAME/Override/kuxm01ey.tga",
+        "portrait_rows": [],
+        "role": "eye texture"
+      }
+    },
+    {
+      "bytes": 12582956,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Sullustan male character creator",
+      "key": "swtorcc01_kuxm01hd_tga",
+      "origin": "swtor_derived",
+      "sha256": "a98e1ae224439aec466233c8c216568d7dae6c9ad0f23d262662182b60867368",
+      "target": "GAME/Override/kuxm01hd.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [
+          "kuxm01.mdl"
+        ],
+        "installed_resource": "GAME/Override/kuxm01hd.tga",
+        "portrait_rows": [],
+        "role": "head texture"
+      }
+    },
+    {
+      "bytes": 65580,
+      "classification": "third_party_swtor_gated",
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "feature": "Sullustan male character creator",
+      "key": "swtorcc01_po_kuxm01_tga",
+      "origin": "swtor_derived",
+      "sha256": "6bee256459367e0b2425b032472fbe35291fbf7068ce024b85f9a90117cc710f",
+      "target": "GAME/Override/po_kuxm01.tga",
+      "usage": {
+        "catalog_resource_present": true,
+        "head_model_name_references": [],
+        "installed_resource": "GAME/Override/po_kuxm01.tga",
+        "portrait_rows": [
+          480
+        ],
+        "role": "portrait"
+      }
+    }
+  ],
+  "manifest_sha256": "33a588f5110a1c71c3d8eca41fac860140d53fc8862801785bac6c962b8ea44c",
+  "permission_granted": false,
+  "release_ready": false,
+  "requirements": {
+    "swtor_installed": true
+  },
+  "rights_holders": [
+    "Electronic Arts",
+    "BioWare",
+    "Lucasfilm"
+  ],
+  "schema": 1,
+  "total_bytes": 529471548,
+  "total_files": 141,
+  "usage_evidence": "Pinned character-creator catalog resource/portrait rows and candidate head-model texture-name references; no visual/runtime acceptance inferred."
+}

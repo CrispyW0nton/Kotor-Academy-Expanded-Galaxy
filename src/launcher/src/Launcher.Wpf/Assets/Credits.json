@@ -1,0 +1,952 @@
+{
+ "schema": 1,
+ "complete": false,
+ "components": [
+  {
+   "title": "Launcher design, artwork and original audio",
+   "authors": [
+    "Thor110, adapted at his request"
+   ]
+  },
+  {
+   "title": "Knights of the Old Republic",
+   "authors": [
+    "BioWare, LucasArts"
+   ]
+  },
+  {
+   "title": "Knights of the Old Republic II: The Sith Lords",
+   "authors": [
+    "Obsidian Entertainment, LucasArts"
+   ]
+  },
+  {
+   "title": "Jedi Knight: Jedi Academy",
+   "authors": [
+    "Raven Software, LucasArts, Activision"
+   ]
+  },
+  {
+   "title": "Star Wars: The Old Republic",
+   "authors": [
+    "BioWare, Electronic Arts"
+   ]
+  },
+  {
+   "title": "OpenJK (single player, modified) (GPL v2)",
+   "authors": [
+    "Raven Software; Activision; JACoders/OpenJK contributors"
+   ]
+  },
+  {
+   "title": "kjk (MIT)",
+   "authors": [
+    "o2k and the kjk contributors"
+   ]
+  },
+  {
+   "title": "SDL 2.0.12 (zlib)",
+   "authors": [
+    "Sam Lantinga and SDL contributors"
+   ]
+  },
+  {
+   "title": "SQLite 3.50.4 / 3.51.1 (public domain)",
+   "authors": [
+    "D. Richard Hipp and SQLite contributors"
+   ]
+  },
+  {
+   "title": "CPython 3.14 (PSF licence)",
+   "authors": [
+    "Python Software Foundation and contributors"
+   ]
+  },
+  {
+   "title": "PyInstaller 6.19 (GPL v2 with bootloader exception)",
+   "authors": [
+    "PyInstaller contributors"
+   ]
+  },
+  {
+   "title": "psutil (BSD 3-Clause)",
+   "authors": [
+    "Giampaolo Rodola and contributors"
+   ]
+  },
+  {
+   "title": "cryptography, bcrypt, cffi (Apache 2.0 / BSD; Apache 2.0; MIT)",
+   "authors": [
+    "Python Cryptographic Authority and contributors; Armin Rigo and contributors"
+   ]
+  },
+  {
+   "title": "OpenSSL 3.0.18 (Apache 2.0)",
+   "authors": [
+    "The OpenSSL Project"
+   ]
+  },
+  {
+   "title": "libffi (MIT)",
+   "authors": [
+    "Anthony Green, Red Hat and contributors"
+   ]
+  },
+  {
+   "title": "7-Zip (LGPL with unRAR restriction)",
+   "authors": [
+    "Igor Pavlov"
+   ]
+  },
+  {
+   "title": "innoextract (zlib)",
+   "authors": [
+    "Daniel Scharrer"
+   ]
+  },
+  {
+   "title": "Microsoft Visual C++ runtime (Microsoft redistributable terms)",
+   "authors": [
+    "Microsoft"
+   ]
+  },
+  {
+   "title": "4k Atton",
+   "authors": [
+    "Constar"
+   ]
+  },
+  {
+   "title": "AI Upscaled Icon Overhaul",
+   "authors": [
+    "Pramod Marlon"
+   ]
+  },
+  {
+   "title": "Aleema Keto's Robe Description Correction",
+   "authors": [
+    "milestails"
+   ]
+  },
+  {
+   "title": "Animated Computer Panel",
+   "authors": [
+    "ebmar"
+   ]
+  },
+  {
+   "title": "Animated Energy Shields",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "Animated Swoop Monitors",
+   "authors": [
+    "ebmar"
+   ]
+  },
+  {
+   "title": "Atton Rand with Scruff",
+   "authors": [
+    "felixfelicitas"
+   ]
+  },
+  {
+   "title": "Balance Tweak Pack",
+   "authors": [
+    "Pavijan"
+   ]
+  },
+  {
+   "title": "Bao-Dur Can Wear Heavy Armor",
+   "authors": [
+    "Effix"
+   ]
+  },
+  {
+   "title": "Bao-Dur/Darth Maul",
+   "authors": [
+    "Nimduril"
+   ]
+  },
+  {
+   "title": "Basilisk War Droid",
+   "authors": [
+    "ShaolinGhost"
+   ]
+  },
+  {
+   "title": "Better Disciple Meditation",
+   "authors": [
+    "offthegridmorty"
+   ]
+  },
+  {
+   "title": "Better Twi'lek Heads",
+   "authors": [
+    "Ashton Scorpius"
+   ]
+  },
+  {
+   "title": "Blaster Visual Effects",
+   "authors": [
+    "JCarter426"
+   ]
+  },
+  {
+   "title": "Canonical Jedi Exile",
+   "authors": [
+    "michaelfung2000"
+   ]
+  },
+  {
+   "title": "Character Textures & Model Fixes",
+   "authors": [
+    "Redrob41"
+   ]
+  },
+  {
+   "title": "Choose Mira or Hanharr",
+   "authors": [
+    "Hassat Hunter"
+   ]
+  },
+  {
+   "title": "Companion Starting Armors",
+   "authors": [
+    "Ol' Cappy"
+   ]
+  },
+  {
+   "title": "Dahnis Unique Look",
+   "authors": []
+  },
+  {
+   "title": "Dark Harbinger",
+   "authors": [
+    "NiuHaka"
+   ]
+  },
+  {
+   "title": "Darth Sion and the Male Exile",
+   "authors": []
+  },
+  {
+   "title": "Darth Sion Remake",
+   "authors": [
+    "FF97"
+   ]
+  },
+  {
+   "title": "Davik's Trophies",
+   "authors": [
+    "Thor110"
+   ]
+  },
+  {
+   "title": "Detran's Darth Revan",
+   "authors": [
+    "Detran"
+   ]
+  },
+  {
+   "title": "Droid Models Animation Fix",
+   "authors": [
+    "CapitaineSpoque"
+   ]
+  },
+  {
+   "title": "Droid Special Weapons Fix",
+   "authors": [
+    "LoneWanderer"
+   ]
+  },
+  {
+   "title": "Duros HD",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "Ebon Hawk Cockpit Upgrade (LEH_Scre01)",
+   "authors": [
+    "Sith Holocron"
+   ]
+  },
+  {
+   "title": "Ebon Hawk Cockpit Upgrade (LEH_Scre02)",
+   "authors": [
+    "Sith Holocron"
+   ]
+  },
+  {
+   "title": "Ebon Hawk Transparent Cockpit Windows for K1",
+   "authors": [
+    "WildKarrde"
+   ]
+  },
+  {
+   "title": "Echoes of the Republic - an unofficial expansion",
+   "authors": [
+    "vault13deathclaw"
+   ]
+  },
+  {
+   "title": "Enhanced Lightsaber Hilt Variety",
+   "authors": [
+    "J"
+   ]
+  },
+  {
+   "title": "Expanded Galaxy (Main, Port and K2 patch)",
+   "authors": [
+    "Thor110"
+   ]
+  },
+  {
+   "title": "Extended Enclave",
+   "authors": [
+    "danil-ch & Darth Hayze"
+   ]
+  },
+  {
+   "title": "Extended Korriban Arrival",
+   "authors": [
+    "danil-ch"
+   ]
+  },
+  {
+   "title": "Fire And Ice HD",
+   "authors": [
+    "Cinder Skye"
+   ]
+  },
+  {
+   "title": "Fixed Hologram Models & Admiralty Redux",
+   "authors": [
+    "DarthParametric"
+   ]
+  },
+  {
+   "title": "For Mandalore!",
+   "authors": [
+    "offthegridmorty"
+   ]
+  },
+  {
+   "title": "FTL Hyperspace Loop",
+   "authors": [
+    "Nym182"
+   ]
+  },
+  {
+   "title": "Handmaiden - Fit and Athletic",
+   "authors": [
+    "Fair Strides, patch by JCarter426"
+   ]
+  },
+  {
+   "title": "Harbinger Arrival Performance Enhancement",
+   "authors": [
+    "PapaZinos"
+   ]
+  },
+  {
+   "title": "HD Cockpit Skyboxes",
+   "authors": [
+    "tjsase"
+   ]
+  },
+  {
+   "title": "HD Darth Nihilus",
+   "authors": [
+    "Darth_Sapiens"
+   ]
+  },
+  {
+   "title": "HD NPC Portraits",
+   "authors": [
+    "ndix UR"
+   ]
+  },
+  {
+   "title": "HD Visas Marr",
+   "authors": [
+    "Darth_Sapiens"
+   ]
+  },
+  {
+   "title": "HD Vrook",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "Hi-Res Beam Effects",
+   "authors": [
+    "InSidious"
+   ]
+  },
+  {
+   "title": "High Quality Blasters",
+   "authors": [
+    "Sithspecter"
+   ]
+  },
+  {
+   "title": "HQ Skyboxes II",
+   "authors": [
+    "Kexikus"
+   ]
+  },
+  {
+   "title": "Improved Force Sight",
+   "authors": [
+    "offthegridmorty"
+   ]
+  },
+  {
+   "title": "Improved Peragus Asteroids",
+   "authors": [
+    "VasiliiZaytsev"
+   ]
+  },
+  {
+   "title": "Ithorians HD",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "JC's Citadel Station Backdrop",
+   "authors": [
+    "JCarter426"
+   ]
+  },
+  {
+   "title": "JC's Crystal Attunement",
+   "authors": [
+    "JCarter426"
+   ]
+  },
+  {
+   "title": "JC's Handmaiden Sisters",
+   "authors": [
+    "JCarter426"
+   ]
+  },
+  {
+   "title": "JC's Lightsaber Visual Effects",
+   "authors": [
+    "JCarter426"
+   ]
+  },
+  {
+   "title": "JC's Minor Fixes",
+   "authors": [
+    "JCarter426"
+   ]
+  },
+  {
+   "title": "JC's Supermodel Fix for K2",
+   "authors": [
+    "JCarter426"
+   ]
+  },
+  {
+   "title": "K2 Community Patch",
+   "authors": [
+    "Multiple; A Future Pilot, DarthParametric and JCarter426 Curate"
+   ]
+  },
+  {
+   "title": "K2 Cutscenes Rescaled",
+   "authors": [
+    "Pops Maellard"
+   ]
+  },
+  {
+   "title": "Keanu Reeves Inspired Player Head (K1)",
+   "authors": [
+    "ShaolinGhost"
+   ]
+  },
+  {
+   "title": "Kill the Ithorian",
+   "authors": [
+    "Markus Ramikin"
+   ]
+  },
+  {
+   "title": "Kinrath Egg Bash Crystal Drop Fix",
+   "authors": [
+    "Hassat Hunter"
+   ]
+  },
+  {
+   "title": "Kiosk HD",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "Kiosk Model Fix for K2",
+   "authors": [
+    "Snigaroo"
+   ]
+  },
+  {
+   "title": "Korriban Sith Art",
+   "authors": [
+    "MessesWithWolves"
+   ]
+  },
+  {
+   "title": "KOTOR 2 Random Panels",
+   "authors": [
+    "Sith Holocron"
+   ]
+  },
+  {
+   "title": "Kreia's Fall Ingame Cutscene",
+   "authors": [
+    "danil-ch"
+   ]
+  },
+  {
+   "title": "Logical Jekk'Jekk'Tarr",
+   "authors": [
+    "N-DReW25"
+   ]
+  },
+  {
+   "title": "Lore-Friendly Mandalore Mask",
+   "authors": [
+    "constantinople33"
+   ]
+  },
+  {
+   "title": "M4-78 Enhancement Project",
+   "authors": [
+    "zbyl2"
+   ]
+  },
+  {
+   "title": "Maintenance Officer Realistic Reskin",
+   "authors": [
+    "Malkior"
+   ]
+  },
+  {
+   "title": "Mandalorian Worn-Out Armor",
+   "authors": [
+    "LordRevan999"
+   ]
+  },
+  {
+   "title": "Mira Unpoofed",
+   "authors": [
+    "Ashton Scorpius"
+   ]
+  },
+  {
+   "title": "Mira's Vanilla Escape for TSLRCM",
+   "authors": [
+    "WildKarrde"
+   ]
+  },
+  {
+   "title": "N_oldAMH01 HD",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "Neglected Computer Panel",
+   "authors": [
+    "ScrierOne"
+   ]
+  },
+  {
+   "title": "Onderon News Make Sense",
+   "authors": [
+    "SuperChameau"
+   ]
+  },
+  {
+   "title": "PartySwap",
+   "authors": [
+    "DarthTyren"
+   ]
+  },
+  {
+   "title": "PartySwap/Extended Enclave Compatch",
+   "authors": []
+  },
+  {
+   "title": "Peragus Large Monitor Adjustment",
+   "authors": [
+    "Sith Holocron"
+   ]
+  },
+  {
+   "title": "Peragus Medical Bay Enhancement",
+   "authors": [
+    "WildKarrde"
+   ]
+  },
+  {
+   "title": "PFHC03 Restoration",
+   "authors": [
+    "Effix"
+   ]
+  },
+  {
+   "title": "PLC_Desk",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "PLC_Sign",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "Prestige Class Saving Throw Fixes",
+   "authors": [
+    "Rovan"
+   ]
+  },
+  {
+   "title": "Quarterstaff Replacement Pack",
+   "authors": [
+    "DeadMan"
+   ]
+  },
+  {
+   "title": "Quarterstaff Replacement Pack",
+   "authors": [
+    "DeadMan, ported by N-DReW25"
+   ]
+  },
+  {
+   "title": "Red Floating Lightsabers",
+   "authors": [
+    "Crimson Knight"
+   ]
+  },
+  {
+   "title": "Refurbished Astromech Droids",
+   "authors": [
+    "Darth_Sapiens (page: Sith Holocron)"
+   ]
+  },
+  {
+   "title": "Relighting TSL",
+   "authors": [
+    "J"
+   ]
+  },
+  {
+   "title": "Remote Tells Influence",
+   "authors": [
+    "tk102"
+   ]
+  },
+  {
+   "title": "Repair Affects Stun Droid",
+   "authors": [
+    "offthegridmorty"
+   ]
+  },
+  {
+   "title": "Replacement Loading Screens",
+   "authors": [
+    "Sith Holocron"
+   ]
+  },
+  {
+   "title": "Replacement Peragus II Artwork",
+   "authors": [
+    "Sith Holocron"
+   ]
+  },
+  {
+   "title": "RepTab HD",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "Republic Soldier Fix",
+   "authors": [
+    "JCarter426"
+   ]
+  },
+  {
+   "title": "Rescaled Trandoshans",
+   "authors": [
+    "Schizo"
+   ]
+  },
+  {
+   "title": "Ritual and Water Textures",
+   "authors": [
+    "Nehua"
+   ]
+  },
+  {
+   "title": "Robes with Shadows for TSL",
+   "authors": [
+    "PapaZinos"
+   ]
+  },
+  {
+   "title": "Rounder G0-T0",
+   "authors": [
+    "dirigibalistic"
+   ]
+  },
+  {
+   "title": "Silent Sion Restoration",
+   "authors": [
+    "Emperor Devon"
+   ]
+  },
+  {
+   "title": "Sith Assassins with Lightsabers",
+   "authors": [
+    "Lewok2007"
+   ]
+  },
+  {
+   "title": "Spark Effect - Ebon Hawk",
+   "authors": [
+    "PapaZinos"
+   ]
+  },
+  {
+   "title": "Stutter Fix and Force Cage Update",
+   "authors": [
+    "J"
+   ]
+  },
+  {
+   "title": "Stylized Portraits TSL",
+   "authors": [
+    "Tinman888 & Sdub"
+   ]
+  },
+  {
+   "title": "Swoop Monitor Replacement Pack",
+   "authors": [
+    "Sith Holocron"
+   ]
+  },
+  {
+   "title": "T3M4 HD 2K",
+   "authors": [
+    "Darth_Sapiens"
+   ]
+  },
+  {
+   "title": "Terminal Texture",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "The Sith Lords Restored Content Mod 2022",
+   "authors": [
+    "zbyl2, DarthStoney, Hassat Hunter & VarsityPuppet"
+   ]
+  },
+  {
+   "title": "Thematic Obscured Mausoleum Burial",
+   "authors": [
+    "Sniggles & JCarter426"
+   ]
+  },
+  {
+   "title": "Thematic Sith Lords",
+   "authors": [
+    "/u/Snigaroo"
+   ]
+  },
+  {
+   "title": "Thigh-High Boots for Twi'lek",
+   "authors": [
+    "DarthParametric"
+   ]
+  },
+  {
+   "title": "Thorium Charge Mod",
+   "authors": [
+    "Darth Gil"
+   ]
+  },
+  {
+   "title": "Transparent Cockpit Windows TSL",
+   "authors": [
+    "WildKarrde"
+   ]
+  },
+  {
+   "title": "True Sith Assassins",
+   "authors": [
+    "offthegridmorty"
+   ]
+  },
+  {
+   "title": "TSL Backdrop Improvements",
+   "authors": [
+    "Kexikus"
+   ]
+  },
+  {
+   "title": "TSL Expanded Ending",
+   "authors": [
+    "WildKarrde"
+   ]
+  },
+  {
+   "title": "TSL Galaxy Map Fix Pack",
+   "authors": [
+    "bead-v, Kexikus, and Sith Holocron"
+   ]
+  },
+  {
+   "title": "TSL Head Model Fixes",
+   "authors": [
+    "Redrob41"
+   ]
+  },
+  {
+   "title": "TSL Main Menu Model Fix for Widescreen",
+   "authors": [
+    "DarthParametric"
+   ]
+  },
+  {
+   "title": "TSL Twi'lek Male NPC Diversity",
+   "authors": []
+  },
+  {
+   "title": "TSLRCM Tweak Pack",
+   "authors": [
+    "Pavijan (update by Fair Strides)"
+   ]
+  },
+  {
+   "title": "Ultimate Character Overhaul",
+   "authors": [
+    "ShiningRedHD"
+   ]
+  },
+  {
+   "title": "Ultimate Dantooine High Resolution",
+   "authors": [
+    "ShiningRedHD"
+   ]
+  },
+  {
+   "title": "Ultimate Dxun High Resolution",
+   "authors": [
+    "ShiningRedHD"
+   ]
+  },
+  {
+   "title": "Ultimate High Resolution Texture Pack",
+   "authors": [
+    "ShiningRedHD"
+   ]
+  },
+  {
+   "title": "Ultimate Korriban",
+   "authors": [
+    "ShiningRedHD"
+   ]
+  },
+  {
+   "title": "Ultimate Korriban High Resolution",
+   "authors": [
+    "ShiningRedHD"
+   ]
+  },
+  {
+   "title": "Ultimate Malachor High Resolution",
+   "authors": [
+    "ShiningRedHD"
+   ]
+  },
+  {
+   "title": "Ultimate Nar Shaddaa High Resolution",
+   "authors": [
+    "ShiningRedHD"
+   ]
+  },
+  {
+   "title": "Ultimate Onderon High Resolution",
+   "authors": [
+    "ShiningRedHD"
+   ]
+  },
+  {
+   "title": "Upscaled Maps",
+   "authors": [
+    "Tunalex"
+   ]
+  },
+  {
+   "title": "Vaklu Short-Term Memory Fix",
+   "authors": [
+    "SuperChameau"
+   ]
+  },
+  {
+   "title": "Vibrocutter Changes",
+   "authors": [
+    "Lewok2007"
+   ]
+  },
+  {
+   "title": "Visas Voiceover Tweak",
+   "authors": [
+    "danil-ch"
+   ]
+  },
+  {
+   "title": "Visually Repair HK-47",
+   "authors": [
+    "Kexikus"
+   ]
+  },
+  {
+   "title": "War Droid Mk 1 HD",
+   "authors": [
+    "Dark Hope"
+   ]
+  },
+  {
+   "title": "Water Restoration",
+   "authors": [
+    "J"
+   ]
+  },
+  {
+   "title": "Workbench Upgrade Screen Camera Tweak for TSL",
+   "authors": [
+    "DarthParametric"
+   ]
+  },
+  {
+   "title": "Yavin Station Hangar",
+   "authors": [
+    "WildKarrde"
+   ]
+  }
+ ]
+}

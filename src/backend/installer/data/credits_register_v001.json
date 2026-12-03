@@ -1,0 +1,737 @@
+{
+  "complete": false,
+  "components": [
+    {
+      "authors": [
+        "Zbyl2",
+        "DarthStoney",
+        "Hassat Hunter",
+        "VarsityPuppet"
+      ],
+      "disposition": "BLOCKED",
+      "permission": "explicit authors permission required; not supplied",
+      "source_url": "https://deadlystream.com/files/file/578-tsl-restored-content-mod/",
+      "title": "TSLRCM"
+    },
+    {
+      "authors": [
+        "Darth InSidious",
+        "JCarter426"
+      ],
+      "disposition": "NOT_INCLUDED_FILE_MAPPING_UNRESOLVED",
+      "permission": "credit both authors and include unchanged readme",
+      "source_url": "https://deadlystream.com/files/file/381-modders-resource-shuttle/",
+      "title": "Telos Shuttle Modders Resource"
+    },
+    {
+      "authors": [
+        "LordRevan999"
+      ],
+      "disposition": "BLOCKED",
+      "permission": "prior upload permission required; not supplied",
+      "source_url": "https://www.gamefront.com/games/knights-of-the-old-republic-ii/file/mandalorian-worn-out-armour-reskin",
+      "title": "Mandalorian Worn Out Armour Reskin"
+    },
+    {
+      "authors": [
+        "Kaigen Interactive",
+        "PENDING full project contributor roster"
+      ],
+      "disposition": "OWNERSHIP_REVIEW",
+      "permission": "Project license not selected",
+      "source_url": "https://github.com/CrispyW0nton/KJA-Kotor-Academy",
+      "title": "Kotor Academy original code/configuration"
+    },
+    {
+      "authors": [
+        "Raven Software",
+        "JACoders/OpenJK contributors",
+        "PENDING modified-build contributors"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "GPLv2; exact corresponding source/build/notices required",
+      "source_url": "https://github.com/JACoders/OpenJK",
+      "title": "OpenJK modified runtime"
+    },
+    {
+      "authors": [
+        "PENDING exact original rights-holder credits"
+      ],
+      "disposition": "LOCAL_RECIPE_REQUIRED",
+      "permission": "Player-supplied local intake only; retail bytes never release assets",
+      "source_url": null,
+      "title": "KOTOR II retail-derived content"
+    },
+    {
+      "authors": [
+        "PENDING exact original rights-holder credits"
+      ],
+      "disposition": "LOCAL_RECIPE_REQUIRED",
+      "permission": "Player-supplied local intake only; retail bytes never release assets",
+      "source_url": null,
+      "title": "Jedi Academy retail-derived content"
+    },
+    {
+      "authors": [
+        "Electronic Arts",
+        "BioWare",
+        "Lucasfilm"
+      ],
+      "director_decision": "director-swtor-beta-2026-11-16",
+      "disposition": "SWTOR_GATED_DIRECTOR",
+      "features": [
+        "Cathar female character creator",
+        "Cathar male character creator",
+        "Nautolan female character creator",
+        "Nautolan male character creator",
+        "Sullustan male character creator",
+        "Togruta character creator"
+      ],
+      "file_register": "swtor_content_v001.json",
+      "permission": "Shipped by explicit director beta decision after being told an install gate grants no redistribution rights; require installed SWTOR. No rights-holder permission supplied.",
+      "source_url": "https://www.swtor.com/",
+      "title": "SWTOR-derived content"
+    },
+    {
+      "authors": [
+        "PENDING publishers and exact selected versions"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "Version-pinned dependency and redistribution notices required",
+      "source_url": null,
+      "title": "SDL / native renderer / Microsoft runtime"
+    },
+    {
+      "authors": [
+        "PENDING exact authors and source package"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "Authoritative package/source/license mapping required",
+      "source_url": null,
+      "title": "Basilisk / inherited native pack"
+    },
+    {
+      "authors": [
+        "Python Software Foundation",
+        "CPython contributors; exact bundled dependency roster pending"
+      ],
+      "disposition": "INTERNAL_ENGINEERING_FREEZE",
+      "permission": "Preserve installed interpreter license and third-party notices before public distribution",
+      "source_url": "https://www.python.org/",
+      "title": "CPython frozen setup runtime"
+    },
+    {
+      "authors": [
+        "PyInstaller contributors; full selected-version notice pending"
+      ],
+      "disposition": "INTERNAL_ENGINEERING_FREEZE",
+      "permission": "Preserve selected-version license and bootloader exception",
+      "source_url": "https://pyinstaller.org/",
+      "title": "PyInstaller bootloader"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod dde36c80-0bd9-48f9-818c-82ef46507e48"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 461289ef-5689-4023-896c-132b549eca60"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 4575d936-8054-47cc-b783-49db024589cd"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 73265adc-14a1-4c45-a892-af912804941b"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 58c2f93b-c741-4832-8a71-eef116f6c370"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 105a677e-797d-4056-b2c9-714fac396a92"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 0df7cdfb-b7f4-474b-90ba-70122d62b571"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod a842f268-143d-4da1-8a4b-97b996799510"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod effeb9aa-bfad-4f4e-adea-bf04fe4dfa75"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod e6ba10c4-b64a-4824-8f0e-d111ac24a3ac"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 1a0ebbd7-4f7a-4928-89be-1fdf6c58f146"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 436a48e9-602a-45d2-84ff-db4fc2e0da31"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 5f5ecd0a-4d3b-4dcf-b31e-d013bf68d1ad"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 8188bb10-2cf6-40bc-9795-612b7327f799"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod b9f551fc-9782-4362-9a83-3421c7f386f6"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 15b0dc84-50de-4901-97d8-78af917c0d49"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod ac563422-7f4e-498b-833d-3a043a84e150"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod ae44f62f-4589-4464-b799-24da342c9ef2"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod da4b2637-ae81-4d42-bca2-19cbd40e7126"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 01e85eea-6678-49a7-be1b-c562e424a2ac"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 59498a61-512c-4a56-9700-f63a67996089"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 0f5daf5c-ebfb-4cbc-be86-3797bb326c3f"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 3b513e07-1b0e-44f5-96e3-b9116cc37a43"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 137a2421-6f64-4585-8045-9cbb4756da49"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 24b689f0-96a0-4b3d-9b84-827173c6d283"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 06f0bee6-4ec5-474c-b7cf-bf7da825cf20"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod f1465f26-351c-4c80-97b8-402409b7cc14"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod b6eabd29-8269-4a66-b475-b1baff73ad51"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 1648f8e6-10db-440f-866c-78be3b0beb5b"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 212b30b0-87ef-4534-9a93-b96d57e2e2a2"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod b9264350-3915-470f-bc48-de90be7a14f7"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod cf63d8c7-64c5-4722-9725-d2fe5d7709f3"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod aa31eb8b-a990-49ba-ba96-cab392186c08"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 6d682a2f-bc00-4af1-b6e3-0133f95e5c9c"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 98232ddc-88eb-42d0-a66f-4cf5dcb46743"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 83bc681b-aba0-43e7-9c3f-038a00ca9718"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod f7d2d2fd-205b-4547-b295-ea0fc21bbac6"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod f178b2a3-0d4a-43d1-afdc-1eb2d4b2f081"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 53abdea3-5991-469a-a90b-d886a93c9021"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 1043a016-ab5d-4328-9b2c-577982812703"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 8f757ea2-fc10-477a-ba61-11ed08449f36"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 9ff7e4f3-0644-4dc5-9cba-5d5c77ef064c"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod fdb8f26d-11ae-4de8-a382-45de011b55f4"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod f0b9a171-5793-47f5-8168-cca8fee34c21"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod f73eeae7-6636-4601-a2d7-d6f11d5dda44"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 0efcc984-b410-4439-9f9a-5df1d49dc5c0"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 36d27d70-ff3e-4a9a-b6c8-089be772c75d"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod a614e768-019e-4151-a062-b2427f5720c2"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod e23db389-b649-4046-ba97-1c9c734d8dfa"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 98b0bf41-7a92-45fe-a992-410480c7d166"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 65a2b35f-72d4-43bf-ad04-b6a76c3cdda2"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 33a03a1a-909c-4015-9add-05d2dd250764"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 862d8308-fc87-4092-9b59-bcb02354f04c"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 7430744a-4c42-44b5-84fd-1f1ea8f7a5be"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod f1c6b516-15e2-40fd-86c4-ab3df37442ec"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 70aaea05-65f7-4305-8a24-53af03f03c01"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 094e644a-3167-469e-941a-3c953c1e415c"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod bd3a737f-8089-4652-985b-dde0706c1601"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod c8b9471e-05ec-4566-b45f-2a0c207bc050"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 4387a765-416f-4334-8552-6db9526cc840"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod ee3ee63e-485e-4d95-8dc2-f968d29ef157"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod d23b2a85-c1d3-414d-94ec-29af67e96ac6"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 0cb4f66b-8294-4d54-ac9a-69b18f2e967b"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 9c0adf62-fa93-473f-ab37-954949c1b3d2"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 709d48ea-8046-46c1-a2a9-1945760fbbb1"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 5a284bb3-cee4-4ea8-bb67-806fda5067dc"
+    },
+    {
+      "authors": [
+        "PENDING every contributing author"
+      ],
+      "disposition": "NOT_BUNDLED",
+      "permission": "PENDING original page/readme/permission and exact file mapping",
+      "source_url": null,
+      "title": "Unresolved inherited mod 5966ce9c-f040-4f42-aebb-cecc2829ed25"
+    }
+  ],
+  "schema": 1
+}

@@ -1,0 +1,56 @@
+<Window x:Class="KotorAcademy.Launcher.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+ Title="Kotor Academy: Expanded Galaxy" Width="600" Height="690" MinWidth="420" MinHeight="483"
+ WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+ Background="#0E1715" UseLayoutRounding="True" SnapsToDevicePixels="True"
+ Icon="Assets/Launcher.ico">
+ <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="0" CornerRadius="0" ResizeBorderThickness="5" GlassFrameThickness="0" UseAeroCaptionButtons="False" /></shell:WindowChrome.WindowChrome>
+ <Viewbox Stretch="Uniform">
+  <Grid x:Name="ReviewRoot" Width="600" Height="690" Background="#0E1715">
+   <Grid.RowDefinitions><RowDefinition Height="34" /><RowDefinition Height="52" /><RowDefinition Height="560" /><RowDefinition Height="44" /></Grid.RowDefinitions>
+   <Grid Background="#111C18" MouseLeftButtonDown="DragHeader">
+    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="42" /><ColumnDefinition Width="42" /></Grid.ColumnDefinitions>
+    <TextBlock Text="KOTOR ACADEMY · EXPANDED GALAXY" FontSize="11" Foreground="#EFCE85" Margin="14,0" VerticalAlignment="Center" />
+    <Button Grid.Column="1" Content="—" Margin="0" Padding="0" BorderThickness="0" ToolTip="Minimize" AutomationProperties.Name="Minimize launcher" Click="Minimize" />
+    <Button Grid.Column="2" Content="✕" Margin="0" Padding="0" BorderThickness="0" ToolTip="Close" AutomationProperties.Name="Close launcher" Click="Exit" />
+   </Grid>
+   <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="14,4" VerticalAlignment="Center" KeyboardNavigation.TabNavigation="Continue">
+     <TextBlock Text="CHOOSE CAMPAIGN" Foreground="#B7C4B8" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0" />
+     <Button x:Name="K2Button" Content="KOTOR II · selected" Width="172" Click="SelectK2" TabIndex="0" />
+     <Button x:Name="K1Button" Content="KOTOR I · unavailable" Width="216" Margin="8,4,0,4" Click="SelectK1" TabIndex="1" IsEnabled="False" ToolTipService.ShowOnDisabled="True" />
+   </StackPanel>
+   <Canvas Grid.Row="2" x:Name="ArtCanvas" Width="600" Height="560">
+    <Image Source="Assets/Title/launcher_stage_v001.jpg" Width="600" Height="560" Stretch="Fill" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality" />
+    <Button x:Name="PlayButton" Canvas.Left="209" Canvas.Top="205" Content="Play" Style="{StaticResource ThorButton}" Click="Play" TabIndex="2" AutomationProperties.Name="Play selected campaign" />
+    <Button Canvas.Left="209" Canvas.Top="248" Content="Configure" Style="{StaticResource ThorButton}" Click="Configure" TabIndex="3" />
+    <Button Canvas.Left="209" Canvas.Top="290" Content="Verify / Repair" Style="{StaticResource ThorButton}" Click="Verify" TabIndex="4" />
+    <Button Canvas.Left="209" Canvas.Top="332" Content="Links / Credits" Style="{StaticResource ThorButton}" Click="Credits" TabIndex="5" />
+    <Button Canvas.Left="209" Canvas.Top="374" Content="Exit" Style="{StaticResource ThorButton}" Click="Exit" TabIndex="6" />
+    <Button Canvas.Left="108" Canvas.Top="438" Content="Check for Updates" Width="182" Height="38" Click="CheckUpdates" TabIndex="7" />
+    <Button Canvas.Left="310" Canvas.Top="438" Content="Bug Report" Width="182" Height="38" Click="BugReport" TabIndex="8" />
+   </Canvas>
+   <Grid Grid.Row="3" Margin="14,4">
+    <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+    <TextBlock x:Name="StatusText" Text="Ready · KOTOR II" FontSize="11" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+    <DockPanel Grid.Row="1">
+     <TextBlock Text="Tab / arrows · Enter     Controller: D-pad · A / B" FontSize="10" Foreground="#B7C4B8" />
+     <TextBlock x:Name="BuildText" Text="beta" FontSize="10" Foreground="#B7C4B8" HorizontalAlignment="Right" />
+    </DockPanel>
+   </Grid>
+   <Border x:Name="Overlay" Grid.Row="1" Grid.RowSpan="3" Margin="18" Padding="20" Background="#F7101916" BorderBrush="#9F8D62" BorderThickness="1" CornerRadius="6" Visibility="Collapsed"
+    KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+    <DockPanel>
+     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <Button x:Name="BackButton" DockPanel.Dock="Right" Content="Back  ·  Esc / B" Click="Back" />
+      <TextBlock x:Name="PageTitle" FontSize="23" Foreground="#EFCE85" VerticalAlignment="Center" />
+     </DockPanel>
+     <TextBlock x:Name="CloseStatus" DockPanel.Dock="Top" Margin="0,0,0,12" TextWrapping="Wrap"
+      Foreground="#EFCE85" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+     <ScrollViewer x:Name="PageScroll" Focusable="False"><StackPanel x:Name="PageContent" /></ScrollViewer>
+    </DockPanel>
+   </Border>
+  </Grid>
+ </Viewbox>
+</Window>

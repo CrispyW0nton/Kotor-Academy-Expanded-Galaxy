@@ -1,0 +1,54 @@
+{
+  "blocked_recipes": [],
+  "complete": true,
+  "recipes": [
+    {
+      "bytes": 561806019,
+      "game": "JKA",
+      "id": "jka-copy-assets0.pk3",
+      "local_only": true,
+      "operation": "copy",
+      "sha256": "ffea9e7489bad7175411d122e0652b4272efb67c0e71805d1f4d8058084b5939",
+      "source": "GameData/base/assets0.pk3",
+      "source_sha256": "ffea9e7489bad7175411d122e0652b4272efb67c0e71805d1f4d8058084b5939",
+      "target": "RUNTIME/ja/base/assets0.pk3"
+    },
+    {
+      "bytes": 652804510,
+      "game": "JKA",
+      "id": "jka-copy-assets1.pk3",
+      "local_only": true,
+      "operation": "copy",
+      "sha256": "5f196826e226b1115bd46f54697334ca970c8261dd76864c1600179ff38e4c4f",
+      "source": "GameData/base/assets1.pk3",
+      "source_sha256": "5f196826e226b1115bd46f54697334ca970c8261dd76864c1600179ff38e4c4f",
+      "target": "RUNTIME/ja/base/assets1.pk3"
+    },
+    {
+      "bytes": 1116384,
+      "game": "JKA",
+      "id": "jka-copy-assets2.pk3",
+      "local_only": true,
+      "operation": "copy",
+      "sha256": "8f21cdd89afe78fdf916d103117f4b2621c6f4781dee003716057dc705ef98af",
+      "source": "GameData/base/assets2.pk3",
+      "source_sha256": "8f21cdd89afe78fdf916d103117f4b2621c6f4781dee003716057dc705ef98af",
+      "target": "RUNTIME/ja/base/assets2.pk3"
+    },
+    {
+      "bytes": 9282026,
+      "game": "JKA",
+      "id": "jka-copy-assets3.pk3",
+      "local_only": true,
+      "operation": "copy",
+      "sha256": "0f542dccb6858fc10a8083ca71f581c9eba93173386e03a9e5e05d3a56118f78",
+      "source": "GameData/base/assets3.pk3",
+      "source_sha256": "0f542dccb6858fc10a8083ca71f581c9eba93173386e03a9e5e05d3a56118f78",
+      "target": "RUNTIME/ja/base/assets3.pk3"
+    }
+  ],
+  "schema": 1,
+  "supersedes": "intake_recipes_v001.json",
+  "shipped_derivative_register": "owned_content_v001.json",
+  "note": "The 217 director-selected derivatives ship as files. Only the four stock JKA archives are copied locally; this does not qualify the runtime or baseline."
+}

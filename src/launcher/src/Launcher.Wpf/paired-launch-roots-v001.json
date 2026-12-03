@@ -1,0 +1,15 @@
+{
+  "hosts": {
+    "k1": {
+      "base": "ja_k1",
+      "game": "k1game",
+      "home": "ja_k1/home"
+    },
+    "k2": {
+      "base": "ja",
+      "game": "game",
+      "home": "ja_home"
+    }
+  },
+  "schema": "kja.paired-launch-roots.v1"
+}

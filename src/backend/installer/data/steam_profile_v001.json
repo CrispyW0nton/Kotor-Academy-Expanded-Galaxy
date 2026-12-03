@@ -1,0 +1,47 @@
+{
+  "base_files": [],
+  "blockers": [
+    "Clean KOTOR II baseline inventory/language is not frozen",
+    "Listed DLLs are observed developer dependencies, not an approved redistributable runtime",
+    "Full TSLRCM/mod version/options and preimages unclosed"
+  ],
+  "closed_directories": [
+    "Override",
+    "Modules",
+    "TexturePacks",
+    "patches"
+  ],
+  "complete": false,
+  "dlls": {
+    "KotorPatcher.dll": "747b830eaf09ad22a45d4ec2d973319c40c4147fff84e07e7c65436647d0d3b5",
+    "dinput8.dll": "bd23798724b2b8e2e0fcfb214eeb14dc6bbc54117ded1d864fab9cbd3a656d0e",
+    "patches/custom-animation-core.dll": "40edc71db87c5206f3715cd902534539d1e7c653d0f18453dd32e0fb41e16113",
+    "sqlite3.dll": "e7b0c4b5e5daabf6c3fbcc72b4a6da9775f597562fa3e8b8210b504400337933"
+  },
+  "exe_bytes": 6588416,
+  "exe_sha256": "306f3cf9c45b8d9a086afe10964a3512fc202477d7f8398511b297550990ae51",
+  "id": "steam-k2-ja-en-v1",
+  "jka_archives": [
+    {
+      "bytes": 561806019,
+      "path": "assets0.pk3",
+      "sha256": "ffea9e7489bad7175411d122e0652b4272efb67c0e71805d1f4d8058084b5939"
+    },
+    {
+      "bytes": 652804510,
+      "path": "assets1.pk3",
+      "sha256": "5f196826e226b1115bd46f54697334ca970c8261dd76864c1600179ff38e4c4f"
+    },
+    {
+      "bytes": 1116384,
+      "path": "assets2.pk3",
+      "sha256": "8f21cdd89afe78fdf916d103117f4b2621c6f4781dee003716057dc705ef98af"
+    },
+    {
+      "bytes": 9282026,
+      "path": "assets3.pk3",
+      "sha256": "0f542dccb6858fc10a8083ca71f581c9eba93173386e03a9e5e05d3a56118f78"
+    }
+  ],
+  "machine": 332
+}

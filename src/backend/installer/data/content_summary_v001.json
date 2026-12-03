@@ -1,0 +1,54 @@
+{
+  "bytes": 43119984113,
+  "candidate": "candidate009_v086_h26f_showcase13q",
+  "counts": {
+    "dev_test_excluded": {
+      "bytes": 51555137,
+      "files": 30
+    },
+    "original_attributed": {
+      "bytes": 2253733,
+      "files": 21
+    },
+    "owned_game_derived": {
+      "bytes": 10631953,
+      "files": 217
+    },
+    "third_party": {
+      "bytes": 1018880,
+      "files": 1
+    },
+    "third_party_swtor_gated": {
+      "bytes": 529471548,
+      "files": 141
+    },
+    "unclear": {
+      "bytes": 42525052862,
+      "files": 16008
+    }
+  },
+  "director_gated_shipped_bytes": 529471548,
+  "director_gated_shipped_files": 141,
+  "dry_run_bytes": 214855,
+  "dry_run_files": 17,
+  "errors": [],
+  "files": 16418,
+  "limits": [
+    "Unclear is not a claimed third-party attribution",
+    "Original attribution is exact hash evidence from the earlier inventory, not a license selection",
+    "SWTOR files cannot be generated from the two supported owned games",
+    "Candidate explicitly declares public_release_ready=false",
+    "Director decision admits exactly the 141 SWTOR derivatives with an install gate; no redistribution permission is asserted and other release blockers remain."
+  ],
+  "manifest_sha256": "33a588f5110a1c71c3d8eca41fac860140d53fc8862801785bac6c962b8ea44c",
+  "public_approved_files": 0,
+  "release_ready": false,
+  "required_installs": [
+    "KOTOR II",
+    "Jedi Academy",
+    "Star Wars: The Old Republic"
+  ],
+  "schema": 1,
+  "swtor_register": "swtor_content_v001.json",
+  "verified_files": 16418
+}

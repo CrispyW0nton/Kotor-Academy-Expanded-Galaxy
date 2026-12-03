@@ -1,0 +1,1 @@
+<Project><PropertyGroup><LauncherIconSource>$(MSBuildThisFileDirectory)src/Launcher.Wpf/Assets/GoldIcon_v004.ico</LauncherIconSource></PropertyGroup></Project>

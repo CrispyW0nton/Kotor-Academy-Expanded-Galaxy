@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../Branding.props" />
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>KotorAcademyExpandedGalaxy</AssemblyName>
+    <RootNamespace>KotorAcademy.Launcher</RootNamespace>
+    <ApplicationIcon>$(LauncherIconSource)</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Launcher.Core/Launcher.Core.csproj" />
+    <ProjectReference Include="../Reporter.Wpf/Reporter.Wpf.csproj" />
+    <Resource Include="Assets/**/*" />
+    <None Update="release_service_v001.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="paired-launch-roots-v001.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Resource Include="$(LauncherIconSource)" Link="Assets/Launcher.ico" />
+    <InternalsVisibleTo Include="Launcher.Wpf.Review" />
+  </ItemGroup>
+</Project>
