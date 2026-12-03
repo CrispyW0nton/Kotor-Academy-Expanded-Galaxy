@@ -8,8 +8,6 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 
 ## How to install
 
-Takes about 1 to 2 hours once everything is downloaded. Your Steam games are only read, never changed.
-
 **1. Before you start**
 - From Steam, install these games and start each one once. Use the English version, with no beta branch:
   - *Knights of the Old Republic*
@@ -18,30 +16,18 @@ Takes about 1 to 2 hours once everything is downloaded. Your Steam games are onl
 - In Steam, unsubscribe from every Workshop mod for *Knights of the Old Republic II*.
 - Install *Star Wars: The Old Republic* (free to play). Setup needs it.
 - Install the [Microsoft .NET 9 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/9.0).
-- Free space:
-  - about **210 GB** on a normal Windows (NTFS) drive for the game;
-  - about **60 GB** more for the downloads, which can be on another drive.
+- Free space: about **210 GB** on a normal Windows (NTFS) drive while installing, plus about **60 GB** for the downloads.
 
-**2. Download**
-- Make a folder, for example `D:\KJA_Setup`.
-- From the [v0.2.0 release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/beta-v0.2.0), download **every file** into that folder (about 23 GB). Don't unzip anything.
-- Inside that folder, make a folder named `originals`.
-- Open `PLAYER_DOWNLOADS_v0.2.0.csv`. Download each mod from the page listed next to it into `originals` (168 archives, about 37 GB):
-  - Leave them packed, exactly as downloaded.
-  - Skip rows marked "provided with this release". Those are already included.
-
-**3. Install**
-- Close KOTOR, Jedi Academy and their launchers. Steam can stay open.
-- Run `KJA-Setup.exe` and check the folders it found:
-  - **Downloaded mod archives**: your `originals` folder.
-  - **Install Kotor Academy to**: a short path without spaces, for example `D:\KotorAcademy`.
-- Press **Install / Repair**:
-  - If Setup lists missing archives, download those into `originals` and press it again.
-  - If the install is interrupted, run Setup again. It continues where it stopped.
-
-**4. Play and update**
+**2. Install**
+- Download **`KJA-Setup.exe`** from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.2) into an empty folder, for example `D:\KJA_Setup`, and run it.
+- Check the folders it found. Set **Install Kotor Academy to** to a short path without spaces, for example `D:\KotorAcademy`.
+- Press **Download and install**. Setup downloads the Kotor Academy files and every mod archive from its author's own page and checks
+  each file. A download window opens once for the files that need a click: sign in to Nexus Mods there (a free account is fine) and
+  press **Slow download** for each Nexus file (22 files); one more file needs one click. Interrupted? Run Setup again; it continues.
 - When Setup says **READY TO PLAY**, start the game with the **Kotor Academy** shortcut.
-- In the launcher, press **Check for Updates** to get the latest version. It installs the next time you press **Play**.
+
+**3. Updates**
+- In the launcher, press **Check for Updates**. Updates install the next time you press **Play**.
 
 Need help? Join our [Discord](https://discord.gg/zyU7su59Hd) and send `KJA_SETUP_LOG.txt` from your install folder.
 
@@ -78,6 +64,8 @@ Kotor Academy builds on the work of many others. See [CREDITS.md](CREDITS.md) an
 - Install order and conflicts: the build follows the community mod builds' install order; conflicts across about 166,000 files were resolved with ModSync and JC's KOTORganizer. KOTOR I is played on the KOTOR II engine, so KOTOR I mods are ported: models and textures directly, scripts and other files with Ghost Studio.
 - Authors: if you want your work handled differently, open an [issue](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/issues) or contact us on [Discord](https://discord.gg/zyU7su59Hd) and we will act on it.
 - DeadlyStream: https://deadlystream.com/topic/12589-kotor-academy-expanded-galaxy-beta-v021-kotor-i-and-ii-in-one-game-with-jedi-academy-combat/
+
+- The downloader (kja-dl, inside `KJA-Setup.exe`) is a separate GPL-3.0-or-later program; parts of it are adapted from Wabbajack.
 
 ## Legal
 A fan project. The games are required and are not included. Not affiliated with or endorsed by Lucasfilm, Disney, LucasArts,
