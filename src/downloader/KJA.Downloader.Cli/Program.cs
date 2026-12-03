@@ -9,14 +9,19 @@ using KJA.Downloader;
 //     With a Premium account the Nexus files then download without clicks. The key is never printed, logged or stored.
 //   list.json = [{"name": "...", "sha256": "...", "bytes": 123, "page": "https://..."}]
 //   --json: one JSON object per line on stdout, flushed:
-//     {"event":"queued|progress|verified|needs-click|failed|done","name":..,"bytes":..,"total":..,"route":..,"reason":..}
-//   Automatic routes run first; then one browser window opens for whatever needs the player's click and events keep coming.
+//     {"event":"queued|progress|verified|needs-click|window-open|waiting-for-clicks|failed|done","name":..,"bytes":..,"total":..,"route":..,"reason":..}
+//   0.4: the click window opens at the FIRST needs-click (event window-open comes just before it) while the automatic routes carry
+//   on; later needs-click files join the same window. When the automatic part is over and files still wait for the player, one
+//   waiting-for-clicks event says how many ("missing"); the program then waits, without a time limit, until the window closes.
+//   An automatic download that gets no data for 60 seconds is retried from where it stopped; after 5 stalls the file goes to the window.
 //   Exit code: 0 = every archive verified, 2 = some missing (the report lists them with the reason), 1 = could not start.
 // By hand:
 //   kja-dl classify <PLAYER_DOWNLOADS.csv>
 //   kja-dl get <PLAYER_DOWNLOADS.csv> <archive dir> [--route r,r] [--only text] [--max n] [--browser] [--probe]
 string? Opt(string k) { int i = Array.IndexOf(args, k); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
 Console.OutputEncoding = new UTF8Encoding(false);
+// A slow or unstable connection can raise the stall limit (seconds without any data before a download is retried): KJA_DL_STALL_SECONDS
+if (int.TryParse(Environment.GetEnvironmentVariable("KJA_DL_STALL_SECONDS"), out var stallSeconds) && stallSeconds is >= 5 and <= 3600) HttpFetcher.StallLimit = TimeSpan.FromSeconds(stallSeconds);
 
 string? NexusKey()
 {
@@ -98,7 +103,9 @@ async Task<int> Machine(string destDir)
     var reason = todo.ToDictionary(a => a, a => (string?)"not downloaded");
     var how = new Dictionary<ArchiveItem, string>();
     var lastTick = new Dictionary<ArchiveItem, long>();
-    var sink = new Sink(s =>
+    LiveQueue? live = null; var late = new List<ArchiveItem>(); bool noBrowser = args.Contains("--no-browser");
+    Sink sink = null!;
+    sink = new Sink(s =>
     {
         var a = s.Item;
         switch (s.State)
@@ -119,7 +126,17 @@ async Task<int> Machine(string destDir)
                 lock (gate) { reason[a] = null; how[a] = "already present"; }
                 Emit("verified", a, a.Bytes, "already present"); break;
             case ItemState.NeedsBrowser:
-                lock (gate) reason[a] = s.Detail ?? "needs a click on the site's own page";
+                bool opened = false;
+                lock (gate)
+                {
+                    reason[a] = s.Detail ?? "needs a click on the site's own page";
+                    if (!noBrowser)
+                    {
+                        if (live == null) { live = BrowserQueueForm.ShowLive(destDir, sink); opened = true; }
+                        if (!live.Add(a)) late.Add(a);   // the player closed the window before this one came up
+                    }
+                }
+                if (opened) Emit("window-open", null, 0, "the download window is open");
                 Emit("needs-click", a, 0, s.Detail); break;
             case ItemState.Failed:
                 lock (gate) reason[a] = s.Detail ?? "failed"; break;
@@ -131,12 +148,24 @@ async Task<int> Machine(string destDir)
     {
         using var d = new Downloader();
         var click = await d.RunAutomaticAsync(todo, destDir, new DownloadOptions { NexusKey = NexusKey() }, sink, CancellationToken.None);
-        if (click.Count > 0 && !args.Contains("--no-browser"))
+        if (live != null)
         {
-            var left = await BrowserQueueForm.ShowQueueAsync(click, destDir, sink);
+            List<ArchiveItem> Open() { lock (gate) return click.Where(a => reason[a] != null).ToList(); }
+            live.Complete();
+            if (Open() is { Count: > 0 } open && !live.Closed.IsCompleted)
+                Emit("waiting-for-clicks", null, 0, $"{open.Count} file{(open.Count == 1 ? "" : "s")} still need{(open.Count == 1 ? "s" : "")} your click in the download window",
+                     new Dictionary<string, object?> { ["missing"] = open.Count });
+            await live.Closed;
+            bool reopen; lock (gate) reopen = live.Error == null && late.Any(a => reason[a] != null);
+            if (reopen)   // files came up for a click after the player had closed the window: show it once more
+            {
+                Emit("window-open", null, 0, "the download window is open again");
+                await BrowserQueueForm.ShowQueueAsync(Open(), destDir, sink);
+            }
             lock (gate)
-                foreach (var a in left)
-                    if (reason[a] != null && !reason[a]!.StartsWith("the ")) reason[a] = "the download window was closed before this file arrived (" + reason[a] + ")";
+                foreach (var a in click)
+                    if (reason[a] != null && !reason[a]!.StartsWith("the download window"))
+                        reason[a] = live.Error ?? "the download window was closed before this file arrived (" + reason[a] + ")";
         }
     }
     catch (Exception e)

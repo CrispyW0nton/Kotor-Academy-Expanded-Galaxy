@@ -18,10 +18,12 @@ namespace KJA.Downloader;
 public sealed class BrowserQueueForm : Form
 {
     readonly List<ArchiveItem> waiting; readonly string dir; readonly IProgress<ItemStatus>? progress;
+    readonly LiveQueue? live; bool ready;   // 0.4: the caller keeps feeding the window while its automatic downloads run
     readonly WebView2 web = new() { Dock = DockStyle.Fill };
     readonly ListBox list = new() { Dock = DockStyle.Left, Width = 380, IntegralHeight = false, HorizontalScrollbar = true };
     readonly Label help = new() { Dock = DockStyle.Top, Height = 64, Padding = new Padding(10, 8, 10, 4), Font = new Font("Segoe UI", 10f) };
-    readonly Button skip = new() { Text = "Skip this one", AutoSize = true }, again = new() { Text = "Open the page again", AutoSize = true };
+    readonly Button skip = new() { Text = "Skip this one", AutoSize = true }, again = new() { Text = "Open the page again", AutoSize = true },
+                    mine = new() { Text = "I downloaded files myself...", AutoSize = true };
     readonly FlowLayoutPanel nexusBar = new() { Dock = DockStyle.Top, Height = 38, Padding = new Padding(8, 5, 8, 0), Visible = false };
     readonly TextBox keyBox = new() { Width = 300, UseSystemPasswordChar = true };
     readonly Button keyUse = new() { Text = "Download my Nexus files", AutoSize = true }, keyPage = new() { Text = "Show my API key page", AutoSize = true };
@@ -30,7 +32,13 @@ public sealed class BrowserQueueForm : Form
     readonly HashSet<ArchiveItem> arriving = new(), skipped = new();
     readonly System.Windows.Forms.Timer closeTimer = new() { Interval = 2500 };
     ArchiveItem? current;
-    public IReadOnlyCollection<ArchiveItem> Remaining => waiting;
+    public IReadOnlyCollection<ArchiveItem> Remaining => live == null ? waiting : waiting.Concat(live.Incoming).Distinct().ToList();
+    /// <summary>True when no further archive can join the queue (always, unless the window was opened live).</summary>
+    bool Finished => live == null || (live.NoMore && live.Incoming.IsEmpty);
+    const string IdlePage = "<html><body style='background:#101216;color:#e6e1d3;font-family:Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0'>" +
+        "<div style='text-align:center;max-width:640px'><div style='color:#d4af37;font-size:26px;font-weight:bold;margin-bottom:14px'>Nothing needs your click right now</div>" +
+        "<div style='font-size:16px;line-height:1.5'>Setup is still downloading other files by itself. Keep this window open: if one of them needs your click, its page opens here. " +
+        "The window closes by itself when everything is done.</div></div></body></html>";
     /// <summary>Set when the window could not start (for example the WebView2 runtime is missing).</summary>
     public string? Error { get; private set; }
 
@@ -63,9 +71,9 @@ public sealed class BrowserQueueForm : Form
         TextRenderer.DrawText(e.Graphics, text, list.Font, e.Bounds, cur ? Gold : text.Contains("[skipped]") ? Dim : Ink, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
     }
 
-    public BrowserQueueForm(IEnumerable<ArchiveItem> items, string dir, IProgress<ItemStatus>? progress = null)
+    public BrowserQueueForm(IEnumerable<ArchiveItem> items, string dir, IProgress<ItemStatus>? progress = null, LiveQueue? live = null)
     {
-        waiting = items.ToList(); this.dir = Path.GetFullPath(dir); this.progress = progress;   // WebView2 needs an absolute download path
+        waiting = items.ToList(); this.dir = Path.GetFullPath(dir); this.progress = progress; this.live = live;   // WebView2 needs an absolute download path
         Text = "Kotor Academy Setup - downloads that need your click"; Width = 1440; Height = 920; StartPosition = FormStartPosition.CenterScreen;
         BackColor = Bg; ForeColor = Ink; Font = new Font("Segoe UI", 9.5f);
         try { if (Environment.ProcessPath is { } exe) Icon = Icon.ExtractAssociatedIcon(exe); } catch { }
@@ -78,8 +86,8 @@ public sealed class BrowserQueueForm : Form
         list.BackColor = Well; list.ForeColor = Ink; list.BorderStyle = BorderStyle.None; list.Font = new Font("Segoe UI", 9.5f);
         list.DrawMode = DrawMode.OwnerDrawFixed; list.ItemHeight = 22; list.DrawItem += DrawRow;
         var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 46, Padding = new Padding(8, 6, 8, 6), BackColor = Bg };
-        Style(again); Style(skip); Style(keyUse, primary: true); Style(keyPage);
-        bar.Controls.AddRange([again, skip]);
+        Style(again); Style(skip); Style(mine); Style(keyUse, primary: true); Style(keyPage);
+        bar.Controls.AddRange([again, skip, mine]);
         nexusBar.BackColor = PanelBg; nexusBar.Height = 44; nexusBar.Padding = new Padding(10, 6, 8, 0);
         keyBox.BackColor = Well; keyBox.ForeColor = Ink; keyBox.BorderStyle = BorderStyle.FixedSingle; keyBox.Margin = new Padding(3, 5, 6, 0);
         keyNote.ForeColor = Gold; keyNote.BackColor = PanelBg;
@@ -91,7 +99,19 @@ public sealed class BrowserQueueForm : Form
         again.Click += (_, _) => { if (current != null) Show(current); };
         keyPage.Click += (_, _) => web.CoreWebView2?.Navigate("https://next.nexusmods.com/settings/api-keys");
         keyUse.Click += async (_, _) => await UseNexusKeyAsync();
-        closeTimer.Tick += (_, _) => { closeTimer.Stop(); if (waiting.Count == 0) Close(); };
+        closeTimer.Tick += (_, _) => { closeTimer.Stop(); if (waiting.Count == 0 && Finished) Close(); };
+        mine.Click += async (_, _) => await UseOwnFilesAsync();
+        Shown += (_, _) => { TopMost = true; BringToFront(); Activate(); TopMost = false; };   // in front of Setup's console, without staying on top
+        FormClosing += (_, e) =>
+        {
+            // closing by itself (all done, or it could not start) never asks; the player closing it early does
+            if (e.CloseReason != CloseReason.UserClosing || Error != null || (waiting.Count == 0 && Finished)) return;
+            string what = waiting.Count > 0
+                ? $"{waiting.Count} file{(waiting.Count == 1 ? "" : "s")} still need{(waiting.Count == 1 ? "s" : "")} your click here, and Setup cannot finish without {(waiting.Count == 1 ? "it" : "them")}.\r\n\r\n" +
+                  "Close this window anyway?\r\n\r\n(You can run Setup again later: everything already downloaded is kept.)"
+                : "Setup is still downloading other files by itself, and one of them may still need your click here.\r\n\r\nClose this window anyway? It opens again if one does.";
+            if (MessageBox.Show(this, what, "Kotor Academy Setup", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) e.Cancel = true;
+        };
         Load += async (_, _) => await InitAsync();
     }
 
@@ -113,8 +133,28 @@ public sealed class BrowserQueueForm : Form
         }
         web.CoreWebView2.DownloadStarting += OnDownloadStarting;
         web.CoreWebView2.NewWindowRequested += (_, e) => { e.Handled = true; web.CoreWebView2.Navigate(e.Uri); };   // keep pop-ups in this window
+        ready = true;
+        if (live != null) while (live.Incoming.TryDequeue(out var a)) if (!waiting.Contains(a)) { waiting.Add(a); state[a] = "waiting"; }
         nexusBar.Visible = waiting.Any(Nexus.IsNexus);
         RefreshList(); Next(null);
+    }
+
+    /// <summary>Called from any thread when the live queue changed.</summary>
+    internal void Pump() { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(Drain); } catch (InvalidOperationException) { } }
+
+    /// <summary>UI thread: takes over what the caller has added since. A new file opens at once when no page is waiting for the
+    /// player; otherwise it joins the list. When the caller has said "no more" and nothing waits, the window says so and closes.</summary>
+    void Drain()
+    {
+        if (!ready || live == null) return;
+        bool added = false;
+        while (live.Incoming.TryDequeue(out var a)) if (!waiting.Contains(a)) { waiting.Add(a); state[a] = "waiting"; added = true; }
+        if (added)
+        {
+            closeTimer.Stop(); nexusBar.Visible = waiting.Any(Nexus.IsNexus);
+            if (current == null) Next(null); else RefreshList();
+        }
+        else if (waiting.Count == 0) Next(null);
     }
 
     void RefreshList()
@@ -136,7 +176,12 @@ public sealed class BrowserQueueForm : Form
     {
         if (waiting.Count == 0)
         {
-            help.Text = "All downloads are done. This window closes by itself."; current = null; RefreshList(); closeTimer.Start(); return;
+            bool wasIdle = current == null; current = null; RefreshList();
+            if (Finished) { help.Text = "All downloads are done. This window closes by itself."; closeTimer.Start(); return; }
+            help.Text = "Nothing needs your click right now. Setup is still downloading other files by itself.\r\n" +
+                        "Keep this window open: if one of them needs your click, its page opens here. The window closes by itself when everything is done.";
+            if (!wasIdle || web.Source == null || web.Source.Scheme != "data") web.CoreWebView2?.NavigateToString(IdlePage);
+            return;
         }
         int start = after == null ? 0 : waiting.IndexOf(after) + 1;
         var order = waiting.Skip(start).Concat(waiting.Take(start)).Where(a => !arriving.Contains(a)).ToList();
@@ -152,13 +197,53 @@ public sealed class BrowserQueueForm : Form
 
     void Show(ArchiveItem a)
     {
-        current = a;
+        current = a; Describe(a);
+        RefreshList();
+        web.CoreWebView2?.Navigate(Catalog.BrowserPage(a));
+    }
+
+    void Describe(ArchiveItem a)
+    {
         string how = Nexus.IsNexus(a) ? "Press SLOW DOWNLOAD on this page (sign in to Nexus here first if it asks; Premium members can press Fast download)."
                                       : "Press the site's own Download button for this file. If the site asks you to sign in, sign in on its page here.";
         help.Text = $"Download: {a.FileName}  ({a.Bytes / 1048576.0:N1} MB)   -   {waiting.Count} left, {arriving.Count} arriving.\r\n" +
                     how + " The next page opens as soon as the file starts arriving; Setup saves and checks it by itself.";
-        RefreshList();
-        web.CoreWebView2?.Navigate(Catalog.BrowserPage(a));
+    }
+
+    /// <summary>For files the player fetched with their own browser (0.4): looks in a folder they pick for files of the build's
+    /// sizes, checks each against the build's checksums and copies the right ones into the archive folder. Names do not matter.</summary>
+    async Task UseOwnFilesAsync()
+    {
+        using var pick = new FolderBrowserDialog { Description = "Pick the folder your browser saved the files in", UseDescriptionForTitle = true,
+                                                   InitialDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads") };
+        if (pick.ShowDialog(this) != DialogResult.OK) return;
+        mine.Enabled = false; int found = 0;
+        try
+        {
+            foreach (var f in Directory.EnumerateFiles(pick.SelectedPath))
+            {
+                try
+                {
+                    long n = new FileInfo(f).Length;
+                    var cands = waiting.Where(a => a.Bytes == n && !arriving.Contains(a)).ToList();
+                    if (cands.Count == 0) continue;
+                    help.Text = "Checking " + Path.GetFileName(f) + " ...";
+                    string sha = await Files.Sha256Async(f, CancellationToken.None);
+                    var hit = cands.FirstOrDefault(a => a.Sha256 == sha);
+                    if (hit == null || !waiting.Contains(hit)) continue;
+                    var dest = Files.FinalPath(dir, hit);
+                    if (!string.Equals(Path.GetFullPath(f), dest, StringComparison.OrdinalIgnoreCase)) await Task.Run(() => File.Copy(f, dest, true));
+                    found++; Done(hit, "browser");
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // still being written, or not readable: leave it
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        finally { mine.Enabled = true; }
+        if (current != null && waiting.Contains(current)) Describe(current); else Next(null);
+        MessageBox.Show(this, found == 0 ? "None of the files in that folder is one the build is still waiting for.\r\n\r\nThe name can differ, but the file must be exactly the build's version (same size and contents)."
+                                         : $"{found} file{(found == 1 ? " was" : "s were")} checked and taken over. {waiting.Count} left.",
+                        "Kotor Academy Setup", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     void OnDownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs e)
@@ -276,4 +361,43 @@ public sealed class BrowserQueueForm : Form
         t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start();
         return tcs.Task;
     }
+
+    /// <summary>Opens the window at once on its own UI thread and returns a queue the caller keeps feeding (0.4): the player can
+    /// start clicking while the caller's automatic downloads are still running, and a file whose automatic download fails later
+    /// joins the same window. Call <see cref="LiveQueue.Complete"/> when no more can come, then await <see cref="LiveQueue.Closed"/>.</summary>
+    public static LiveQueue ShowLive(string dir, IProgress<ItemStatus>? progress = null)
+    {
+        var live = new LiveQueue();
+        var t = new Thread(() =>
+        {
+            IReadOnlyCollection<ArchiveItem> left = [];
+            try
+            {
+                Application.EnableVisualStyles(); using var f = new BrowserQueueForm([], dir, progress, live); live.Form = f; Application.Run(f);
+                live.Gone = true; live.Form = null; live.Error = f.Error; left = f.Remaining.ToList();
+                if (f.Error != null) foreach (var a in left) progress?.Report(new ItemStatus(a, ItemState.Failed, 0, f.Error));
+            }
+            catch (Exception e) { live.Gone = true; live.Form = null; live.Error = "the download window stopped: " + e.Message; }
+            live.Done.TrySetResult(left);
+        });
+        t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start();
+        return live;
+    }
+}
+
+/// <summary>The feed of a click window opened with <see cref="BrowserQueueForm.ShowLive"/>. Thread-safe.</summary>
+public sealed class LiveQueue
+{
+    internal readonly System.Collections.Concurrent.ConcurrentQueue<ArchiveItem> Incoming = new();
+    internal volatile bool NoMore, Gone;
+    internal volatile BrowserQueueForm? Form;
+    internal readonly TaskCompletionSource<IReadOnlyCollection<ArchiveItem>> Done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    /// <summary>Set when the window could not start (for example the WebView2 runtime is missing) or stopped.</summary>
+    public string? Error { get; internal set; }
+    /// <summary>Completes when the window has closed, with what was still waiting in it.</summary>
+    public Task<IReadOnlyCollection<ArchiveItem>> Closed => Done.Task;
+    /// <summary>Hands one more archive to the window. False when the window has already closed (the caller opens a new one).</summary>
+    public bool Add(ArchiveItem a) { if (Gone) return false; Incoming.Enqueue(a); Form?.Pump(); return !Gone; }
+    /// <summary>No more archives will come: the window closes by itself once everything in it is done.</summary>
+    public void Complete() { NoMore = true; Form?.Pump(); }
 }

@@ -4,7 +4,7 @@ kja-dl downloads the mod archives a Kotor Academy install needs from their autho
 KJA-Setup.exe bundles it and runs it as a separate program. Sites that need a click or a sign-in open in kja-dl's own download window;
 sign-ins stay on the sites' pages and kja-dl never sees passwords.
 
-This is the source of the kja-dl.exe bundled in KJA-Setup.exe of installer-v0.2.2 (kja-dl.exe SHA-256 76d84307f269dda2...).
+This is the source of kja-dl 0.4 (kja-dl.exe SHA-256 a305366adf693a18...), bundled in KJA-Setup.exe from installer-v0.2.4. Earlier source: the previous commit of this folder.
 
 ## Licence
 kja-dl is free software under the GNU General Public License, version 3 or (at your option) any later version: see `LICENSE-GPL-3.0.txt`.

@@ -43,13 +43,18 @@ public sealed class HttpFetcher(HttpClient http)
 {
     /// <summary>Probe mode (tests): stop after the response headers and only compare the announced size.</summary>
     public static bool ProbeOnly { get; set; }
+    /// <summary>A download that receives no bytes for this long is treated as stalled: it resumes from its partial file, and after
+    /// five tries the file goes to the click window instead of holding everything up.</summary>
+    public static TimeSpan StallLimit { get; set; } = TimeSpan.FromSeconds(60);
 
     public static HttpClient CreateClient(CookieContainer? cookies = null)
     {
         var h = new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All, CookieContainer = cookies ?? new CookieContainer(),
                                          UseCookies = true, AllowAutoRedirect = true, MaxAutomaticRedirections = 10,
                                          PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
-        var c = new HttpClient(h) { Timeout = Timeout.InfiniteTimeSpan };
+        // 0.4: a request that gets no answer (headers, or a whole small page) ends after 100 s instead of hanging Setup for ever.
+        // File bodies are read with ResponseHeadersRead, so this never limits a long download; those have StallLimit below.
+        var c = new HttpClient(h) { Timeout = TimeSpan.FromSeconds(100) };
         c.DefaultRequestHeaders.UserAgent.ParseAdd("KJA-Setup/0.3 (+https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy)");
         return c;
     }
@@ -71,6 +76,7 @@ public sealed class HttpFetcher(HttpClient http)
         string part = Files.PartPath(dir, a), final = Files.FinalPath(dir, a);
         for (int attempt = 1; ; attempt++)
         {
+            using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct); stall.CancelAfter(StallLimit); var st = stall.Token;
             try
             {
                 long have = File.Exists(part) ? new FileInfo(part).Length : 0;
@@ -78,7 +84,8 @@ public sealed class HttpFetcher(HttpClient http)
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
                 if (have > 0) req.Headers.Range = new RangeHeaderValue(have, null);
                 if (referer != null) req.Headers.Referrer = new Uri(referer);
-                using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+                using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, st);
+                stall.CancelAfter(StallLimit);
                 if (resp.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable && have == a.Bytes) return await Files.FinishAsync(part, final, a, ct);
                 if (!resp.IsSuccessStatusCode) return $"HTTP {(int)resp.StatusCode}";
                 if (!acceptHtml && resp.Content.Headers.ContentType?.MediaType is "text/html") return "html";
@@ -93,12 +100,13 @@ public sealed class HttpFetcher(HttpClient http)
                     return $"size {total2:N0} bytes, expected {a.Bytes:N0} (the mod page may have changed)";
                 bool append = have > 0 && resp.StatusCode == HttpStatusCode.PartialContent;
                 if (!append) have = 0;
-                await using (var src = await resp.Content.ReadAsStreamAsync(ct))
+                await using (var src = await resp.Content.ReadAsStreamAsync(st))
                 await using (var dst = new FileStream(part, append ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20, true))
                 {
                     var buf = new byte[1 << 20]; int r; long done = have, last = 0;
-                    while ((r = await src.ReadAsync(buf, ct)) > 0)
+                    while ((r = await src.ReadAsync(buf, st)) > 0)
                     {
+                        stall.CancelAfter(StallLimit);   // bytes arrived: the stall clock starts again
                         await dst.WriteAsync(buf.AsMemory(0, r), ct); done += r;
                         if (done - last > (4 << 20)) { last = done; progress?.Report(new ItemStatus(a, ItemState.Downloading, done)); }
                         if (done > a.Bytes) return "the server sent more bytes than the build's archive (the mod page may have changed)";
@@ -111,6 +119,11 @@ public sealed class HttpFetcher(HttpClient http)
             {
                 await Task.Delay(TimeSpan.FromSeconds(3 * attempt), ct);   // resume from the .kjapart on the next attempt
             }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)   // 0.4: stalled (no answer, or no bytes for StallLimit)
+            {
+                if (attempt >= 5) return $"the download stalled {attempt} times (no data for {StallLimit.TotalSeconds:N0} seconds)";
+                await Task.Delay(TimeSpan.FromSeconds(3 * attempt), ct);
+            }
         }
     }
 }
@@ -118,21 +131,29 @@ public sealed class HttpFetcher(HttpClient http)
 /// <summary>Public Mega links (old "#!id!key" and new "file/id#key"), anonymous session.</summary>
 public sealed class MegaFetcher
 {
+    static readonly TimeSpan MegaStall = TimeSpan.FromSeconds(120);
     public async Task<string?> FetchAsync(ArchiveItem a, string dir, IProgress<ItemStatus>? progress, CancellationToken ct)
     {
         string part = Files.PartPath(dir, a), final = Files.FinalPath(dir, a);
         var client = new MegaApiClient();
         try
         {
-            await client.LoginAnonymousAsync();
+            await client.LoginAnonymousAsync().WaitAsync(TimeSpan.FromSeconds(100), ct);   // 0.4: no answer from Mega ends here instead of hanging
             if (File.Exists(part)) File.Delete(part);   // MegaApiClient has no resume; Mega files here are small
-            var p = new Progress<double>(pct => progress?.Report(new ItemStatus(a, ItemState.Downloading, (long)(a.Bytes * pct / 100))));
-            await client.DownloadFileAsync(new Uri(a.Page), part, p, ct);
+            using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct); stall.CancelAfter(MegaStall);   // 0.4: no progress for 2 minutes = stalled
+            var p = new Progress<double>(pct =>
+            {
+                try { stall.CancelAfter(MegaStall); } catch (ObjectDisposedException) { }
+                progress?.Report(new ItemStatus(a, ItemState.Downloading, (long)(a.Bytes * pct / 100)));
+            });
+            await client.DownloadFileAsync(new Uri(a.Page), part, p, stall.Token);
             progress?.Report(new ItemStatus(a, ItemState.Verifying, a.Bytes));
             return await Files.FinishAsync(part, final, a, ct);
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return "Mega: the download stalled (no data for 2 minutes)"; }
+        catch (TimeoutException) { return "Mega did not answer"; }
         catch (Exception e) when (!ct.IsCancellationRequested) { return "Mega: " + e.Message; }
-        finally { if (client.IsLoggedIn) await client.LogoutAsync(); }
+        finally { try { if (client.IsLoggedIn) await client.LogoutAsync().WaitAsync(TimeSpan.FromSeconds(20)); } catch (Exception) { } }
     }
 }
 
@@ -148,7 +169,9 @@ public sealed class DeadlyStreamFetcher(HttpClient http, HttpFetcher fetcher)
     {
         var page = a.Page.TrimEnd('/') + "/";
         string html;
-        try { html = await http.GetStringAsync(page, ct); } catch (HttpRequestException e) { return "page: " + e.Message; }
+        try { html = await http.GetStringAsync(page, ct); }
+        catch (HttpRequestException e) { return "page: " + e.Message; }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return "page: the site did not answer in 100 seconds"; }
         var k = Csrf.Match(html);
         if (!k.Success) return "no download key on the page";
         var why = await FetchVersionAsync(a, page, k.Groups["k"].Value, null, dir, progress, ct);
