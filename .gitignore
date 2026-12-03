@@ -1,0 +1,24 @@
+# never commit game files, payloads or local builds
+*.mdl
+*.mdx
+*.tpc
+*.tga
+*.wav
+*.mp3
+*.utc
+*.uti
+*.ncs
+*.2da
+*.bif
+*.erf
+*.rim
+*.mod
+*.pk3
+*.dll
+*.exe
+*.zip
+*.7z
+payload/
+build/
+scratch*/
+dist/
