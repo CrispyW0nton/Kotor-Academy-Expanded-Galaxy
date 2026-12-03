@@ -11,6 +11,7 @@ Jedi Academy binaries shipped with Kotor Academy: Expanded Galaxy beta v0.2.0, v
 | `ja_k1/base/jagamex86_64.dll` (KOTOR I side) | `jagame/k1` + `tools/postlink_k1.py` | `aa73a5bc410bece31d2eb8d78a0396e912a9b36ad6399f05d719264d453a5bfb` (v0.2.2; v0.2.0/v0.2.1: `a5bbbbea...`) |
 | `ja_dist/openjk_sp.x86_64.exe` (KOTOR II side) | `engine/k2` | `2706b0abc46b7dd7bf0fdce7248142a2aba0b57e98d31feba49589f01e978344` |
 | `ja_k1/bin/openjk_sp.x86_64.exe` (KOTOR I side) | `engine/k1` | `ff4f188ffc7034778a6fe9f484e063a8164facea212b78551a2b85961ad65afb` |
+| `ja_dist/rdsp-vanilla_x86_64.dll` and `ja_k1/bin/rdsp-vanilla_x86_64.dll` (renderer) | `renderer/main` (`python tools/build.py renderer main`; put OpenJK's unmodified bundled libjpeg / libpng / zlib / minizip Release libraries named in `renderer/main_link.json` into `renderer/upstream/` first) | `13e528612aa57351fef1e5ee518d5dbf56163d0b555601b8c92aff6cf4ba8884` |
 
 v0.2.2 adds `code/kja/kja_overlay_guard64_v001.h` (included by `kja_combat_impl_CB01_v001.cpp`): when the game library loads it
 declines Discord in-game overlay DLLs in the Jedi Academy process (they crashed the game at start).
