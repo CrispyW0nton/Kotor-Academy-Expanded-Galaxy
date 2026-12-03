@@ -16,16 +16,15 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 - In Steam, unsubscribe from every Workshop mod for *Knights of the Old Republic II*.
 - Install *Star Wars: The Old Republic* (free to play). Setup needs it.
 - Install the [Microsoft .NET 9 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/9.0).
-- Free space: about **210 GB** on a normal Windows (NTFS) drive while installing, plus about **60 GB** for the downloads.
-  After installing, update in the launcher: press **Check for Updates** for v0.2.3, wait until the launcher shows "Storage optimized",
-  then press it again for v0.2.4. The launcher's clean-up then shrinks the install to about **78 GB**.
+- Free space: about **185 GB** on a normal Windows (NTFS) drive while installing, plus about **51 GB** for the downloads.
+  The first time you open the launcher it shrinks the install to about **76 GB** in the background (about an hour; you can play meanwhile).
 
 **2. Install**
-- Download **`KJA-Setup.exe`** from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.2) into an empty folder, for example `D:\KJA_Setup`, and run it.
+- Download **`KJA-Setup.exe`** from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.4) into an empty folder, for example `D:\KJA_Setup`, and run it.
 - Check the folders it found. Set **Install Kotor Academy to** to a short path without spaces, for example `D:\KotorAcademy`.
 - Press **Download and install**. Setup downloads the Kotor Academy files and every mod archive from its author's own page and checks
-  each file. A download window opens once for the files that need a click: sign in to Nexus Mods there (a free account is fine) and
-  press **Slow download** for each Nexus file (22 files); one more file needs one click. Interrupted? Run Setup again; it continues.
+  each file. A download window opens as soon as the first file needs a click, while the other downloads carry on: sign in to Nexus Mods
+  there (a free account is fine) and press **Slow download** for each Nexus file (22 files); one more file needs one click. Interrupted? Run Setup again; it continues.
 - When Setup says **READY TO PLAY**, start the game with the **Kotor Academy** shortcut.
 
 **3. Updates**
@@ -33,8 +32,8 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 
 Need help? Join our [Discord](https://discord.gg/zyU7su59Hd) and send `KJA_SETUP_LOG.txt` from your install folder.
 
-### Why about 210 GB
-The install is 178 GiB - two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR II engine), each with the HD textures and HD movies, plus models including the character creator heads; Setup wants 30 GB of working room on top while it installs. Your Steam games are only read. After the v0.2.3 and v0.2.4 updates the launcher cleans up in the background: it removes replaced files, shares the identical movies between the two campaigns, switches the textures to the compressed KOTOR format and uses Windows file compression. Measured on a clean install: 191 GB, then 91 GB after v0.2.3, then **78 GB** after v0.2.4. Explorer's folder size can show more, because it counts the shared movies twice.
+### Why about 185 GB
+The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR II engine), each with the HD textures and HD movies, plus models including the character creator heads: 152.5 GB right after Setup, which wants 30 GB of working room on top while it installs. Your Steam games are only read. The first time the launcher opens, it cleans up in the background: it shares the identical movies between the two campaigns and uses Windows file compression. Measured on a clean install: 152.5 GB after Setup, **75.6 GB** after the clean-up. Explorer's folder size can show more, because it counts the shared movies twice. We are working on a Setup that does this while it installs, so it needs far less free space.
 
 ## Known issues
 - If the game closes at start with a "Runtime Error" box, that is Discord's in-game overlay hooking into the game: turn the overlay off for Kotor Academy (Discord: User Settings > Game Overlay) or press Play again. A fix is coming.
