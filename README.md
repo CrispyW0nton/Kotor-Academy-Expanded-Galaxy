@@ -27,7 +27,7 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   `k2rs_30fps_1920x1080.7z` in the **Downloaded mod archives** folder and press **Install / Repair**.
 - Press **Download and install**. Setup downloads the Kotor Academy files and every mod archive from its author's own page and checks
   each file. A download window opens as soon as the first file needs a click, while the other downloads carry on: sign in to Nexus Mods
-  there (a free account is fine) and press **Slow download** for each Nexus file (22 files); one more file needs one click. Interrupted? Run Setup again; it continues.
+  there (a free account is fine) and press **Slow download** for each Nexus file (22 files); one more file needs one click. Interrupted? Run Setup again; it continues. **Install / Repair** uses only the files already next to Setup: if one is from an earlier release, Setup says so; press **Download and install** to replace it.
 - When Setup says **READY TO PLAY**, start the game with the **Kotor Academy** shortcut.
 
 **3. Updates**
