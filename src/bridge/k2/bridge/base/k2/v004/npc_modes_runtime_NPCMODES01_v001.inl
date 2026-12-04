@@ -193,6 +193,7 @@ void nm_cancel(const char* why){
 }
 static constexpr bool ek04_campaign_k1=false;
 #include "enemykit04_host_v001.inl"
+#include "droidgear53_host_v001.inl" // DROIDGEAR53
 #include "forcefix05_grenade_host_v002.inl"
 void nm_frame(){
     using namespace kja_npcmodes;
@@ -217,6 +218,8 @@ void nm_frame(){
     for(int i=0;i<int(KJA_NPC_SLOTS);++i){const auto& g=out.grants[i];auto& a=nm_host.actors[i];
         if((g.state!=KJA_NPC_OWNED&&g.state!=KJA_NPC_HOLD)||kja_companion::ally(g))continue;
         a.id=g.object_id;a.epoch=g.owner_epoch;
+        if(running&&fresh_peer&&droidgear53_marked(i)&&(droidlive53_control&kja_droidlive::Fire)&&
+           kja_droidlive::tagged(slot[i].status.force_requests))a.spell=kja_dg53::ModeTag;
         if(running&&suppression_slot02(g.object_id)!=i){a={};continue;}
         ranged_kit_tick(i,running&&fresh_peer);
         if (running&&fresh_peer&&nm_slot!=i&&!a.kit_offer)
@@ -236,6 +239,9 @@ void nm_frame(){
                     if(ok){c.seq=r.cue_seq;c.kind=r.cue;
                         if(r.cue==C_POWER&&kja_blaster13n_hook::prefire_glint)
                             kja_blaster13n_hook::prefire_glint(r.point,r.cue_seq);
+                        if(log&&a.spell==kja_dg53::ModeTag&&(r.cue==C_POWER||r.cue==C_SNIPER))
+                            log("DROIDGEAR53 tell id=%08x gen=%u epoch=%u family=%s seq=%u",a.id,g.generation,a.epoch,
+                                r.cue==C_POWER?"power":"sniper",r.cue_seq);
                         if(log){if(r.cue==C_VENT)log("NPCMODES01 vent id=%08x ep=%u pause_ms=%u",a.id,a.epoch,nm_cfg.vent_ms);
                         else log("NPCMODES01 cue id=%08x seq=%u kind=%u acknowledged=1 floor_ms=%u",a.id,r.cue_seq,r.cue,nm_cfg.tell_ms);}}
                 }

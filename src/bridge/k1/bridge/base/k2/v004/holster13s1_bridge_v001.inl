@@ -5,6 +5,7 @@
 #include "holster13s1_key1_v006.h"
 #include "holster_notice_PT1WEAPON01_v001.h"
 #include "../../protocol/holster13s1_wire_v001.h"
+namespace posecut53 {bool hand_in_scene(const kja_script::Sample&,const kja_loadout&,uint32_t);}
 namespace holster13s1 {
 namespace hc=kja_holster01;namespace hn=kja_holster01_native;
 bool enabled=false;int dik=0x02;bool key_ok=false;
@@ -287,6 +288,10 @@ bool blade_control(bool& drawn) {
 }
 void configure(const wchar_t* ini) {
     enabled=GetPrivateProfileIntW(L"kja",L"holster13s1",1,ini)!=0;
+    // COMPAIM53 (Claude 2026-12-04, v0.2.6 item 3): the NPC arms gate asks whether we put a companion's weapon away.
+    kja_enemy::runtime.weapon_away=enabled?+[](uint32_t id)->bool{
+        for(const auto& a:actors)if(a.state.initialized&&a.seen&&a.state.actor==id)return !a.state.drawn;
+        return false;}:nullptr;
     // Follow the EXISTING signed semantic saber path. A stale holster13s1_key=H
     // is deliberately ignored. No independent key binding or keymap mutation.
     dik=input01.special("saber");key_ok=dik==0x02&&input01.valid;
@@ -408,6 +413,9 @@ void paint(Actor& a,bool alive,bool can_write) {
 static kja_playfix::InteractionPress interaction_press;
 void tick(const kja_ja_block* j,bool loading,bool no_world) {
     if(!enabled)return;
+    // FPPAD53: consume once, even if this frame fails the existing eligibility checks.
+    const bool pad_y=fppad53_pad_y_edge;
+    fppad53_pad_y_edge=false;
     // INT04 dispatch runs earlier in this frame. Its normal click and the raw
     // attack button are the same physical press. Keep it owned until release.
     const auto& use=kja_int04_flow::state;
@@ -438,7 +446,8 @@ void tick(const kja_ja_block* j,bool loading,bool no_world) {
     // Keyboard seam observes complete buffered taps BEFORE native filtering.
     // Never sample the raw bitmap as another press source: it can lag the DI
     // release and create a second toggle. Context changes drain queued intent.
-    const bool toggle=key.take(accept,key_context());
+    const bool pad_toggle=pad_y&&accept&&input02_active;
+    const bool toggle=key.take(accept,key_context())||pad_toggle;
     uint32_t ids[3]={polled_equipment.player_id,KJA_ITEM_NONE,KJA_ITEM_NONE};unsigned count=1;
     __try{for(int n=0;n<3;++n){const uint32_t id=kja_companion_native::member_raw(n);
         bool exists=id==KJA_ITEM_NONE||!id;for(unsigned k=0;k<count;++k)exists=exists||ids[k]==id;
@@ -522,7 +531,24 @@ void tick(const kja_ja_block* j,bool loading,bool no_world) {
             a.seed_applied=true;
         }
         const auto previous=a.state.initialized?a.state.choice:in.seed;
-        a.state.step(in);a.fp=n==0&&(fpv08_fp_on()||fpv01_render);
+        const bool scene_hand=posecut53::hand_in_scene(s,gear,area);
+        if(scene_hand&&n==0&&a.state.initialized&&a.state.drawn){
+            // Pause the automatic draw deadline while native presentation borrows the hand.
+            if(a.state.until>a.state.last&&in.now>=a.state.last){
+                const auto remaining=a.state.until-a.state.last;
+                a.state.until=remaining>UINT64_MAX-in.now?UINT64_MAX:in.now+remaining;
+            }
+            a.state.last=in.now;
+        }else a.state.step(in);
+        a.fp=n==0&&(fpv08_fp_on()||fpv01_render);
+        if(n==0&&pad_toggle){
+            static uint64_t last_pad_y=0;
+            if(!last_pad_y||wall-last_pad_y>=200){
+                last_pad_y=wall;
+                log("FPPAD53 holster source=pad_y camera=%s actor=%08x result=%s drawn=%d",
+                    j&&!(j->flags&KJA_JA_THIRD_PERSON)?"fp":"3p",ids[n],a.state.reason,int(a.state.drawn));
+            }
+        }
         if(a.state.choice!=previous||(!a.seed_applied&&
             (in.incoming||(!in.scene&&!in.restricted&&!in.paused&&!in.suspended&&in.attack)))) {
             if(a.save_slot>=0)journal.choose(unsigned(a.save_slot),a.state.choice);
@@ -533,7 +559,7 @@ void tick(const kja_ja_block* j,bool loading,bool no_world) {
         // A drawn hand that the scene borrowed belongs to the native actor.
         // Release only our matching carried copy and saved visibility.
         const bool practice=training_hand(a,gear.right,in.scene);
-        if(in.scene&&(practice||cinematic.pending!=kja_fpcut01::Scene::none))release(a);
+        if(scene_hand||(in.scene&&(practice||cinematic.pending!=kja_fpcut01::Scene::none)))release(a);
         else paint(a,facts.hp>0,!native_weapon);
         if(cinematic.resumed!=kja_fpcut01::Scene::none&&a.state.drawn&&facts.hp>0)
             log("FPCUT01 resume reason=%s frame=%u actor=%08x area=%08x rev=%u right=%08x left=%08x class=%u drawn=1",

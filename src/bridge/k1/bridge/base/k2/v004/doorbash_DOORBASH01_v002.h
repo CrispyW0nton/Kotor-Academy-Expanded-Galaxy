@@ -27,7 +27,7 @@
 // door took damage but still stands, or nothing happened within one round, K2's queue is cleared (0x51CB10) and the hold
 // ends, so K2 never keeps bashing on its own.
 //
-// RE [C] (engine analysis, CSWCDoor::BuildActionMenu 0x87BEC0, group 0):
+// RE [C] (engine analysis CSWCDoor::BuildActionMenu 0x87BEC0, group 0):
 //   - no group-0 entry while the door animates 0x2742/0x2743 or +0x13C != 0;
 //   - "Use Lightsaber" (id 0x407, OnSaberAction 0x87BAD0, i_doorsaber) when locked (+0x10C) and not plot (+0x104) and the
 //     right-hand item is a lightsaber (base item type 39/40/41) or carries the saber-cut property;
@@ -114,19 +114,22 @@ struct Limiter {
     void reset(uint32_t p){*this=Limiter{};producer=p;}
     void note(const Contact& c,uint64_t now){any=true;last_swing=c.swing;last_target=c.object_id;last_ms=now;}
 };
-inline Why gate(const Contact& c,const Context& x,const Config& cfg,const Limiter& L){
-    if(!cfg.enabled)return Why::disabled;
+inline uint32_t last_shot_target=none;
+inline uint64_t last_shot_start=0;
+inline Why gate(const Contact& c,const Context& x,const Config& cfg,const Limiter& L,bool shot=false){
+    if(!shot&&!cfg.enabled)return Why::disabled;
     if(c.age_ms>cfg.stale_ms)return Why::stale;
-    if(L.any&&c.swing==L.last_swing)return Why::duplicate;
+    if(!shot&&L.any&&c.swing==L.last_swing)return Why::duplicate;
     if(!cfg.lease)return Why::lease_off; // v002 L7: the waiver exists only with the INT04 hold
     if(!x.owner)return Why::not_owner;
     if(x.scene)return Why::scene;
     if(!x.drawn)return Why::holstered;
     if(c.player_id!=x.player_id||x.player_id==none)return Why::player;
-    if(!kja_doorbash_wire::melee_class(c.weapon_class)||!kja_doorbash_wire::melee_class(x.right_class))return Why::weapon;
+    if(!shot&&(!kja_doorbash_wire::melee_class(c.weapon_class)||!kja_doorbash_wire::melee_class(x.right_class)))return Why::weapon;
     if(x.in_combat&&c.object_id!=x.selected)return Why::combat; // v002 L7: no accidental bash mid-fight
     if(x.busy)return Why::busy;
     if(L.any&&c.object_id==L.last_target&&x.now_ms-L.last_ms<cfg.cooldown_ms)return Why::cooldown;
+    if(c.object_id==last_shot_target&&x.now_ms-last_shot_start<cfg.cooldown_ms)return Why::cooldown;
     return Why::ok;
 }
 // What the native reader found for the target (filled in this order; decide() stops at the first refusal).
@@ -146,12 +149,12 @@ inline Why precheck(const Facts& f){
     if(f.area_flag)return Why::area_no_bash;
     return Why::ok;
 }
-inline Why decide(const Facts& f,const Config& cfg,bool waivers_wired){
+inline Why decide(const Facts& f,const Config& cfg,bool waivers_wired,bool shot=false){
     if(!f.resolved)return Why::not_object;
     if(f.kind==Kind::creature)return Why::creature;            // never a creature (JA combat stays CB01's)
     if(f.kind!=Kind::door&&f.kind!=Kind::placeable)return Why::not_object;
     if(!f.same_area)return Why::other_area;
-    if(!(f.dist<=cfg.reach_m))return Why::out_of_reach;
+    if(!shot&&!(f.dist<=cfg.reach_m))return Why::out_of_reach;
     if(!waivers_wired)return Why::waiver_off;
     if(const Why p=precheck(f);p!=Why::ok)return p; // v002 L6: before any focus/menu side effect
     if(!f.focus)return Why::focus;
@@ -221,6 +224,7 @@ inline Banner banner;
 struct Pending {
     bool active=false,hold=false,interrupted=false;uint32_t target=none;Kind kind=Kind::none;uint64_t since=0;Sample first,last;
     uint32_t weapon=0;
+    bool shot=false;
 };
 inline Pending pending;
 
@@ -238,7 +242,7 @@ inline bool read_sample(const kja_int03::Native& n,uint32_t id,Kind kind,Sample&
 // Fills Facts up to the first refusal decide() would make, touching the focus/menu only for an in-reach door/placeable.
 // v002 L6: K2's focus before a contact's focus edge (raw ci+0x2B4 and INT03's focused_id), given back after a refusal.
 struct FocusSave {bool taken=false;uint32_t raw=0,focused=none;};
-inline bool read_facts_inner(const kja_int03::Native& n,uint32_t id,Facts& f,kja_int04::Choice& bash,bool waivers_wired,FocusSave& save){
+inline bool read_facts_inner(const kja_int03::Native& n,uint32_t id,Facts& f,kja_int04::Choice& bash,bool waivers_wired,FocusSave& save,Kind struck=Kind::none){
     f=Facts{};bash=kja_int04::Choice{};
     const auto obj=kja_int03::client_object(n,id);if(!obj)return true;
     f.resolved=true;f.kind=kja_int03::kind_of(obj);
@@ -256,7 +260,9 @@ inline bool read_facts_inner(const kja_int03::Native& n,uint32_t id,Facts& f,kja
     else{const auto pl=vcast(obj,kja_int03::slot_as_placeable);
         if(pl){f.plot=field<uint32_t>(pl,api.plc_plot)!=0;f.locked=field<uint32_t>(pl,api.plc_locked)!=0;}}
     if(const auto ca=field<uintptr_t>(obj,api.client_area)){const auto sa=api.server_area(ca);if(sa)f.area_flag=field<uint32_t>(sa,api.area_no_bash)!=0;}
-    if(!f.same_area||!(f.dist<=cfg.reach_m)||!waivers_wired||precheck(f)!=Why::ok)return true; // v002 L6: no side effect
+    const bool shot=struck!=Kind::none;
+    if(shot&&(f.kind!=struck||!so||field<int>(so,0xfc)!=0)){f.resolved=false;return true;}
+    if(!f.same_area||(!shot&&!(f.dist<=cfg.reach_m))||!waivers_wired||precheck(f)!=Why::ok)return true; // v002 L6: no side effect
     // The INT04 path: the focus edge, then K2's own lists for exactly this target (K2's previous focus kept for a refusal).
     save.taken=true;save.raw=field<uint32_t>(n.ci,0x2b4);save.focused=kja_int03::focused_id;
     kja_int03::focus_edge(n,obj,id);
@@ -267,8 +273,8 @@ inline bool read_facts_inner(const kja_int03::Native& n,uint32_t id,Facts& f,kja
         if(c.cls==kja_int04::Cls::cut)f.has_cut=true;}
     return true;
 }
-inline bool read_facts(const kja_int03::Native& n,uint32_t id,Facts& f,kja_int04::Choice& bash,bool waivers_wired,FocusSave& save){
-    __try{return read_facts_inner(n,id,f,bash,waivers_wired,save);}__except(EXCEPTION_EXECUTE_HANDLER){f=Facts{};return false;}
+inline bool read_facts(const kja_int03::Native& n,uint32_t id,Facts& f,kja_int04::Choice& bash,bool waivers_wired,FocusSave& save,Kind struck=Kind::none){
+    __try{return read_facts_inner(n,id,f,bash,waivers_wired,save,struck);}__except(EXCEPTION_EXECUTE_HANDLER){f=Facts{};return false;}
 }
 // v002 L6: give K2 back the focus (UpdateFocusFeedback through INT03's api.focus, as focus_edge) and the target action lists
 // it had before a refused contact's focus edge. Nothing focused before (or the object is gone): the raw field alone.
@@ -310,29 +316,39 @@ inline void refuse(const Contact& c,Why w,uint8_t reason,const Facts* f,uint64_t
     show(c.object_id,w,reason,now);
 }
 // One contact that passed gate(): resolve, decide, dispatch.
-inline void handle(const Contact& c,uint64_t now){
+inline void handle(const Contact& c,uint64_t now,Kind struck=Kind::none,uint32_t area=none){
+    const bool shot=struck!=Kind::none;
+    auto denied=[&](Why why,uint8_t reason,const Facts* facts){
+        if(!shot)refuse(c,why,reason,facts,now);
+    };
     kja_int03::Native n;
-    if(!kja_int03::native_safe(n)){refuse(c,Why::native,0,nullptr,now);return;}
+    if(!kja_int03::native_safe(n)){denied(Why::native,0,nullptr);return;}
+    if(shot&&(n.pid!=c.player_id||n.area!=area))return;
     Facts f;kja_int04::Choice bash;FocusSave save;
     const bool wired=gate_waivable&&kja_int04::cfg.bash; // INT04 sets cfg.bash only after wiring both waivers
-    if(!read_facts(n,c.object_id,f,bash,wired,save)){++stats.faults;restore_focus(n,save);refuse(c,Why::native,0,nullptr,now);return;}
-    Why w=decide(f,cfg,wired);
+    if(!read_facts(n,c.object_id,f,bash,wired,save,struck)){++stats.faults;restore_focus(n,save);denied(Why::native,0,nullptr);return;}
+    Why w=decide(f,cfg,wired,shot);
     // v002 L7: the waiver is armed only where the INT04 hold begins (no hold in flight; door_bash_lease on).
     if(w==Why::ok&&!cfg.lease)w=Why::lease_off;
     if(w==Why::ok&&kja_int04_flow::state.hold.held)w=Why::busy;
-    if(w!=Why::ok){restore_focus(n,save);refuse(c,w,f.bash_reason,&f,now);return;}
+    if(w!=Why::ok){restore_focus(n,save);denied(w,f.bash_reason,&f);return;}
     Sample before;read_sample(n,c.object_id,f.kind,before);
     // Waive scope: this player, this door/placeable, until the result or the window ends.
     kja_int04::arm(n.pid,c.object_id,now,cfg.window_ms);
-    if(!execute(n,bash)){kja_int04::disarm("doorbash_execute");++stats.faults;restore_focus(n,save);refuse(c,Why::native,0,&f,now);return;}
+    if(!execute(n,bash)){kja_int04::disarm("doorbash_execute");++stats.faults;restore_focus(n,save);denied(Why::native,0,&f);return;}
     ++stats.dispatched;
     pending=Pending{};pending.active=true;pending.target=c.object_id;pending.kind=f.kind;pending.since=now;pending.weapon=c.weapon_class;
     pending.first=pending.last=before;
+    pending.shot=shot;
     kja_int04_flow::state.hold.begin(uint8_t(kja_int03::Origin::click),n.pid,n.area,c.object_id,0,now);
     kja_int04_flow::state.cls=kja_int04::Cls::bash;pending.hold=true;
     kja_int03::state.last_target=c.object_id; // v002 L5: the interaction target (INT04's issue does the same)
     {float p[3];const auto obj=kja_int03::client_object(n,c.object_id);
      if(obj&&kja_int03::position(obj,p)){for(int k=0;k<3;++k)kja_int04_flow::state.target_pos[k]=p[k];kja_int04_flow::state.have_target=true;}}
+    if(shot){
+        DOORBASH_LOG("SHOOTBASH53 bash started target=%08x kind=%s",c.object_id,f.kind==Kind::door?"door":"container");
+        return;
+    }
     DOORBASH_LOG("DOORBASH01 contact obj=%08x weapon=%u action=bash kind=%s dist=%.2f entry=%s:%x lease=%d hp=%d state=%d seq=%u swing=%u",
         c.object_id,c.weapon_class,kja_int03::kind_name(f.kind),double(f.dist),bash.label,bash.id,int(pending.hold),pending.first.hp,
         pending.first.state,c.seq,c.swing);

@@ -366,9 +366,10 @@ bool scene_safe_admit_npc(const char* module,const char* tag){
         tag&&scene_safe_protected(module,tag));
 }
 
-void scene_safe_release_npcs(uint32_t reason){
+void scene_safe_release_npcs(uint32_t reason,kja_enemy::DroidChurnDetail detail={},
+                             kja_enemy::DroidChurnSite site=kja_enemy::DroidChurnSite::here()){
     if(!scene_safe_npcs_owned())return;
-    kja_enemy::runtime.release_all_scene_safe(reason);
+    kja_enemy::runtime.release_all_scene_safe(reason,detail,site,"scene_safe");
     log("SCENESAFE01 npc_release module=%s frame=%u reason=%u remaining=%d",
         scene_safe_module(),frame,reason,int(scene_safe_npcs_owned()));
 }
@@ -413,7 +414,8 @@ void scene_safe_sample(const kja_script::Sample& script,bool pre_consumer){
             module,frame,signals,unsigned(kja_scene_safe::watchdog_ms));
     if(!decision.release)return;
     scene_safe_release_npcs(!requested?KJA_NPC_R_LIVE_OFF:
-        (script.loading||script.no_world)?KJA_NPC_R_LOAD:script.fault?KJA_NPC_R_FAULT:KJA_NPC_R_SCRIPTED);
+        (script.loading||script.no_world)?KJA_NPC_R_LOAD:script.fault?KJA_NPC_R_FAULT:KJA_NPC_R_SCRIPTED,
+        {"signals,cause,watchdog,requested",signals,unsigned(decision.cause),decision.watchdog,requested});
     if(!player_owned)return;
     // In a live story, native already has the authoritative transform. Release
     // without projecting a JA pose into the scene or waiting for a peer ack.

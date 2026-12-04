@@ -129,7 +129,12 @@ inline void click_inner04(const kja_int03::Frame& f,const Native& n,bool key=fal
     const bool chosen_mine=drawn_key&&!f.fight&&state.armed_mine&&state.offered.id==t.id
         &&t.kind==Kind::mine&&kja_int04::cfg.mines&&kja_int04::ring.target==t.id;
     if(drawn_key&&!chosen_mine)kja_int04::ring=kja_int04::Ring{}; // only the freshly matched mine keeps its R choice
-    if(kja_int04::ring.target!=t.id){kja_int04::update(n.ci,n.player,t.id,t.kind,t.hostile,true);kja_int04::ring.sel=0;state.attempt_id=t.id;}
+    if(kja_int04::ring.target!=t.id){kja_int04::update(n.ci,n.player,t.id,t.kind,t.hostile,true);
+        // MINEPLACE53: a lock's unprompted default is Security, then a carried mine, and only then the native Bash.
+        kja_int04::ring.sel=(t.kind==Kind::door||t.kind==Kind::placeable)&&kja_int04::ring.target==t.id?kja_int04::lock_default(kja_int04::ring):0;
+        if(kja_int04::ring.sel>0)INT04_LOG("MINEPLACE53 default target=%08x sel=%d cls=%s drawn=%d",t.id,kja_int04::ring.sel,
+            kja_int04::cls_name(kja_int04::ring.c[kja_int04::ring.sel].cls),int(f.drawn));
+        state.attempt_id=t.id;}
     const kja_int04::Choice* want=kja_int04::ring.current();
     const bool default_choice=!want||(want->src==kja_int04::Src::deflt&&want->index==0);
     const kja_int04::Choice chosen=want?*want:kja_int04::Choice{};

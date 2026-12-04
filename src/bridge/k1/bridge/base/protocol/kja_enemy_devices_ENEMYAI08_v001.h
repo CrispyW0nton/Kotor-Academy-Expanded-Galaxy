@@ -11,13 +11,26 @@ inline bool native_model(const char* model){
     const char* names[]={"c_bomabeastv","c_hssiss","c_condrdl","p_g0t0","c_drdminesm"};
     for(const char* n:names)if(model&&!std::strcmp(model,n))return true;return false;
 }
-enum Family:uint32_t {NoFamily,Flame,Shock,Carbonite,Shield,FamilyCount};
-inline const char* name(Family f){const char* n[]={"none","flame","shock","carbonite","shield"};return f<FamilyCount?n[f]:n[0];}
+// DROIDABIL53: spell IDs are rows of the hosted spells table. Native impact owns effects.
+enum Family:uint32_t {NoFamily,Flame,Shock,Carbonite,Shield,Disruptor,Gravity,Ion,Plasma,Toxin,BioAssault,Multispectral,FamilyCount};
+inline const char* name(Family f){
+    constexpr const char* n[]={"none","flame","shock","carbonite","shield","shield_disruptor",
+        "gravity","ion","plasma","toxin","bio_assault","multispectral"};
+    return f<FamilyCount?n[f]:n[0];
+}
+inline bool expanded(Family f){return f>=Disruptor&&f<FamilyCount;}
 inline Family family(uint32_t spell){
     if(spell==120||spell==121||spell==188||spell==189)return Flame;
     if(spell==116||spell==117||spell==278)return Shock;
     if(spell==122||spell==123||spell==244||spell==245)return Carbonite;
     if((spell>=99&&spell<=107)||(spell>=110&&spell<=115)||spell==132)return Shield;
+    if(spell==118||spell==119)return Disruptor;
+    if(spell==124||spell==125)return Gravity;
+    if(spell>=274&&spell<=276)return Ion;
+    if(spell==277)return Plasma;
+    if(spell==279)return Toxin;
+    if(spell==280)return BioAssault;
+    if(spell==281)return Multispectral;
     return NoFamily;
 }
 inline uint64_t cooldown(Family f){return f==Shield?20000:f==Flame?8000:12000;}
@@ -31,6 +44,10 @@ inline int priority(const Item& item,const Context& c){
     if(f==Shock)return !c.target_held&&c.range<=(item.spell==278?2.f:6.f)&&
         (item.spell==278||!c.target_droid)?20:-1;
     if(f==Flame)return c.range<=4.f?10:-1;
+    if(expanded(f)){
+        const bool medium=f==Disruptor||f==Ion||f==Multispectral;
+        return c.range<=(medium?6.f:4.f)?15:-1;
+    }
     return -1;
 }
 struct Record {uint32_t id=None,generation=0;uint64_t touched=0,next_scan=0,next_any=0,hold_until=0,next[FamilyCount]{};};

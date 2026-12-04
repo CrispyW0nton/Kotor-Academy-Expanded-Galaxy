@@ -234,7 +234,7 @@ inline int pressure_victim(const float* owned_distance,const bool* evictable,int
 // ---- queue sweep L4 (design 5.3) -----------------------------------------------------------------------------------
 enum Head { H_KEEP=0,H_CLEAR,H_CLEAR_CANCEL,H_RELEASE };
 // M1FIX B3 (Claude 2026-10-05): native_defer = heads a native_items (DROID01) candidate waits on before a grant: the native item
-// (0x2E AIActionItemCastSpell) or cast (0x0F AIActionCastSpell) action, RunActions 0x005D56B0 (engine analysis,15783).
+// (0x2E AIActionItemCastSpell) or cast (0x0F AIActionCastSpell) action, RunActions 0x005D56B0 (engine analysis).
 // cast_keep is only meaningful while a bridge cast is pending on an OWNED slot; at grant time it vetoed 0x3F (combat) forever.
 struct Lists { ActionSet release,effect_keep,cast_keep,clear,native_defer; };
 inline Head classify_head(uint32_t head,bool cast_pending,bool effect_active,const Lists& l,bool scripted_queue=false){

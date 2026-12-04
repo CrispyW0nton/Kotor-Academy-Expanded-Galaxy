@@ -18,6 +18,7 @@ inline uint32_t actor=0,area=0,serial=0,accepted_count=0,effects=0,cancelled=0,f
 inline uint64_t clock_ms=0,start_ms=0;
 inline kja_items::Pending pending;
 inline kja_item_native::Use inflight{};
+inline bool (*droidparts53_grenade)(const kja_item_native::Use&,kja_vec3)=nullptr;
 // SHIELD01: protect native eligibility and immediate Event 8 from synchronous reentry.
 inline kja_shield::ImmediateGate immediate_gate;
 inline uintptr_t immediate_actor=0;
@@ -164,6 +165,52 @@ inline uint32_t visual_id=0;
 inline uint64_t visual_clock=0;
 inline kja_vec3 visual_position{};
 inline kja_g13n::Tumble tumble; // GRENADE13N: tumble of the visible K2 grenade model
+// GRENFLY53 (Dec 3 2026, director: "a grenade object did not properly throw ... did not bounce like jedi academy"): JA
+// simulates the grenade 20 times a second. The model used to be put on each raw sample (jumps of about 1 m). It now glides
+// from sample to sample, one sample behind, and a bounce is heard. [kja] grenfly53, grenfly53_sound.
+inline bool grenfly53_on=true,grenfly53_sound_on=true;
+inline char grenfly53_sound[17]="kfp1_click";
+inline unsigned grenfly53_reports=0;
+struct Grenfly53 {
+    kja_vec3 from{},to{},shown{},vel{};
+    double t_to=0,t0=0,interval=.05,last_bounce=0,drawn_at=0;
+    float path=0;uint32_t token=0;unsigned samples=0,bounces=0,sounds=0;
+    bool have=false,vel_ok=false;
+    void reset(){*this=Grenfly53{};}
+};
+inline Grenfly53 grenfly53;
+inline double grenfly53_now(){static double hz=0;LARGE_INTEGER c;if(hz==0){LARGE_INTEGER f;QueryPerformanceFrequency(&f);hz=double(f.QuadPart);}
+    QueryPerformanceCounter(&c);return double(c.QuadPart)/hz;}
+// p = the newest JA sample. Returns where the model is shown now. bounced / hit_speed (m/s) report a bounce seen in the samples.
+inline kja_vec3 grenfly53_step(const kja_vec3& p,double now,bool& bounced,float& hit_speed){
+    auto& g=grenfly53;bounced=false;hit_speed=0;
+    if(!g.have){g.have=true;g.from=g.to=g.shown=p;g.t_to=g.t0=g.drawn_at=now;return p;}
+    const float dx=p.x-g.to.x,dy=p.y-g.to.y,dz=p.z-g.to.z;
+    if(dx*dx+dy*dy+dz*dz>1e-9f){ // a new sample
+        const double dt=now-g.t_to;
+        const double steps=std::clamp(std::floor(dt/.05+.5),1.,4.); // JA steps in this sample (a slow K2 frame can skip one)
+        g.interval=std::clamp(g.interval*.7+std::clamp(dt,.02,.2)*.3,.03,.12);
+        const float k=float(1./(steps*.05));const kja_vec3 v{dx*k,dy*k,dz*k};
+        if(g.vel_ok){
+            const float h0=std::hypot(g.vel.x,g.vel.y),h1=std::hypot(v.x,v.y);
+            const bool floor_hit=g.vel.z<-1.f&&v.z>.25f*g.vel.z; // gravity only speeds the fall up
+            const bool wall_hit=h0>2.f&&((g.vel.x*v.x+g.vel.y*v.y)<.5f*h0*h1||h1<.35f*h0);
+            if((floor_hit||wall_hit)&&now-g.last_bounce>.12){bounced=true;hit_speed=std::sqrt(h0*h0+g.vel.z*g.vel.z);g.last_bounce=now;++g.bounces;}
+        }
+        g.path+=std::sqrt(dx*dx+dy*dy+dz*dz);
+        g.vel=v;g.vel_ok=true;g.from=g.shown;g.to=p;g.t_to=now;++g.samples;
+    }
+    const float f=float(std::clamp((now-g.t_to)/g.interval,0.,1.));
+    g.shown={g.from.x+(g.to.x-g.from.x)*f,g.from.y+(g.to.y-g.from.y)*f,g.from.z+(g.to.z-g.from.z)*f};
+    return g.shown;
+}
+inline void grenfly53_report(const char* why){
+    auto& g=grenfly53;if(!g.have)return;
+    if(animation_log&&grenfly53_reports<40){++grenfly53_reports;
+        animation_log("GRENFLY53 flight token=%u end=%s smooth=%d samples=%u step_ms=%.0f bounces=%u sounds=%u path_m=%.1f flight_ms=%.0f",
+            g.token,why,int(grenfly53_on),g.samples,g.interval*1000.,g.bounces,g.sounds,double(g.path),(grenfly53_now()-g.t0)*1000.);}
+    g.reset();
+}
 inline void end_visual(bool same_area) {
     // Native timed-projectile lifetime is 250ms. Do not touch an ID after it may
     // have expired/recycled, or after unload. Re-resolve on every operation.
@@ -174,12 +221,22 @@ inline void draw_grenade(const kja_items::Response& response) {
     if(!native||!pending.waiting||kja_items::kind(pending.request)!=kja_items::Grenade
         ||!kja_items::matches(pending.request,response)||kja_items::phase(response)!=kja_items::Thrown)return;
     if(clock_ms-visual_clock>=200)visual_id=0;
-    const auto p=response.position;kja_vec3 velocity{p.x-visual_position.x,p.y-visual_position.y,p.z-visual_position.z};
+    // GRENFLY53: glide between the samples; the tumble gets the real frame time instead of the 16 ms tick clock.
+    const double fly_now=grenfly53_now();bool bounced=false;float hit_speed=0;
+    if(grenfly53.have&&grenfly53.token!=pending.request.token)grenfly53_report("replaced");
+    if(!grenfly53.have)grenfly53.token=pending.request.token;
+    const double fly_last=grenfly53.have?grenfly53.drawn_at:fly_now;
+    auto p=grenfly53_step(response.position,fly_now,bounced,hit_speed);grenfly53.drawn_at=fly_now;
+    if(!grenfly53_on)p=response.position; // off: the raw sample, as before
+    if(bounced&&grenfly53_sound_on&&hit_speed>1.f){const float gain=std::clamp(hit_speed/9.f,.3f,1.f);
+        if(kja_vfx_native::sound_gain(grenfly53_sound,response.position,15,gain)||kja_vfx_native::sound_gain("k18_click",response.position,15,gain))++grenfly53.sounds;}
+    const uint64_t fly_dt=grenfly53_on?uint64_t(std::clamp((fly_now-fly_last)*1000.+.5,0.,100.)):clock_ms-visual_clock;
+    kja_vec3 velocity{p.x-visual_position.x,p.y-visual_position.y,p.z-visual_position.z};
     if(!visual_id){auto row=kja_item_native::row(inflight.spell);char model[17]{};
         // spells.2da loaded ProjModel ResRef16 +104, proved by 00829850.
         if(row){memcpy(model,reinterpret_cast<void*>(row+0x104),16);visual_id=kja_vfx_native::make(model,p,velocity);tumble.reset();}
     } else if(auto native_projectile=kja_vfx_native::projectile(visual_id)) {
-        kja_vfx_native::position(native_projectile,p);kja_vfx_native::direction(native_projectile,tumble.step(velocity,clock_ms-visual_clock)); // GRENADE13N: tumble
+        kja_vfx_native::position(native_projectile,p);kja_vfx_native::direction(native_projectile,tumble.step(velocity,fly_dt)); // GRENADE13N: tumble; GRENFLY53: frame time
         kja_vfx_native::at<uint32_t>(native_projectile,0x120)=250;
     } else visual_id=0;
     visual_clock=clock_ms;visual_position=p;
@@ -424,8 +481,9 @@ inline void tick(kja_shared& shared,const kja_k2_block& out,const kja_ja_block* 
             draw_grenade(response);
             kja_vec3 location{};
             if(pending.take(response,actor,area,location)) {
+                grenfly53_report("detonated"); // GRENFLY53
                 end_visual(true);
-                if(native&&kja_item_native::impact(inflight,location))++effects;
+                if(native&&(droidparts53_grenade?droidparts53_grenade(inflight,location):kja_item_native::impact(inflight,location)))++effects;
             }
             // Pauses suspend this timeout by refreshing below.
             if(pending.waiting&&clock_ms-start_ms>15000){end_visual(true);pending.cancel();++cancelled;}

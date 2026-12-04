@@ -16,7 +16,9 @@ bool handoff_boundary(HandoffReason why,bool forced){
             kja_enemy::runtime.release_all_scene_safe(KJA_NPC_R_LIVE_OFF);break;
         case HandoffReason::save:case HandoffReason::dialogue:
         case HandoffReason::cutscene:case HandoffReason::stunt:
-            kja_enemy::runtime.release_all_scene_safe(KJA_NPC_R_SCRIPTED);break;
+            kja_enemy::runtime.release_all_scene_safe(KJA_NPC_R_SCRIPTED,
+                {"handoff_reason,forced",static_cast<unsigned>(why),forced},
+                kja_enemy::DroidChurnSite::here(),"native_handoff");break;
         default:break;
         }
     }

@@ -4,7 +4,7 @@
 choices, companions, world and dice rolls of both games, and runs the fight on a hidden Jedi Academy runtime: lightsaber duels
 with real exchanges, acrobatics, Force powers you control, first-person blasters and a rebuilt character creator.
 
-> Status: beta (v0.2.5). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
+> Status: beta (v0.2.6). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
 
 ## How to install
 
@@ -62,7 +62,6 @@ Need help? Join our [Discord](https://discord.gg/zyU7su59Hd) and send `KJA_SETUP
 The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR II engine), each with the HD textures and HD movies, plus models including the character creator heads: 152.5 GB right after Setup, which wants 30 GB of working room on top while it installs. Your Steam games are only read. The first time the launcher opens, it cleans up in the background: it shares the identical movies between the two campaigns and uses Windows file compression. Measured on a clean install: 152.5 GB after Setup, **75.6 GB** after the clean-up. Explorer's folder size can show more, because it counts the shared movies twice. We are working on a Setup that does this while it installs, so it needs far less free space.
 
 ## Known issues
-- Companions can stand in your path in doorways (fix planned for v0.2.6).
 - Discord's in-game overlay used to close the game at start with a "Runtime Error" box; since v0.2.2 the game guards against it. If you still see that box, turn the overlay off for Kotor Academy (Discord: User Settings > Game Overlay) and tell us on Discord.
 
 ## Reporting a bug
@@ -80,7 +79,7 @@ Kotor Academy builds on the work of many others. See [CREDITS.md](CREDITS.md) an
 - Our own source code is free software under the **GNU General Public License, version 2 or (at your option) any later
   version** ([LICENSE](LICENSE), `GPL-2.0-or-later`), with the permission in [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
 - The Jedi Academy runtime is a modified [OpenJK](https://github.com/JACoders/OpenJK) (GPL version 2 only, based on commit
-  260c59c2907187af555a676fe0cc798893bf7757). Its source and build files are in [src/openjk](src/openjk) and come with the releases that change them (`KJA_OpenJK_source_v0.2.5.zip` on v0.2.5). The renderer is in
+  260c59c2907187af555a676fe0cc798893bf7757). Its source and build files are in [src/openjk](src/openjk) and come with the releases that change them (`KJA_OpenJK_source_v0.2.6.zip` on v0.2.6). The renderer is in
   `src/openjk/renderer`; the space combat runtime is under the written offer in `src/openjk/SOURCE_OFFER.md`.
 - Parts by others keep their own licences and notices.
 - Artwork, audio, models, maps and anything made from the games or from other mods are **not** covered by the GPL. They belong

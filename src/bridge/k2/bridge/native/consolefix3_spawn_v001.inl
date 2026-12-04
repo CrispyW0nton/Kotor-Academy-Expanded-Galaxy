@@ -74,7 +74,7 @@ bool consolefix3_footprint(const devcon_native::Position& p,uint32_t probe,kja_v
   if(fabsf(g.z-at.z)>.35f){why="rim_height_delta_gt_0.35m";return false;}
  }return true;
 }
-void consolefix3_spawn(const kja_console01::Spawn& row,int count,const devcon_native::Position& p,bool neutral=false,const kja_e09::Row* test=nullptr,bool flyer=false,unsigned ordinal=0){
+void consolefix3_spawn(const kja_console01::Spawn& row,int count,const devcon_native::Position& p,bool neutral=false,const kja_e09::Row* test=nullptr,bool flyer=false,unsigned ordinal=0,bool close53=false){
  auto& rt=kja_enemy::runtime;
  if(spawnui02&&spawnui02_ai&&!spawnui02_ai_on&&!devcon_native::resource("kjsu_hold01",2010)){console01_result("spawn refused: session AI is off but kjsu_hold01 is not registered; no body created");return;}
  const auto* preset=testmap01_row(row.utc);
@@ -113,7 +113,18 @@ void consolefix3_spawn(const kja_console01::Spawn& row,int count,const devcon_na
  if(!ended||!kja_console01::capacity(sharedCount,total,big,unsigned(count),row.big)||sharedCount+count>rt.s.max_owned){console01_result("spawn refused: shared ownership/area/large-creature cap (7 / 24 / 2) would be exceeded");return;}
  kja_ja_block j{};const float yaw=console01_peer(j)?j.view_yaw_k2:atan2f(p.facing.y,p.facing.x);
  kja_vec3 places[7]{};kja_consolefix2::SearchStats search{};
- if(spawnpick_batch.active){if(count!=spawnpick_batch.count){console01_result("The group size changed. Select the creature again.");return;}for(int n=0;n<count;++n)places[n]=spawnpick_batch.points[n];}
+ if(close53){
+  const kja_vec3 wanted{p.point.x+1.50f*cosf(yaw),p.point.y+1.50f*sinf(yaw),p.point.z};
+  const char* why="close53_scope";
+  float radius=0.f,height=0.f;
+  consolefix2_native::probe_dimensions(p.actor,radius,height);
+  if(classic || (spawnui02&&spawnui02_teams&&spawnui02_player) || spawnpick_batch.active || !std::isfinite(radius) || radius<=0.f || row.radius+radius>1.50f ||
+     !consolefix3_floor(p,p.actor,wanted,places[0],why) || fabsf(places[0].z-p.point.z)>.10f ||
+     !consolefix3_footprint(p,p.actor,places[0],row.radius,why)) {
+   console01_result("DROIDCLOSE53 test refused: 1.50 m needs a flat clear floor, room for both bodies, and JKA mode");return;
+  }
+ }
+ else if(spawnpick_batch.active){if(count!=spawnpick_batch.count){console01_result("The group size changed. Select the creature again.");return;}for(int n=0;n<count;++n)places[n]=spawnpick_batch.points[n];}
  else for(int n=0;n<count;++n){
   auto ground=[&](kja_vec3 a,kja_vec3& out,const char*& why){return consolefix3_floor(p,p.actor,a,out,why);};
   if(!kja_consolefix2::find_place(p.point,yaw,row.radius,places,n,ground,places[n],search)){
@@ -147,8 +158,11 @@ void consolefix3_spawn(const kja_console01::Spawn& row,int count,const devcon_na
   const bool dimensions=std::isfinite(radius)&&radius>0&&radius<=10&&std::isfinite(height)&&height>0&&height<=30;
   const bool position_matches=located&&hypotf(actual.x-places[n].x,actual.y-places[n].y)<=.5f&&fabsf(actual.z-places[n].z)<=.6f;
   if(bendak)why=!located?"native_area_position":!dimensions?"native_dimensions":!position_matches?"native_position_displacement":"none";
-  s.placed=located&&dimensions&&position_matches
+  const float actualRange=located?std::hypot(actual.x-p.point.x,actual.y-p.point.y):0.f;
+  const bool exactClose=!close53 || (fabsf(actualRange-1.50f)<=.05f && fabsf(actual.z-p.point.z)<=.10f);
+  s.placed=located&&dimensions&&exactClose&&position_matches
     &&spawnnear_confirm(p,created,n,actual,std::max(row.radius,radius),why)&&(spawnnear_relaxed355||(spawnpick_confirm(n,actual,std::max(row.radius,radius),why)&&consolefix3_footprint(p,created,actual,std::max(row.radius,radius),why)));
+  if(close53 && s.placed)log("DROIDCLOSE53 test_place id=%08x dist=%dcm",created,int(actualRange*100.f+.5f));
   if(!s.placed){
    const bool requested=console01_native::erase_created(vm,created);s.pending="invalid_native_placement_cleanup";
    if(bendak)log("BENDPLACE147 refused alias=%s id=%08x module=%s area=%08x mode=%s placement=%s "

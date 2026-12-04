@@ -1,5 +1,50 @@
     // Included inside Runtime; game-thread/exact-EXE/install gates are inherited.
     kja_e08::Scheduler devices08;
+    bool droid53_abilities=true;
+    uint32_t droid53_behavior=0;
+#include "droidlive53_host_v001.inl"
+    bool legacy_device_policy08()const{
+        return kja_eai06::cfg.enabled&&kja_eai06::cfg.enemyai08.enabled;
+    }
+    bool enemy_device53(int i)const{
+        const auto& g=slot[i].grant;
+        return droid53_abilities&&g.object_id!=player&&!kja_companion::ally(g)&&
+            !kja_companion_native::member(g.object_id)&&!kja_tame_native::member(g.object_id)&&
+            !native09_owned(g.object_id)&&
+            (kja_e07::machine(g)||device_actor08(i)||!_strnicmp(slot[i].appearance_label,"Droid_",6));
+    }
+    void device_log53(uint32_t actor,uint32_t target,const char* name){
+        if(droid53_abilities&&log)log("DROIDABIL53 use id=%08x ability=%s target=%08x",actor,name,target);
+        if(droidlive53_on&&droidlive53_devices) {
+            const int i=owner.find_owning(actor);
+            if(i>=0&&slot[i].droidlive53_family) {
+                auto& next=slot[i].droidlive53_log_at[kja_droidlive::Ability];
+                if(ms()>=next){next=ms()+600;droidlive53_act(kja_droidlive::Ability,actor);}
+            }
+            else if(devices08.pending.active&&devices08.pending.actor==actor&&droidlive53_release_actor==actor&&
+                    devices08.pending.release_epoch==droidlive53_release_epoch)
+                droidlive53_act(kja_droidlive::Ability,actor);
+        }
+    }
+    void device_cue53(uint32_t actor,uint32_t target,uint32_t spell){
+        if(!droid53_abilities)return;
+        const auto family=kja_e08::family(spell);
+        if(family==kja_e08::NoFamily)return;
+        nat::Facts source{};
+        if(nat::facts(actor,source,false)&&source.area==area&&kja_cb::finite(source.feet)){
+            auto at=source.feet;
+            at.z+=.70f;
+            const bool hot=family==kja_e08::Flame||family==kja_e08::Plasma;
+            const bool electric=family==kja_e08::Shock||family==kja_e08::Shield||
+                family==kja_e08::Disruptor||family==kja_e08::Ion;
+            const char* cue=hot?"pl_flameburst":family==kja_e08::Shield?"cb_sh_hvybl1":"k18_click";
+            __try {
+                kja_vfx_native::impactEffect(at,electric);
+                kja_vfx_native::sound(cue,at);
+            }__except(EXCEPTION_EXECUTE_HANDLER){}
+        }
+        device_log53(actor,target,spell==278?"charge_arm":kja_e08::name(family));
+    }
     #include "bhabilclass02_hk47_v002.inl"
     #include "hk47kit01_host_v001.inl"
     static bool hk_flame_uses(const kja_e08::Item& device, uint16_t& uses) {
@@ -51,9 +96,12 @@
             return false;
         }
     }
-    bool devices_live08()const{return live()&&kja_eai06::cfg.enabled&&kja_eai06::cfg.enemyai08.enabled&&
-        (kja_eai06::cfg.enemyai08.devices||(ek04_on&&ek04_hk_on)||regular_droid_pending(devices08.pending))&&!kja_e08_native::faulted&&peer_fresh&&module_ok()&&
+    bool legacy_devices_live08()const{return legacy_device_policy08()&&
+        (kja_eai06::cfg.enemyai08.devices||(ek04_on&&ek04_hk_on)||regular_droid_pending(devices08.pending));}
+    bool device_world_live08()const{return live()&&!kja_e08_native::faulted&&peer_fresh&&module_ok()&&
         in.requested&&in.action&&!in.loading&&!in.paused&&!in.gui&&in.focus&&!in.scripted;}
+    bool devices_live08()const{return legacy_devices_live08()&&device_world_live08();}
+    bool release_devices_live53()const{return droid53_abilities&&device_world_live08();}
     bool device_actor08(int i)const{
         const auto& g=slot[i].grant;if(kja_companion::ally(g))return false;
         const auto k=kja_eai06::kind(unsigned(kja_dm01_k2::appearance_row(nat::creature(g.object_id))));
@@ -80,15 +128,131 @@
         // The tagged HK owns its flame and wrist on the fresh JKA sideband.
         if (kja_hkai01::tagged(slot[i].grant.reserved[2])) return false;
         const auto hk_body = ek04_hk_body(i);
-        const bool wrist = ek04_on&&ek04_hk_on&&kja_enemykit04::hk(hk_body)&&
+        const bool legacy=legacy_devices_live08();
+        const bool wrist=legacy&&ek04_on&&ek04_hk_on&&kja_enemykit04::hk(hk_body)&&
             !kja_companion::ally(slot[i].grant)&&!kja_companion_native::member(slot[i].grant.object_id);
-        const bool party = hk47_ai(i, c);
-        if(!devices_live08()||(!wrist&&!party&&(!kja_eai06::cfg.enemyai08.devices||!device_actor08(i)))||
-           owner.slot[i].state!=KJA_NPC_OWNED||!slot[i].active_echo||
+        const bool party=hk47_ai(i,c);
+        const bool droid53=!party&&enemy_device53(i);
+        const bool live53=droid53&&droidlive53_ability(i);
+        auto& tell=slot[i].droidlive53_tell;
+        const bool tactical=droidtac53_peer(slot[i]); // DROIDTAC53
+        if (tactical) {
+            const auto& g=slot[i].grant;
+            const auto* close=regular_droid_record(g.object_id,g.generation);
+            using kja_droid_close::Phase;
+            if (close && ms()<close->until && close->phase!=Phase::Ready && close->phase!=Phase::Recovery) {
+                tell={};
+                return false;
+            }
+        }
+        if(!live53||!device_world_live08()||!slot[i].active_echo||
+           owner.slot[i].state!=KJA_NPC_OWNED||f.hp<tell.hp||
+           (slot[i].effects.mask&(kja_stun::hold_bits|KJA_NPC_E_KNOCKDOWN)))tell={};
+        if(droidlive53_on&&slot[i].droidlive53_family&&droid53&&droidlive53_devices&&
+           slot[i].active_echo&&!kja_droidlive::tagged(slot[i].status.force_requests))
+            droidlive53_skip(i,"peer_no_live_status");
+        if(live53&&tell.at&&ms()>tell.expiry)tell={};
+        const bool legacy_actor=legacy&&(wrist||party||(kja_eai06::cfg.enemyai08.devices&&device_actor08(i)));
+        if(!(droid53&&release_devices_live53())&&!(legacy_actor&&devices_live08()))return false;
+        if(owner.slot[i].state!=KJA_NPC_OWNED||!slot[i].active_echo||
            slot[i].cast.active||f.head!=HEAD_EMPTY||f.scripted_queue||
-           (calo_busy&&calo_busy(unsigned(i),slot[i].grant)))return false;
+           (calo_busy&&calo_busy(unsigned(i),slot[i].grant))) {
+            if(live53) droidlive53_skip(i,"native_queue_or_owner");
+            tell={};
+            return false;
+        }
         const auto& g=slot[i].grant;
-        if(!devices08.scan(g.object_id,g.generation,ms()))return false;
+        if(live53&&!droidai53_device_window(i)){tell={};return false;}
+        if(tell.at&&ms()<tell.at)return false;
+        if(!tell.at&&!devices08.scan(g.object_id,g.generation,ms()))return false;
+        if(droid53){
+            const auto now=ms();
+            kja_e08::Item items[32]{};
+            const int count=kja_e08_native::equipped(c,items,false,true);
+            const bool closeShock=tactical && regular_droid_body(i);
+            if(!count||!scene_actor_allowed02(g.object_id,f)) {
+                if(live53)droidlive53_skip(i, count?"scene_actor":"no_usable_item",count);
+                tell={};return false;
+            }
+            if(live53&&!(slot[i].status.force_requests&kja_droidlive::Visible)) {
+                droidlive53_skip(i,"no_visible_target",count);
+                tell={};return false;
+            }
+            kja_e08::Item chosen{};
+            uint32_t target=NONE,target_gen=0;
+            float distance=1e9f;
+            int best=-1;
+            kja_stealth_runtime::targets(combat_context,g.object_id,[&](uint32_t id,uint32_t generation){
+                kja_e08::Context cx{};
+                if(kja_companion::direction(combat_context,g.object_id,id)!=2||
+                   !(live53?droidlive53_hostile(g.object_id,id):nat::is_enemy(id,g.object_id))||!scene_actor_allowed02(id)||
+                   !device_context08(g.object_id,id,nullptr,cx))return;
+                int index=-1;
+                if (closeShock && cx.range<=std::max(2.7f,regular_droid_reach(g.object_id,id)+.2f)) {
+                    kja_e08::Item eligible[32]{};
+                    int source[32]{}, used=0;
+                    for (int n=0;n<count;++n) if (items[n].spell!=116 && items[n].spell!=117) {
+                        eligible[used]=items[n];
+                        source[used++]=n;
+                    }
+                    const int chosen=devices08.choose(g.object_id,g.generation,eligible,used,cx,now);
+                    if (chosen>=0) index=source[chosen];
+                } else index=devices08.choose(g.object_id,g.generation,items,count,cx,now);
+                if(live53) {
+                    const unsigned seat=kja_droidlive::target_seat(slot[i].status.force_requests)&15u; // DROIDCLOSE53: strip receipt bits
+                    const bool matches=seat==1?id==player:
+                        seat>=2&&seat<2+KJA_NPC_SLOTS&&slot[seat-2].active_echo&&
+                        slot[seat-2].grant.object_id==id&&slot[seat-2].grant.generation==generation;
+                    if(!matches||(tell.at&&(tell.target!=id||tell.generation!=generation)))return;
+                }
+                if(index<0)return;
+                const int score=kja_e08::priority(items[index],cx);
+                if(score<best||(score==best&&cx.range>=distance))return;
+                chosen=items[index];target=id;target_gen=generation;distance=cx.range;best=score;
+            });
+            if(!chosen.usable) {
+                if(live53)droidlive53_skip(i,"target_range_or_cooldown",count);
+                tell={};return false;
+            }
+            if(live53) {
+                if(!tell.at) {
+                    tell={now+325,now+650,target,target_gen,f.hp,chosen};
+                    auto point=f.feet;point.z+=.70f;
+                    if(kja_blaster13n_hook::prefire_glint)kja_blaster13n_hook::prefire_glint(point,g.object_id);
+                    kja_vfx_native::sound("k18_click",point);
+                    return false;
+                }
+                if(tell.item.item!=chosen.item||tell.item.property!=chosen.property||tell.item.spell!=chosen.spell) {
+                    tell={};return false;
+                }
+                if(devices08.pending.active)return false;
+                tell={};
+            }
+            if(kja_e08::family(chosen.spell)==kja_e08::Shield){
+                const int committed=kja_item_runtime::droidfx50_apply(c,chosen.item,chosen.property,g.object_id);
+                if(committed>=0){
+                    auto& record=devices08.get(g.object_id,g.generation,now);
+                    record.next_any=now+3000;
+                    if(committed){
+                        record.next[kja_e08::Shield]=now+kja_e08::cooldown(kja_e08::Shield);
+                        device_cue53(g.object_id,g.object_id,chosen.spell);
+                    }
+                    return committed!=0;
+                }
+            }
+            const auto expected=kja_enemykit04::launcher(hk_body,ek04_campaign_k1);
+            const bool wrist53=wrist&&chosen.spell==expected.spell&&ek04_binding(chosen.item,expected,"k_sup_droid");
+            if(wrist53&&!ek04_hk_start(i,chosen,target,target_gen))return false;
+            const uint32_t actor=g.object_id,generation=g.generation;
+            release(i,KJA_NPC_R_SCRIPTED,false,{"spell,item,target,target_gen",
+                    chosen.spell,chosen.item,target,target_gen},DroidChurnSite::here(),"droid_device");
+            if(owner.slot[i].state!=KJA_NPC_RELEASING)return false;
+            devices08.reserve(i,actor,generation,owner.slot[i].owner_epoch,target,target_gen,chosen,now);
+            droidlive53_release_actor=live53?actor:NONE;
+            droidlive53_release_epoch=owner.slot[i].owner_epoch;
+            if(wrist53)ek04_hk_rearm=now+ek04_hk_rearm_ms;
+            return true;
+        }
         bool partyFlame=false;
         if (party) {
             kja_e08::Item equipped[32]{};
@@ -132,7 +296,10 @@
             if(committed>=0){
                 auto& record=devices08.get(g.object_id,g.generation,ms());
                 record.next_any=ms()+3000;
-                if(committed)record.next[kja_e08::Shield]=ms()+kja_e08::cooldown(kja_e08::Shield);
+                if(committed){
+                    record.next[kja_e08::Shield]=ms()+kja_e08::cooldown(kja_e08::Shield);
+                    if(droid53)device_cue53(g.object_id,g.object_id,item.spell);
+                }
                 return committed!=0;
             }
         }
@@ -140,7 +307,8 @@
         if(flame&&!ek04_hk_start(i,item,target,target_gen))return false;
         if (rocket && !bhabil_rocket_tell(i,item,target,target_gen)) return false;
         const uint32_t actor=g.object_id,gen=g.generation;
-        release(i,KJA_NPC_R_SCRIPTED); // restores native presentation, stops contact clock, drops all handles
+        release(i,KJA_NPC_R_SCRIPTED,false,{"spell,item,target,target_gen",
+                item.spell,item.item,target,target_gen},DroidChurnSite::here(),"native_device");
         if(owner.slot[i].state!=KJA_NPC_RELEASING)return false;
         devices08.reserve(i,actor,gen,owner.slot[i].owner_epoch,target,target_gen,item,ms());
         if (party) hk47_release=devices08.pending;
@@ -155,7 +323,7 @@
         if (bhabil_rocket_until && ms() > bhabil_rocket_until &&
             (nat::creature(hk47_release.actor)!=bhabil_rocket_actor ||
              !nat::queued(bhabil_rocket_actor,0x2e))) bhabil_rocket_until=0;
-        const bool live_device = devices_live08();
+        const bool live_device = release_devices_live53()||devices_live08();
         if(!live_device){devices08.cancel();ek04_tell={};return;}if(!devices08.pending.active)return;
         const auto p=devices08.pending;
         const bool regular_stun=regular_droid_pending(p);
@@ -181,6 +349,9 @@
                     ek04_tell.generation==p.generation&&ek04_tell.item.item==p.item.item&&
                     ek04_tell.item.property==p.item.property&&ek04_tell.target==p.target&&
                     ek04_tell.target_gen==p.target_generation;
+                if(target_current&&droid53_abilities&&!party&&!wrist&&!regular_stun&&
+                   (kja_companion::direction(combat_context,p.actor,p.target)!=2||
+                    !((droidlive53_release_actor==p.actor&&droidlive53_release_epoch==p.release_epoch)?droidlive53_hostile(p.actor,p.target):nat::is_enemy(p.target,p.actor))))target_current=false;
                 const auto c=nat::creature(p.actor);nat::Facts f{};kja_e08::Context cx;
                 if(!actor_current||!c||!nat::facts(p.actor,f,false))reason="actor_changed";
                 else if(!target_current)reason="target_changed";
@@ -196,8 +367,19 @@
                 }
                 else{
                     const auto target=kja_e08::family(p.item.spell)==kja_e08::Shield?p.actor:p.target;
-                    const bool queued=kja_e08_native::dispatch(c,p.item,target,rocket);
-                    if (regular_stun) regular_droid_record(p.actor,p.generation)->dispatched(ms(),queued);
+                    const bool expanded=droid53_abilities&&!party&&!wrist&&!regular_stun;
+                    const bool queued=kja_e08_native::dispatch(c,p.item,target,rocket,expanded);
+                    if(queued&&droid53_abilities&&!party&&p.actor!=player&&
+                       !kja_companion_native::member(p.actor)&&!kja_tame_native::member(p.actor))
+                        device_cue53(p.actor,target,p.item.spell);
+                    if (regular_stun) {
+                        auto* close=regular_droid_record(p.actor,p.generation);
+                        const auto now=ms();
+                        if (close && close->dispatched(now,queued) && droidtac53_close_lease(*close)) {
+                            close->until=now+1700;
+                            if (log) log("DROIDTAC53 event id=%08x kind=stun_queued",p.actor);
+                        } else if (close && !queued && droidtac53_close_lease(*close)) droidtac53_disengage(*close,now,true);
+                    }
                     if (rocket && queued) {
                         bhabil_rocket_until=ms()+5000;
                         bhabil_rocket_actor=c;bhabil_rocket_victim=nat::creature(target);
@@ -212,8 +394,12 @@
             }
         }
         if(state){
-            if (regular_stun && std::strcmp(state,"native_queued"))
-                regular_droid_record(p.actor,p.generation)->dispatched(ms(),false);
+            if (regular_stun && std::strcmp(state,"native_queued")) {
+                auto* close=regular_droid_record(p.actor,p.generation);
+                if(droidclose53_on && droidtac53_close_lease(*close))
+                    droidtac53_disengage(*close,ms(),true);
+                else close->dispatched(ms(),false);
+            }
             if (party && std::strcmp(state,"native_queued"))
                 hk47_log("refuse",p.actor,p.item.item,rocket?kja_hk47kit01::Ability::rocket:kja_hk47kit01::Ability::flame,reason);
             if(log)log("ENEMYAI08 device family=%s actor=%08x target=%08x item=%08x property=%u spell=%u state=%s reason=%s effect=unproven",

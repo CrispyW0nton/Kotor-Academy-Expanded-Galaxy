@@ -118,6 +118,15 @@ inline void compose(Ring& r,const Choice* dl,int dn,const Choice* const* g,const
     for(int k=0;k<3;++k)for(int i=0;i<gn[order[k]];++i)add(g[order[k]][i]);
     r.signature=h;if(r.sel>=r.n)r.sel=0;
 }
+// MINEPLACE53 v002 (Dec 3 2026): entry 0 is ALWAYS Open / Use on a door or placeable (every logged list), so the v001 test
+// "the native default is not Open/Use/Talk" never passed and the mine default never ran. A lock is recognised by what the
+// game itself lists only for one: Bash, Security or a security tool.
+inline bool lock_listed(const Ring& r){
+    // v003: the game offers a mine only on a locked door / container, so a listed mine is lock evidence too (a plot door
+    // lists neither Bash nor Security).
+    for(int i=0;i<r.n;++i)if(r.c[i].cls==Cls::bash||r.c[i].cls==Cls::security||r.c[i].cls==Cls::tool||r.c[i].cls==Cls::trap)return true;
+    return false;
+}
 // Preselection when the ring is (re)built for a new target: the remembered choice for this target, else Use Lightsaber,
 // else an enabled Security, else Bash when the right hand cuts doors (DoorCutting), else the native default (index 0).
 struct Memory {uint32_t target[16]{};uintptr_t cb[16]{};uint32_t id[16]{};unsigned next=0;};
@@ -136,7 +145,20 @@ inline int preselect(const Ring& r,bool door_cutting){
     // C009-FIX (review B1): an enabled Security beats the torch's Bash, so a holstered click with the plasma torch in hand
     // unlocks a locked door/container (R07, 0x87) instead of cutting it. Bash stays preselected where Security is unusable (0x88).
     if((i=find(Cls::security))>=0)return i;
+    // MINEPLACE53 (Dec 3 2026; director: "We should be able to place a mine on a locked door or container easily", it was
+    // "queing kotor style bashing"): on a lock whose native default is not Open/Use/Talk (i.e. Bash), an available mine is
+    // the preselected action. Security still wins; the torch's cut/bash keeps its place only when no mine is carried.
+    if(lock_listed(r)&&(i=find(Cls::trap))>=0)return i; // MINEPLACE53 v002
     if(door_cutting&&(i=find(Cls::bash))>=0)return i;
+    return 0;
+}
+// MINEPLACE53: the choice a key press / unprompted click runs on a door or placeable: an enabled Security, else an
+// available mine, else the native default (entry 0). Never a remembered alternative.
+inline int lock_default(const Ring& r){
+    if(r.n<=0||!lock_listed(r))return 0; // MINEPLACE53 v002
+    auto find=[&](Cls c){for(int i=0;i<r.n;++i)if(r.c[i].cls==c&&r.c[i].enabled)return i;return -1;};
+    int i=find(Cls::security);if(i>=0)return i;
+    if((i=find(Cls::trap))>=0)return i;
     return 0;
 }
 // Wheel arbitration. raw = the bridge's monotonic WM_MOUSEWHEEL total (120 per notch, also fed to the Force wheel).
@@ -205,7 +227,7 @@ inline bool read_entry(uintptr_t e,Src src,int index,Choice& x){
     return x.cb!=0;
 }
 // Copies (never pointers) of both native lists for `target` (server id). Returns false when the focus is not the target.
-struct Lists {Choice d[8];int dn=0;Choice g[3][12];int gn[3]{};bool door_cutting=false;};
+struct Lists {Choice d[8];int dn=0;Choice g[3][12];int gn[3]{};bool door_cutting=false;int raw[3]{};};
 inline bool read_lists(uintptr_t ci,uintptr_t server_player,uint32_t target,Lists& L,bool rebuild){
     L=Lists{};const auto main=main_interface(ci);if(!main)return false;
     if(at<uint32_t>(main,0x68)!=client_id(target))return false;
@@ -214,8 +236,11 @@ inline bool read_lists(uintptr_t ci,uintptr_t server_player,uint32_t target,List
     for(int g=0;g<3;++g){
         const auto list=at<uintptr_t>(t,g*0xc);const int n=at<int>(t,g*0xc+4);
         if(n<0||n>64||(!list&&n))return false;
+        L.raw[g]=n; // MINEPLACE53 v002: what the game listed, before our filter
         for(int i=0;i<n&&L.gn[g]<12;++i){Choice x;
-            if(read_entry(list+i*entry,Src(int(Src::g0)+g),i,x)&&x.target==client_id(target))L.g[g][L.gn[g]++]=x;}
+            // MINEPLACE53 v002: the lists are rebuilt for the focus object (checked above), so a mine entry in group 2 belongs to it.
+            if(read_entry(list+i*entry,Src(int(Src::g0)+g),i,x)&&(x.target==client_id(target)||(g==2&&x.cls==Cls::trap))){
+                x.target=client_id(target);L.g[g][L.gn[g]++]=x;}}
     }
     const auto dl=at<uintptr_t>(ci,0x4cc);const int dn=at<int>(ci,0x4d0);
     if(dn<0||dn>64||(!dl&&dn))return false;
@@ -249,6 +274,8 @@ inline void update(uintptr_t ci,uintptr_t sp,uint32_t target,Kind kind,bool host
             i?" ":"",int(ring.c[i].src),ring.c[i].label,cls_name(ring.c[i].cls),unsigned(ring.c[i].cb),ring.c[i].id,ring.c[i].enabled?"":":off"));
         INT04_LOG("INT04 menu target=%08x kind=%s n=%d sel=%d torch=%d [%s]",target,kja_int03::kind_name(kind),ring.n,ring.sel,
             int(L.door_cutting),line);
+        if(kind==Kind::door||kind==Kind::placeable)INT04_LOG("MINEPLACE53 lists target=%08x native=%d/%d/%d kept=%d/%d/%d default=%d lock=%d rule=v3",
+            target,L.raw[0],L.raw[1],L.raw[2],L.gn[0],L.gn[1],L.gn[2],L.dn,int(lock_listed(ring)));
     }
 }
 inline void scroll(int steps){

@@ -22,6 +22,15 @@ inline constexpr Description descriptions[]={
  {"sullustan","Sullustans are a species from the underground settlements of Sullust. Racial traits: +2 Dexterity; Awareness +4. Whole-body equipment: belt, energy shield, implant and weapons only."},
  {"weequay","Weequay are a tough-skinned humanoid species from Sriluur. Racial traits: Energy damage resistance 2/- (unlimited absorption). Whole-body equipment: belt, energy shield, implant and weapons only."},
  {"cathar","Cathar are a feline species known for keen reflexes. Racial traits: +2 Dexterity. Drawback: Will -2."},
+ {"sith","Sith Purebloods are the red-skinned descendants of the ancient Sith species. Racial traits: +2 Charisma; all saving throws against Force powers +2. Drawback: -2 Wisdom."},
+ {"chagrian","Chagrians are a horned amphibious species from Champala. Racial traits: +2 Constitution; Fortitude +2. Drawback: -2 Dexterity."},
+ {"nikto","Nikto are a hardy reptilian species with leathery skin and facial horns. Racial traits: +2 Strength; Fortitude +1. Drawback: -2 Intelligence."},
+ {"kaleesh","Kaleesh are a warrior species from Kalee. Racial traits: +2 Strength; Awareness +2. Drawback: -2 Charisma."},
+ {"bothan","Bothans are a furred species from Bothawui known for their spy networks. Racial traits: +2 Dexterity; Stealth +4. Drawback: -2 Constitution."},
+ {"neimoidian","Neimoidians are a species of merchants and negotiators from Neimoidia. Racial traits: +2 Intelligence; Persuade +2. Drawback: Will -2."},
+ {"advozse","Advozse are a horned species from Riflor with large dark eyes. Racial traits: +2 Wisdom; Awareness +2. Drawback: -2 Charisma."},
+ {"arcona","Arcona are a reptilian species from the desert world Cona. Racial traits: +2 Constitution; Treat Injury +2. Drawback: Awareness -2."},
+ {"evocii","Evocii are the original people of Hutta. Racial traits: +2 Wisdom; Treat Injury +2. Drawback: -2 Intelligence."},
 };
 inline const char* description(const char* key){for(const auto& s:descriptions)if(!std::strcmp(key,s.key))return s.text;return "Species unavailable.";}
 }

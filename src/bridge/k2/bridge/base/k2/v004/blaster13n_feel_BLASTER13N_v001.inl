@@ -180,6 +180,14 @@ void hit_fx(bp::V3 at,bp::V3 normal,bp::Bolt bolt,bool crit,uint32_t seed){ // f
         f->c={1.f,float(bp::range(s,.4,1.)),float(bp::range(s,0.,.2))};}
     sparks(at,nn,bolt,seed,k,4,crit?5:2);smoke(at,nn,crit?4:3,seed,k,.55);
 }
+// DROIDHIT53 (Dec 3 2026; director: Peragus droids "dont have good JKA VFX like the shield impact effect droids have in JKA"):
+// a melee weapon or unarmed hit on a droid showed nothing (the DROIDFX50 effect plays inside the hidden JA scene, and melee
+// contacts never carried its flag). JKA droid-impact look with this file's own emitters: blue-white flash, sparks, smoke.
+void droid_melee_fx(bp::V3 at,bool crit,uint32_t seed){
+    if(!cfg.impacts)return;const double k=cfg.impact_pct/100.*(crit?1.4:1.);if(!(k>0))return;
+    flash(at,bp::Bolt::Blue,(crit?.30:.20)*k,crit?.10:.07,seed);
+    sparks(at,{0,0,1},bp::Bolt::White,seed,k,crit?12:8,crit?8:5);smoke(at,{0,0,1},crit?3:2,seed,k,.4);
+}
 #include "blastfeel02_present_v001.inl"
 // ---------------------------------------------------------------- native bolts this file moves
 bool launch(const char* model,bp::V3 from,bp::V3 vel,double life,bp::Bolt bolt,bool splash,bp::V3 end,const char* impact){
@@ -221,6 +229,97 @@ bool owns_deflect(uint32_t attacker){
         kja_blaster13n_hook::end&&kja_blaster13n_hook::verdict&&
         kja_combat01::projectile_audio_live(vfx01.enabled,vfx01.faulted,vfx01.wasActive,vfx01.session);
 }
+// DROIDVFX53 uses the BLASTER13N pool and the native 3D sound path in the visible host.
+void droid_arc53(bp::V3 base,bp::V3 side,double span,double rise,double delay,double scale){
+    const bp::V3 points[]={base,bp::add(base,bp::add(bp::mul(side,span*.64),{0,0,rise*.28})),
+        bp::add(base,bp::add(bp::mul(side,span*.37),{0,0,rise*.63})),
+        bp::add(base,bp::add(bp::mul(side,span),{0,0,rise}))};
+    for(unsigned i=0;i<3;++i){
+        const auto segment=bp::sub(points[i+1],points[i]);
+        if(Fx* f=spawn()){
+            f->kind=K_BEAM;f->tex=ba::T_SPARK;f->p=points[i];bp::unit(segment,f->n);
+            f->born+=delay;f->life=.22;f->l0=f->l1=bp::len(segment);
+            f->s0=.034*scale;f->s1=.015*scale;f->c={.38f,.78f,1.f};
+        }
+    }
+}
+void droid_sound53(const char* cue,const kja_vec3& point,bool blade){
+    static bool audio_fault=false;
+    if(audio_fault)return;
+    __try{
+        if(!kja_vfx_native::sound_gain(cue,point,14,.65f)&&
+           !kja_vfx_native::sound_gain("kbf_droid",point,14,.65f))
+            kja_vfx_native::sound_gain(blade?"cb_pa_saber1":"cb_pa_blast1",point,14,.50f);
+    }__except(EXCEPTION_EXECUTE_HANDLER){audio_fault=true;}
+}
+bool droid_present53(const kja_vec3& point,uint32_t attacker,uint32_t target,uint32_t sequence,unsigned kind,bool killed){
+    if(faulted||draw_faulted||!cfg.impacts||!cfg.impact_pct||GetCurrentThreadId()!=game_thread)return false;
+    bp::V3 at=v3(point);
+    if(!bp::finite(at)||(at.x==0&&at.y==0&&at.z==0))return false;
+    const bool blade=kind==KJA_CB_SABER,bolt=kind==KJA_CB_BLASTER;
+    const double scale=cfg.impact_pct/100.;
+    bp::V3 out{0,0,1},feet{};
+    double radius=.35,height=1.0;
+    if(target_body(target,feet,radius,height)&&bp::finite(feet)&&radius>0&&height>0){
+        const bp::V3 radial{at.x-feet.x,at.y-feet.y,0};
+        const double distance=bp::len(radial);
+        radius=std::clamp(radius,.14,1.20);
+        height=std::clamp(height,.38,3.0);
+        if(distance<radius*.5){
+            bp::V3 from{};double source_radius=0,source_height=0;
+            if(!target_body(attacker,from,source_radius,source_height)||
+               !bp::unit({from.x-feet.x,from.y-feet.y,0},out))out={0,0,1};
+        }else if(!bp::unit(radial,out))out={0,0,1};
+
+        // Keep a measured exterior contact. Pull a buried point outside the body bounds.
+        if(distance<radius){
+            const double shift=out.z==0?radius-(radial.x*out.x+radial.y*out.y):0.;
+            at=bp::add(at,bp::mul(out,shift));
+        }
+        at.z=std::clamp(at.z,feet.z+.10*height,feet.z+.95*height);
+    }else{
+        radius=.35;height=1.0;
+    }
+    at=bp::add(at,bp::mul(out,.10));
+
+    Fx* core=spawn();
+    if(!core)return false;
+    core->tex=blade?ba::T_FRONT_FLASH:ba::T_WHITE_GLOW;
+    core->variant=blade?V_CORE:V_SHAPE;
+    core->p=at;core->life=killed?.32:bolt?.25:blade?.17:.19;
+    core->s0=(killed?.52:bolt?.34:blade?.42:.24)*scale;
+    core->s1=core->s0*(killed?1.4:bolt?1.25:.55);
+    core->roll=blade?.55:0.;
+    core->c=bolt?bp::Rgb{.37f,.77f,1.f}:blade?bp::Rgb{1.f,.84f,.45f}:bp::Rgb{1.f,.55f,.22f};
+    const uint32_t seed=bp::mix(sequence^target^0x53d01d53u);
+    const bp::V3 outward=bp::add(out,{0,0,.45});
+    if(bolt){
+        const bp::V3 side=out.z==0?bp::V3{-out.y,out.x,0}:bp::V3{1,0,0};
+        const double spread=std::clamp(radius*1.35,.30,.90)*scale;
+        const double rise=std::clamp(height*.55,.32,.98)*scale;
+        const auto base=bp::add(at,bp::add(bp::mul(side,-spread*.5),{0,0,-rise*.48}));
+        droid_arc53(base,side,spread,rise,0.,scale);
+        droid_arc53(bp::add(base,{0,0,.12}),bp::mul(side,-1.),spread*.62,rise*.75,.10,scale);
+    }
+    sparks(at,outward,bolt?bp::Bolt::Blue:bp::Bolt::White,seed,scale*(killed?1.3:1.),
+           bolt?4:blade?12:8,killed?9:bolt?2:blade?6:3);
+    if(killed)smoke(at,outward,4,seed,scale*1.65,.55);
+    else if(!bolt)smoke(at,outward,1,seed,scale,.28);
+
+    const unsigned event=killed?3u:blade?0u:bolt?1u:2u;
+    static const char* const events[]={"saber_hit","blaster_hit","melee_hit","kill"};
+    static const char* const effects[]={"hot_cut_sparks","blue_electric_arcs","metal_strike","chassis_burst"};
+    static const char* const sounds[]={"kb2_saber","kb2_shield","kb2_metal","kb2_kill"};
+    droid_sound53(sounds[event],k3(at),blade);
+    static uint64_t next_log_ms[4]{};
+    const uint64_t now=GetTickCount64();
+    if(now>=next_log_ms[event]){
+        next_log_ms[event]=now+125;
+        log("DROIDVFX53 %s fx=%s target=%08x",events[event],effects[event],target);
+    }
+    return true;
+}
+
 double deflect_travel(bp::V3 start,bp::V3 dir,double distance,uint32_t defender){
     const auto& st=combat_stream.state;
     if(st.player_id!=defender)distance=kja_pt1deflect::clip_body(start,dir,distance,v3(host.feet),.45,1.85);
@@ -364,6 +463,36 @@ bool exact_verdict(uint32_t session,uint32_t epoch,uint32_t sequence,uint32_t at
     v.aim=v3(c.direction);v.aimed=(c.aimed&1u) && (result==8||result==9) && damage==0;v.travel=c.distance;
     return true;
 }
+// DROIDLIVE53 uses the existing draw-only flypast pool and native NPC muzzle.
+void droidlive53_miss(uint32_t actor,uint32_t ownerEpoch,const kja_equipped_weapon& w,bool left,
+                      const kja_vec3& feet,float yaw,unsigned serial) {
+    if(!cfg.enabled||faulted||!std::isfinite(yaw))return;
+    __try {
+        kja_vfx_ammo ammo{};
+        const auto creature=kja_vfx_native::resolve(kja_vfx_native::client(),actor);
+        if(!creature||!kja_vfx_native::ammo(w.base_item,0,ammo)||!kja_vfx_resref(ammo.model))return;
+        const uint32_t seed=bp::mix(actor^ownerEpoch^(serial*0x9e3779b9u));
+        const double angle=yaw+kja_droidlive::miss_yaw(serial);
+        const bp::V3 axis{std::cos(angle),std::sin(angle),.02};
+        kja_vec3 origin=feet;
+        const char* hook=nullptr;
+        if(!kja_vfx_native::muzzle_npc(creature,w.object_id,left,origin,hook)) {
+            origin.x+=float(.52*std::cos(yaw));origin.y+=float(.52*std::sin(yaw));origin.z+=.85f;
+        }
+        if(!kja_cb::finite(origin))return;
+        const auto bolt=bp::bolt_kind(ammo.model);
+        const auto velocity=bp::mul(axis,27.);
+        launch(ammo.model,v3(origin),velocity,.16,bolt,false,{},nullptr);
+        if(cfg.muzzle)muzzle_burst(v3(origin),axis,bolt,w.weapon_class,seed,kja_blastfeel02::Mode::Other);
+        if(ammo.shot[0])kja_vfx_native::sound(ammo.shot,origin,13);
+    } __except(EXCEPTION_EXECUTE_HANDLER) {faulted=true;}
+}
+void droid_melee_hook(const kja_vec3& point,uint32_t seed,bool crit){ // DROIDHIT53
+    if(!cfg.enabled||faulted||!std::isfinite(point.x)||!std::isfinite(point.y)||!std::isfinite(point.z)||(point.x==0&&point.y==0&&point.z==0))return;
+    __try{droid_melee_fx(v3(point),crit,bp::mix(seed*2654435761u+53u));
+        static unsigned shown=0;if(shown<3){++shown;log("DROIDHIT53 sparks at=%.2f,%.2f,%.2f crit=%d",double(point.x),double(point.y),double(point.z),int(crit));}}
+    __except(EXCEPTION_EXECUTE_HANDLER){faulted=true;}
+}
 void verdict_hook(uint32_t attacker,uint32_t target,const kja_vec3& point,int result,int damage,bool killed){
     if(!cfg.enabled||faulted)return;__try{verdict_body(attacker,target,point,result,damage,killed);}__except(EXCEPTION_EXECUTE_HANDLER){faulted=true;}
 }
@@ -472,6 +601,7 @@ void draw_all(const kja_fpmuzzle::Camera& cam){
             draw_bolt(cam,bp::add(v3(v.pos),bp::mul(v3(v.velocity),dt)),v3(v.velocity),s->bolt,s->mode);}
         for(const auto& fl:flies)if(fl.used){const double age=sim-fl.born;draw_bolt(cam,bp::add(fl.from,bp::mul(fl.vel,age)),fl.vel,fl.bolt,kja_blastfeel02::Mode::Other);}}
     auto draw=[&](Fx& f){if(!f.used)return;const double age=sim-f.born;if(age>f.life+.0001){f=Fx{};return;}
+        if(age<0)return; // DROIDVFX53 delayed arc
         const double t=f.life>0?std::clamp(age/f.life,0.,1.):1.;const double a=lerp(f.a0,f.a1,t);
         bp::V3 p{f.p.x+f.v.x*age,f.p.y+f.v.y*age,f.p.z+f.v.z*age+.5*f.g*age*age};bp::V3 along=f.n;
         if(f.anchor>=0&&f.anchor<48){const auto& o=jetAnchors[f.anchor]; // JETTRACK50: nozzle frame -> world, from this frame's nozzle
@@ -541,6 +671,7 @@ void blaster13n_tick(){
         log("BLASTER13N fault: presentation off for this session (bridge 071 behaviour)");}
 }
 void blaster13n_configure(const wchar_t* ini){
+    kja_shootbash53::relay.enabled=GetPrivateProfileIntW(L"kja",L"shoot_bash",1,ini)!=0;
     kja_item_native::grenade_presentation=blaster13n::grenade_scorch;
     namespace b=blaster13n;namespace bp=kja_blaster13n;auto key=[&](const wchar_t* k,int d){return int(GetPrivateProfileIntW(L"kja",k,d,ini));};
     b::cfg=bp::Config{};
@@ -566,6 +697,9 @@ void blaster13n_configure(const wchar_t* ini){
         for(unsigned k=0;k<31&&w[k];++k)a[k]=w[k]<128?char(w[k]):'?';bp::Rgb c{};if(bp::parse_rgb(a,c)){b::cfg.tint[i]=c;++tint_overrides;}}}
     if(b::cfg.enabled&&!b::hooked){b::hooked=true;b::previous=kja_hud02::runtime.overlay;kja_hud02::runtime.overlay=blaster13n_overlay;}
     kja_blaster13n_hook::fire=b::cfg.enabled?b::fire_hook:nullptr;kja_blaster13n_hook::impact=b::cfg.enabled?b::impact_hook:nullptr;
+    kja_blaster13n_hook::droid_melee=b::cfg.enabled?b::droid_melee_hook:nullptr; // DROIDHIT53
+    kja_blaster13n_hook::droidlive53_miss=b::cfg.enabled?b::droidlive53_miss:nullptr;
+    combat_stream.droid_vfx53=b::cfg.enabled&&key(L"droidvfx53",1)!=0?b::droid_present53:nullptr;
     kja_blaster13n_hook::deflect_owner=b::cfg.enabled?b::owns_deflect:nullptr;
     kja_blaster13n_hook::prefire_glint=b::cfg.enabled?b::prefire_glint:nullptr;
     kja_blaster13n_hook::end=b::cfg.enabled?b::end_hook:nullptr;kja_blaster13n_hook::verdict=b::cfg.enabled?b::verdict_hook:nullptr;

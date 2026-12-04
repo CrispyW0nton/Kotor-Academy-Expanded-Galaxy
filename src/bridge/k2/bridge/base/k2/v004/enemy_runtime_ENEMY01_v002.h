@@ -46,6 +46,12 @@ namespace { bool boba162Equipped(uint32_t actor,uint32_t area); }
 #include "enemy_brain_ENEMYAI05_v003.h" // ENEMYAI05 v003 (was v002; v003 = measured clip chains, cached per model): JKA brains for droids/creatures, label-first selection, brain contacts (player + party), clip channel, perf
 #include <cstdio>
 #include "enemy_devices_native_ENEMYAI08_v001.h"
+#include "droid_combat_DROIDABIL53_v001.h"
+#include "droidlive53_wire_v001.h" // DROIDLIVE53
+#include "droidai53_wire_v001.h"
+#include "droidgear53_data_v001.h" // DROIDGEAR53
+#include "blaster13n_hook_BLASTER13N_v001.h"
+#include "vfx_native_VFX01_v003.h"
 #include "../../protocol/regular_droid_close.h"
 #include "droid_native_DROID01_v001.h"
 #include "npc_arms_NPCARMS01_v001.h"
@@ -69,6 +75,7 @@ namespace { bool boba162Equipped(uint32_t actor,uint32_t area); }
 #include "holster_native_HOLSTER01_v002.h"
 #include "dominion_lease258_v001.h"
 #include "speeder40_state_v001.h" // SPEEDER40
+namespace kja_forcepwr13 { inline bool knock(uint32_t,uint32_t,bool); } // DROIDCLOSE53: existing native knockdown owner
 namespace kja_enemy {
 struct Runtime;
 inline int (*hk181_strike_route)(Runtime&,unsigned,const kja_cb_event&,const kja_cb_k2&,
@@ -105,15 +112,47 @@ struct FrameIn {
     kja_vec3 follow_feet{};
     kja_comp13n::View follow_view;
 };
+// DROIDCHURN53: decision context travels with the existing release call, never on the wire.
+struct DroidChurnDetail {
+    const char* fields = "none";
+    int64_t a = 0, b = 0, c = 0, d = 0;
+};
+struct DroidChurnSite {
+    const char* file;
+    unsigned line;
+    static constexpr DroidChurnSite here(const char* file = __builtin_FILE(),
+                                         unsigned line = __builtin_LINE()) {
+        return {file, line};
+    }
+};
+
 struct SlotRt {uint32_t jump_logs=0,missing=0;
     kja_loco_native::Loco loco;
-    kja_npc_arms::Arms arms;bool arms_fault_logged=false;
+    kja_npc_arms::Arms arms;bool arms_fault_logged=false;bool arms_away_logged=false; // COMPAIM53 edge log
     kja_combat_controller::State combat_controller{};
     kja_npc_grant grant{};                 // the published record (static fields at grant, dynamic every frame)
     uintptr_t gob=0;uint32_t gob_frame=0xffffffffu;bool gob_checked=false;
     kja_npc_pose::Slot pose;DrawSave draw;uintptr_t attach[24]{};int nattach=0;
     kja_stun::Track effects;HpTrack hp;int explained=0;Pending cast;uint64_t uncmd_since=0,refresh_ms=0;
     kja_npc_status status{};bool active_echo=false;kja_vec3 feet{};float yaw=0.f;bool have_transform=false;
+    uint32_t droid53_last_status=0;
+    uint64_t droid53_log_at[kja_droid53::Count]{};
+    unsigned droidlive53_family=0, droidlive53_status=0, droidlive53_cosmetic=0;
+    bool droidlive53_announced=false;
+    uint64_t droidlive53_log_at[kja_droidlive::ActCount]{}, droidlive53_fx_at=0, droidlive53_diag_at=0;
+    struct DroidAnim53 {
+        uintptr_t gob=0;
+        uint64_t sample=0,pivotUntil=0,flinchAt=0,flinchUntil=0,poseLog=0;
+        uint32_t hitStamp=0;
+        float yaw=0.f,speed=0.f,walk=0.f,run=0.f;
+        int role=-1,pivot=0;
+    } droidanim53;
+    struct LiveTell {
+        uint64_t at=0, expiry=0;
+        uint32_t target=NONE, generation=0;
+        int hp=0;
+        kja_e08::Item item{};
+    } droidlive53_tell;
     uintptr_t item[2]{};int item_state[2]{-1,-1};bool transform_only=false;int profile=0;float distance=1e9f;
     uint32_t loadout_rev=0;
     std::string appear_stamp;
@@ -137,10 +176,15 @@ struct SlotRt {uint32_t jump_logs=0,missing=0;
     uintptr_t identity02=0;
     void clear(){ renderBody364={};identity02=0;combat_controller={};jump_logs=0;missing=0;slot_cm=0;party_bits=0;pose_trace_key=-3;pose_trace_lines=0; // field by field: no large temporaries (the pose Cache is ~50 KB)
         follow_log_ms=0;follow_log_suppressed=0;follow_logged_cm=0;follow_pending=false;
-        arms={};arms_fault_logged=false;loco={};pose.blend=1.f;pose.arms={};pose.arms_on=false;
+        arms={};arms_fault_logged=false;arms_away_logged=false;loco={};pose.blend=1.f;pose.arms={};pose.arms_on=false;
         appear_stamp.clear();grant=kja_npc_grant{};gob=0;gob_frame=0xffffffffu;gob_checked=false;pose.drop();draw.drop();nattach=0;
         effects.reset();hp.reset();explained=0;cast=Pending{};uncmd_since=0;refresh_ms=0;status=kja_npc_status{};
         active_echo=false;feet=kja_vec3{};yaw=0.f;have_transform=false;item[0]=item[1]=0;item_state[0]=item_state[1]=-1;
+        droid53_last_status=0;for(auto& at:droid53_log_at)at=0;
+        droidlive53_family=droidlive53_status=droidlive53_cosmetic=0;
+        droidlive53_announced=false;droidlive53_fx_at=droidlive53_diag_at=0;droidlive53_tell={};
+        for(auto& at:droidlive53_log_at)at=0;
+        droidanim53={}; // DROIDANIM53
         droidslam50={};
         animwireProbeGob=0;animwire02Row=animwire02Serial=0;animwire02Hit=false;
         slamPose=kja_animwire01::Slam::none;
@@ -169,6 +213,8 @@ struct Runtime {
     uint32_t flushes=0,sweep_clear=0,sweep_release=0,attack_refused=0,round_suppressed=0,rolls_in=0,rolls_out=0,kicks=0;
     bool (*epochkeep01_queue)(int,uint32_t)=nullptr; // exact owned Souls route work only
     uint32_t casts_queued=0,casts_refused=0,torn=0;uint32_t player_rev_epoch=0;
+    bool droid_churn_log = true;
+    WhyMemo droid_churn_memo;
     WhyMemo why_memo;uint32_t why_area=NONE; // M1FIX B9 (Claude 2026-10-05): per-id refusal memo, replaces global last_ineligible
     uint32_t comp_solo=0xffffffffu,comp_follow_cm=0xffffffffu; // M1FIX B20 (Claude 2026-10-05): last logged COMP01 solo/follow
     kja_stun::Track player_effects;uint8_t player_def=1,player_off=1;uint32_t player_level=1;bool player_profile=false;
@@ -183,6 +229,7 @@ struct Runtime {
     void (*hunter_skinned)(int,uintptr_t,uint32_t)=nullptr;
     void (*dual_shot)(int,const kja_vfx_event&)=nullptr;
     bool (*dual_pose_owns)(int)=nullptr;
+    bool (*weapon_away)(uint32_t)=nullptr;   // COMPAIM53 (v0.2.6): holster13s1 has put this companion's weapon away
     void (*update_dependents)(uintptr_t)=nullptr;
     int (*collect)(uintptr_t,uintptr_t*,int,int,int)=nullptr;
     void (*saber_fix)(uintptr_t)=nullptr;
@@ -369,7 +416,8 @@ struct Runtime {
             owner.slot[i].state==KJA_NPC_OWNED,r.active_echo,r.transform_only,ready,family);
         return ordinary&&in.requested&&in.action&&in.focus&&!in.paused&&!in.gui&&!in.loading&&!in.scripted&&
             !r.arms.arms_failed&&peer_fresh&&
-            !(family==kja_retail_blaster::Dual&&dual_pose_owns&&dual_pose_owns(i));
+            !(family==kja_retail_blaster::Dual&&dual_pose_owns&&dual_pose_owns(i))&&
+            !(weapon_away&&weapon_away(r.grant.object_id)); // COMPAIM53: never aim with the weapon put away
     }
     bool npc_arms_interrupted(const SlotRt& r,int family) const {
         return r.cast.active||kja_stun::held(r.effects.mask)||!(r.status.flags&KJA_NPC_S_GROUND)||
@@ -429,10 +477,18 @@ struct Runtime {
         static const char* const down[]={"ckdbck","kdbck","ckdfwd","kdfwd","cdamages","cspasm","spasm","g0d1","m0d1","damages",nullptr};
         static const char* const back[]={"cgustandb","gustandb","cgustandf","gustandf",nullptr};
         static const char* const front[]={"cgustandf","gustandf","cgustandb","gustandb",nullptr};
-        static const char* const* const roles[]={idle,walk,run,fire,down,back,front};
-        static const char* const names[]={"idle","walk","run","fire","slam_down","slam_getup_back","slam_getup_front"};
-        static struct Pick{uintptr_t gob;uint32_t id,generation,owner;const char* pick[7];bool done[7];} cache[KJA_NPC_SLOTS]{};
-        if(i<0||i>=int(KJA_NPC_SLOTS)||role<0||role>6||!gob)return configured&&*configured?configured:nullptr;
+        // DROIDANIM53: verified model roles. Native lookup must resolve the exact name.
+        static const char* const turnL[]={"cturnl","chturnl","hturnl","turnleft",nullptr};
+        static const char* const turnR[]={"cturnr","chturnr","hturnr","turnright",nullptr};
+        static const char* const flinch[]={"cdamages","damages","g5d1",nullptr};
+        static const char* const reverse[]={"kja_walkbk","walkback",nullptr}; // DROIDCLIP53: the back-pedal of the reworked mining droids
+        static const char* const ready53[]={"creadyr","cready",nullptr}; // DROIDCLIP53: combat stance
+        static const char* const turnStep[]={"cwalk","walk",nullptr};
+        static const char* const* const roles[]={idle,walk,run,fire,down,back,front,turnL,turnR,flinch,reverse,turnStep,ready53};
+        static const char* const names[]={"idle","walk","run","fire","slam_down","slam_getup_back","slam_getup_front",
+            "turn_left","turn_right","flinch","backpedal","turn_step","ready"};
+        static struct Pick{uintptr_t gob;uint32_t id,generation,owner;const char* pick[13];bool done[13];} cache[KJA_NPC_SLOTS]{};
+        if(i<0||i>=int(KJA_NPC_SLOTS)||role<0||role>=13||!gob)return configured&&*configured?configured:nullptr;
         auto& c=cache[i];const auto& g=owner.slot[i];
         if(c.gob!=gob||c.id!=g.object_id||c.generation!=g.generation||c.owner!=g.owner_epoch){
             c=Pick{};c.gob=gob;c.id=g.object_id;c.generation=g.generation;c.owner=g.owner_epoch;
@@ -498,6 +554,98 @@ struct Runtime {
         finish();
         return false;
     }
+    // DROIDCLIP53 (Dec 3 2026, hotfix53/patch_v020): clip names of the reworked mining droid models (back-pedal kja_walkbk,
+    // combat stance creadyr, planted shot b0a2). The cue sets droidclip53_tell_at; the presenter plays the clip on the live body.
+    bool droidclip53_on=true;
+    uint64_t droidclip53_tell_at[KJA_NPC_SLOTS]{};
+    unsigned droidclip53_misses=0;
+    // DROIDANIM53: the host presents the peer's pose and measured ground speed.
+    bool droidanim53_present(int i,uintptr_t gob,const kja_enemy_cfg::Profile& p){
+        auto& r=slot[i];
+        if(!droidanim53_on || !droidai53_on || !droidtac53_peer(r))return false;
+        const auto now=ms();
+        auto& a=r.droidanim53;
+        if(a.gob!=gob){
+            a={};
+            a.gob=gob;
+            const auto creature=nat::creature(r.grant.object_id);
+            a.walk=kja_eai05_k2::rt.cellf(creature,"walkdist");
+            a.run=kja_eai05_k2::rt.cellf(creature,"rundist");
+        }
+        const auto stamp=r.grant.hp_drop_sequence;
+        const auto pulse=r.status.force_requests&((1u<<kja_droidlive::Flinch)|(1u<<kja_droidlive::Stagger));
+        if(pulse && (!a.flinchAt || stamp!=a.hitStamp) && now>=a.flinchAt){
+            a.hitStamp=stamp;
+            a.flinchAt=now+450;
+            a.flinchUntil=now+(pulse&(1u<<kja_droidlive::Stagger)?260:180);
+        }
+        const float vx=kja_follow::bits_float(r.status.reserved[0]),vy=kja_follow::bits_float(r.status.reserved[1]);
+        const float ground=(r.status.flags&KJA_NPC_S_GROUND) && std::isfinite(vx) && std::isfinite(vy)?
+            std::min(10.f,std::hypot(vx,vy)):0.f;
+        if(a.sample!=r.status.qpc){
+            a.speed=ground>.12f?a.speed*.45f+ground*.55f:0.f;
+            if(a.sample && std::isfinite(r.yaw)){
+                const float delta=std::remainder(r.yaw-a.yaw,6.2831853f);
+                if(std::fabs(delta)>.016f){a.pivot=delta>0?7:8;a.pivotUntil=now+110;}
+            }
+            a.sample=r.status.qpc;
+            a.yaw=r.yaw;
+        }
+        if(droidclip53_tell_at[i]){ // DROIDCLIP53: the planted-shot clip starts with the cue
+            const bool fresh=droidclip53_on && now<droidclip53_tell_at[i]+250 && now>=a.flinchUntil;
+            droidclip53_tell_at[i]=0;
+            if(fresh){
+                const bool played=kja_droid_native::play(gob,"b0a2",0,now,r.native_clip);
+                if(played){
+                    r.native_firing=true;a.role=13;++native_anim_plays;
+                    if(r.native_clip.until>now+1300)r.native_clip.until=now+1300; // braced + shot; then gait or stance again
+                }
+                if(log && (played || droidclip53_misses++<12))
+                    log("DROIDCLIP53 tell id=%08x clip=b0a2 played=%d",r.grant.object_id,int(played));
+            }
+        }
+        if(r.native_firing && r.native_clip.active && now<r.native_clip.until && now>=a.flinchUntil)return true;
+        r.native_firing=false;
+        int role=0;
+        const char* name=nullptr;
+        if(now<a.flinchUntil){
+            role=9;
+            name=droidclip50_pick(i,gob,role,nullptr);
+        }
+        if(!name && a.speed>.18f && now>=a.flinchUntil){
+            const float along=vx*std::cos(r.yaw)+vy*std::sin(r.yaw);
+            if(along<-.16f){role=10;name=droidclip50_pick(i,gob,role,nullptr);}
+            if(!name){
+                role=a.run>a.walk+.1f ? (a.speed>(a.run+a.walk)*.5f?2:1) : (a.speed>2.4f?2:1);
+                name=droidclip50_pick(i,gob,role,p.native_move);
+            }
+        } else if(!name && now<a.pivotUntil && now>=a.flinchUntil){
+            role=a.pivot;
+            name=droidclip50_pick(i,gob,role,nullptr);
+            if(!name){role=11;name=droidclip50_pick(i,gob,role,nullptr);}
+        }
+        if(!name && droidclip53_on && (r.status.force_requests&kja_droidlive::Visible)){role=12;name=droidclip50_pick(i,gob,role,nullptr);} // DROIDCLIP53: combat stance
+        if(!name){role=0;name=droidclip50_pick(i,gob,role,p.native_idle);}
+        if(!name)return true;
+        if(r.native_clip.active && now<r.native_clip.until && !strcmp(r.native_clip.name,name) &&
+            (a.role==role || ((role==1||role==2) && (a.role==1||a.role==2))))return true;
+        // A run-role fallback can resolve a walk clip, and vice versa.
+        const bool run=!strcmp(name,"crun") || !strcmp(name,"run");
+        const float authored=run?a.run:a.walk;
+        const float rate=role==11?.40f:(role==1||role==2||role==10) && authored>.05f?
+            std::clamp(a.speed/authored,.15f,5.f):1.f;
+        const unsigned duration=role==9?unsigned(a.flinchUntil-now):0u;
+        if(kja_droid_native::play(gob,name,duration,now,r.native_clip,rate)){
+            ++native_anim_plays;
+            if(role!=a.role && (role!=0 || a.role>=0) && log && now>=a.poseLog){
+                log("DROIDANIM53 pose id=%08x role=%d clip=%s speed=%.2f authored=%.2f rate=%.2f",
+                    r.grant.object_id,role,name,double(a.speed),double(authored),double(rate));
+                a.poseLog=now+200;
+            }
+            a.role=role;
+        }
+        return true;
+    }
     void native_idle(int i,uintptr_t gob){
         if(slot[i].effects.mask&kja_forcepwr13_wire::Whirl){stop_native_clip(i,gob);return;} // native K2 whirlwind owns its animation
         if(kja_e09::native_round(slot[i].grant))return; // K2 alone owns its attack animation
@@ -515,6 +663,7 @@ struct Runtime {
             if(requested!=kja_hkai01::Clip::fire&&
                hkai01_play(i,gob,requested))return;
         }
+        if(droidanim53_present(i,gob,p))return; // DROIDANIM53 owns visual locomotion for paired live droids.
         // ENEMYAI05: a brain grant plays the clip of its JA brain state (tell / strike / stagger / backstep / walk), once per strike.
         if(kja_eai05::tagged(r.grant)&&kja_eai05_k2::rt.clip(i,gob,r.status,ms(),r.native_clip,r.native_anim_failed,native_anim_plays))return;
         // ENEMYAI05 v002: an ENEMYAI05 ranged grant holds the aim clip during JA's aim settle / spin-up / laser lock.
@@ -599,6 +748,8 @@ struct Runtime {
         thread=gt;log=logger;freq=kja_npc::frequency();if(!freq)freq=1;nm_configure(dir);npcr_configure(dir);
         auto I=[&](const wchar_t* k,int d,int lo,int hi){int v=int(GetPrivateProfileIntW(L"kja",k,d,ini));return v<lo?lo:v>hi?hi:v;};
         droidfx50_enabled=I(L"droidfx50",1,0,1)!=0;
+        droid_churn_log = I(L"droid_churn_log",1,0,1)!=0;
+        droid_churn_memo.clear();
         const int retail_arms=I(L"blaster02_arms",0,0,1);
         s.npc_arms=unsigned(I(L"blaster02_npc_arms",retail_arms?2:0,0,2));
         s.npc_spine=I(L"blaster02_npc_spine",I(L"blaster02_model_aim",1,0,1),0,1)!=0;
@@ -648,6 +799,24 @@ struct Runtime {
         kja_dm01_k2::rt.configure(ini,dir,log); // DROIDMELEE01 v001: [kja] capability (absent = off = v004 behaviour)
         kja_e09_k2::configure(ini,dir,log,kja_eai05_k2::rt.motion.enabled);kja_e09_k2::reset();
         kja_d13_bridge::configure(ini,log); // DROIDAI13S default 0
+        droid53_abilities=GetPrivateProfileIntW(L"kja",L"droidabil53",1,ini)!=0;
+        keep_brief53=GetPrivateProfileIntW(L"kja",L"enemy_keep_brief",1,ini)!=0; // ENEMYKEEP53
+        droidlive53_on=I(L"droid_live",1,0,1)!=0;
+        droidlive53_devices=I(L"droid_live_abilities",1,0,1)!=0;
+        droidtac53_configure(ini); // DROIDTAC53
+        droidai53_on=I(L"droidai53",1,0,1)!=0;
+        droidanim53_on=I(L"droidanim53",1,0,1)!=0; // DROIDANIM53
+        droidclip53_on=I(L"droidclip53",1,0,1)!=0; // DROIDCLIP53
+        droidgear53_configure(ini);
+        droidlive53_control=droidlive53_on?(kja_droidlive::On |
+            (I(L"droid_live_move",1,0,1)?kja_droidlive::Move:0u) |
+            (I(L"droid_live_react",1,0,1)?kja_droidlive::React:0u) |
+            (I(L"droid_live_fire",1,0,1)?kja_droidlive::Fire:0u) |
+            (uint32_t(I(L"droid_live_roll_pct",100,0,200))<<24)):0u;
+        droid53_behavior=0;
+        const wchar_t* keys[]={L"droidbeh53_burst",L"droidbeh53_hunt",L"droidbeh53_stagger"};
+        for(unsigned n=0;n<kja_droid53::Count;++n)
+            if(GetPrivateProfileIntW(L"kja",keys[n],1,ini))droid53_behavior|=kja_droid53::host_bit(n);
         kja_mdbh13s1::configure(ini,log); // MDBH13S1: independent switches, all default 0
         enabled=s.takeover;
         allies=I(L"ally_takeover",0,0,1)!=0;
@@ -723,15 +892,42 @@ struct Runtime {
     LoadoutOffer (*dominion_lease_offer)(uint32_t,uint32_t,const nat::Facts&)=nullptr;
     void (*dominion_lease_offered)(uint32_t,uint32_t,uint32_t)=nullptr;
 
-    void release_loadout(int i,const char* branch,uintptr_t actor){
+    void release_loadout(int i,const char* branch,uintptr_t actor,DroidChurnSite site=DroidChurnSite::here()){
         const auto& g=slot[i].grant;
         const bool reoffer=actor&&actor==slot[i].identity02&&dominion_lease_retire&&dominion_lease_retire(i,actor);
         if(log)log("DOMINIONLEASE258 loadout host=%u area=%08x slot=%d id=%08x gen=%u owner=%u branch=%s reoffer=%d",
             seat_host02,area,i,g.object_id,g.generation,g.owner_epoch,branch,int(reoffer));
         if(reoffer)drop_handles(i);
-        release(i,KJA_NPC_R_LOADOUT);
+        release(i,KJA_NPC_R_LOADOUT,false,{},site,branch);
     }
-    void release(int i,uint32_t reason,bool nativeOnly364=false){
+
+    void droid_churn_release(int i, uint32_t reason, uint32_t prior_state, uint32_t prior_epoch,
+                             DroidChurnDetail detail, DroidChurnSite site, const char* branch) {
+        if (!droid_churn_log || !log) return;
+        const auto& r = slot[i];
+        const auto& key = owner.slot[i];
+        if (kja_companion::ally(r.grant) || !kja_e07::machine(r.grant)) return;
+        // One line per transition. Suppress repeat decisions for the same id and source line within 200 ms.
+        const uint32_t memo_reason = (reason << 24) | site.line;
+        if (!droid_churn_memo.note(key.object_id,memo_reason,ms(),200)) return;
+        const char* leaf = strrchr(site.file,'\\');
+        if (!leaf) leaf = strrchr(site.file,'/');
+        log("DROIDCHURN53 release id=%08x reason=%s site=%s:%u branch=%s fields=%s values=%lld,%lld,%lld,%lld "
+            "slot=%d gen=%u epoch=%u release_epoch=%u state=%s host=%u area=%08x frame=%u ms=%llu "
+            "grant_hp=%d cached_dist_m=%.2f missing=%u requested=%d action=%d scripted=%d "
+            "brief=%d loading=%d paused=%d gui=%d focus=%d peer_fresh=%d native_round=%d",
+            key.object_id,reason_name(reason),leaf?leaf+1:site.file,site.line,branch,detail.fields,
+            static_cast<long long>(detail.a),static_cast<long long>(detail.b),
+            static_cast<long long>(detail.c),static_cast<long long>(detail.d),
+            i,key.generation,prior_epoch,key.owner_epoch,state_name(prior_state),
+            combat_context.host_epoch,area,frame,static_cast<unsigned long long>(ms()),
+            int(r.grant.hp),double(r.distance),r.missing,int(in.requested),int(in.action),int(in.scripted),
+            int(in.brief),int(in.loading),int(in.paused),int(in.gui),int(in.focus),int(peer_fresh),
+            int(kja_e09::native_round(r.grant)));
+    }
+
+    void release(int i,uint32_t reason,bool nativeOnly364=false,DroidChurnDetail detail={},
+                 DroidChurnSite site=DroidChurnSite::here(),const char* branch="release"){
         const bool dying=reason==KJA_NPC_R_DEATH;
         const auto id=owner.slot[i].object_id, gen=owner.slot[i].generation, epoch=owner.slot[i].owner_epoch;
         // A cold grant may have no render cache yet. Keep a value copy across callbacks.
@@ -762,7 +958,9 @@ struct Runtime {
         const uint32_t death_epoch02=slot[i].grant.owner_epoch;
         const bool death02=reason==KJA_NPC_R_DEATH&&kja_d13::droid02(slot[i].grant.reserved[2]);
         if(dying && (!sameGrant() || owner.slot[i].owner_epoch!=epoch))return;
+        const uint32_t prior_state = owner.slot[i].state;
         if(owner.release(i,reason,ms())){
+            droid_churn_release(i,reason,prior_state,epoch,detail,site,branch);
             if(summon50_slot(slot[i])&&log)log("SABERSUMMON50 release id=%08x gen=%u epoch=%u slot=%d reason=%s",
                 owner.slot[i].object_id,slot[i].grant.generation,owner.slot[i].owner_epoch,i,reason_name(reason));
             const auto releasingEpoch=owner.slot[i].owner_epoch;
@@ -900,18 +1098,25 @@ struct Runtime {
             else log("ENEMY01 release slot=%d id=%08x reason=%s epoch=%u placed=none",i,id,reason_name(reason),owner.slot[i].owner_epoch);}
     }
     bool scene_release_preserves_transform=false;
-    void release_all_scene_safe(uint32_t reason){
+    void release_all_scene_safe(uint32_t reason,DroidChurnDetail detail={},
+                                DroidChurnSite site=DroidChurnSite::here(),const char* branch="scene"){
         if(scene_release_preserves_transform)return;
         struct Reset { bool& value; ~Reset(){value=false;} } reset{scene_release_preserves_transform};
         scene_release_preserves_transform=true;
-        release_all(reason);
+        release_all(reason,detail,site,branch);
     }
-    void release_all(uint32_t reason){for(int i=0;i<int(KJA_NPC_SLOTS);++i)if(owning(owner.slot[i].state))release(i,reason);}
-    void release_enemies50(uint32_t reason){ // FOLLOWKEEP50: release_all_scene_safe for every non-ally slot
+    void release_all(uint32_t reason,DroidChurnDetail detail={},DroidChurnSite site=DroidChurnSite::here(),
+                     const char* branch="release_all"){
+        for(int i=0;i<int(KJA_NPC_SLOTS);++i)
+            if(owning(owner.slot[i].state))release(i,reason,false,detail,site,branch);
+    }
+    // ENEMYKEEP53 (Dec 3 2026): enemies keep their live controller through a brief door / use interaction, as allies do.
+    static inline bool keep_brief53=true,brief_told53=false;static inline unsigned kept_brief53=0;
+    void release_enemies50(uint32_t reason,DroidChurnSite site=DroidChurnSite::here()){ // FOLLOWKEEP50: release_all_scene_safe for every non-ally slot
         if(scene_release_preserves_transform)return;
         struct Reset { bool& value; ~Reset(){value=false;} } reset{scene_release_preserves_transform};
         scene_release_preserves_transform=true;
-        for(int i=0;i<int(KJA_NPC_SLOTS);++i)if(owning(owner.slot[i].state)&&!kja_companion::ally(slot[i].grant))release(i,reason);
+        for(int i=0;i<int(KJA_NPC_SLOTS);++i)if(owning(owner.slot[i].state)&&!kja_companion::ally(slot[i].grant))release(i,reason,false,{},site,"enemy_scene");
     }
     void fault_check(const char* where){
         if(!nat::faulted||faulted)return;
@@ -1283,6 +1488,7 @@ struct Runtime {
             }
             if(log)log("DROIDAI13S npc=%08x profile=%s tier=%u reason=k2_level_class_plan row=%u level=%u aim_plan=%u right=%u left=%u rolls=k2 saves=k2 devices=ENEMYAI08",
                 id,d13->name,tier13,unsigned(kja_dm01_k2::appearance_row(nat::creature(id))),f.level,unsigned(plan.accuracy),load.right.weapon_class,load.left.weapon_class);}
+        r.droidlive53_family=droidlive53_family(r);
         if(kja_eai06::cfg.enabled&&kja_eai06::cfg.enemyai07.enabled&&handover07[i].area==area&&handover07[i].old!=NONE){
             if(log)log("ENEMYAI07 slot handover slot=%d old=%08x new=%08x requested=%08x reason=%s stage=grant",i,
                 handover07[i].old,id,handover07[i].requested,handover07[i].reason);
@@ -1354,7 +1560,7 @@ struct Runtime {
         if(in.loading||cb.area_id!=area||cb.player_id!=player)kja_consolefix3_bind::clear();
         hk47_poll_grant(cb.area_id,cb.host_epoch);
         native09_poll();
-        devices08.begin(cb.area_id,cb.host_epoch,enabled&&!faulted&&kja_eai06::cfg.enabled&&kja_eai06::cfg.enemyai08.enabled&&
+        devices08.begin(cb.area_id,cb.host_epoch,enabled&&!faulted&&(droid53_abilities||legacy_device_policy08())&&
             in.requested&&in.action&&!in.loading&&!in.paused&&!in.gui&&in.focus&&!in.scripted);
         if(!mapping.open()){
             frame_ok=false;peer_fresh=false;
@@ -1366,10 +1572,15 @@ struct Runtime {
         if(kja_npc::read(mapping.data->ja,j)){stamp();peer=j;peer_fresh=kja_npc::fresh(peer.qpc,now_qpc,freq);}else ++torn;
         if(seat_host02 && seat_host02!=cb.host_epoch)release_all_scene_safe(KJA_NPC_R_LOAD);
         const bool scope_changed02=cb.area_id!=area||cb.player_id!=player;
+        if(!in.brief)brief_told53=false; // ENEMYKEEP53: one log line per interaction
         if(in.loading||scope_changed02)
             release_all_scene_safe(in.loading||cb.area_id==area?KJA_NPC_R_LOAD:KJA_NPC_R_AREA);
         else if(!in.requested||!in.action||in.scripted){
-            if(in.brief&&in.action)release_enemies50(in.scripted?KJA_NPC_R_SCRIPTED:KJA_NPC_R_LIVE_OFF); // FOLLOWKEEP50: allies stay through a door / use
+            if(in.brief&&in.action){ // FOLLOWKEEP50: allies stay through a door / use; ENEMYKEEP53: enemies too
+                if(!keep_brief53)release_enemies50(in.scripted?KJA_NPC_R_SCRIPTED:KJA_NPC_R_LIVE_OFF);
+                else if(!brief_told53){brief_told53=true;int n=0;
+                    for(int i=0;i<int(KJA_NPC_SLOTS);++i)if(owning(owner.slot[i].state)&&!kja_companion::ally(slot[i].grant))++n;
+                    if(n&&log&&kept_brief53++<24)log("ENEMYKEEP53 enemies kept through a door / use n=%d",n);}}
             else release_all_scene_safe(in.scripted?KJA_NPC_R_SCRIPTED:KJA_NPC_R_LIVE_OFF);}
         else if(!peer_fresh||(seat_session02&&seat_session02!=peer.producer_session)
                 ||!kja_enemy_ownership::peer_live(peer,peer.producer_session,cb.host_epoch,now_qpc,freq))
@@ -1428,11 +1639,26 @@ struct Runtime {
             kja_npc_grant prior_key{};owner.publish(i,prior_key);
             const bool was_disabled=owner.disabled;
             const bool spawn_echo=owner.slot[i].spawn_echo;
+            const uint64_t seat_since = owner.slot[i].since_ms;
+            const uint64_t stale_since = owner.slot[i].stale_since_ms;
             const Step e=owner.step(i,st,ms(),in.gui||in.paused||!in.focus); // M1FIX B6 (Claude 2026-10-05): same condition as owner.hold()
             SlotRt& r=slot[i];
             kja_npc_grant key{};owner.publish(i,key);
             r.active_echo=st&&kja_npc::echoes(*st,key)&&st->state==KJA_NPC_JA_ACTIVE;
             if(r.active_echo){r.status=*st;
+                if(owner.slot[i].state==KJA_NPC_OWNED&&kja_npc::fresh(st->qpc,now_qpc,freq))
+                    droidlive53_status(i,*st);
+                if(owner.slot[i].state==KJA_NPC_OWNED&&log&&kja_npc::fresh(st->qpc,now_qpc,freq)){
+                    const uint32_t edges=st->flags&~r.droid53_last_status;
+                    r.droid53_last_status=st->flags;
+                    const uint64_t now=ms();
+                    for(unsigned n=0;n<kja_droid53::Count;++n){
+                        if(!(edges&kja_droid53::status_bit(n))||
+                           !(droid53_behavior&kja_droid53::host_bit(n))||now<r.droid53_log_at[n])continue;
+                        r.droid53_log_at[n]=now+750;
+                        log("DROIDBEH53 %s id=%08x",kja_droid53::event_name[n],key.object_id);
+                    }
+                }
                 // Claude 2026-10-04 (live): the first ACTIVE frames can carry JA's render origin (0,0,0) for a fresh entity;
                 // writing it moved the Sith ~45 m and CB01 dropped him (release reason=range). Accept only plausible steps.
                 const bool fin=kja_cb::finite(st->feet)&&std::isfinite(st->yaw);
@@ -1468,6 +1694,10 @@ struct Runtime {
             if(owning(before)&&owner.slot[i].state==KJA_NPC_RELEASING){ // released by the JA handshake (timeout/refused/fault/stale)
                 if(log)log("COMP01 peer release slot=%d id=%08x step=%d fresh=%d echo=%d ja_state=%u ja_reason=%u",i,
                     owner.slot[i].object_id,int(e),peer_fresh,st&&kja_npc::echoes(*st,prior_key),st?st->state:0,st?st->reason:0);
+                const uint64_t since = e==ST_STALE?stale_since:seat_since;
+                droid_churn_release(i,owner.slot[i].reason,before,prior_key.owner_epoch,
+                    {"step,ja_state,ja_reason,elapsed_ms",int(e),st?st->state:0u,st?st->reason:0u,
+                     since?int64_t(ms()-since):-1},DroidChurnSite::here(),"peer_step");
                 release_native(i,owner.slot[i].reason);
                 if(e==ST_TIMEOUT){
                     const bool answered=owner.slot[i].spawn_echo;
@@ -1494,8 +1724,10 @@ struct Runtime {
             owner.hold(i,held02);
             if(owner.slot[i].state!=KJA_NPC_OWNED)continue;
             const uint32_t id=owner.slot[i].object_id;
-            if(live_slot02(id)<0){
-                release(i,nat::creature(id)==slot[i].identity02?KJA_NPC_R_SCRIPTED:KJA_NPC_R_DESTROYED);
+            DroidChurnDetail failed_seat{};
+            if(live_slot02(id,0,droid_churn_log?&failed_seat:nullptr)<0){
+                release(i,nat::creature(id)==slot[i].identity02?KJA_NPC_R_SCRIPTED:KJA_NPC_R_DESTROYED,
+                        false,failed_seat,DroidChurnSite::here(),"live_slot");
                 continue;
             }
             upkeep(i);
@@ -1631,7 +1863,11 @@ struct Runtime {
             [&]{return kja_stealth_runtime::can_own(combat_context,id,kja_companion::ally(r.grant));})){
             ++kja_stealth_runtime::releases;
             if(log)log("STEALTH01 release observer=%08x area=%08x owner=%u reason=native_unknown_or_lost",id,area,owner.slot[i].owner_epoch);
-            testfix12l_candidate(id,"release:stealth_knowledge",true);release(i,KJA_NPC_R_SCRIPTED);return;
+            testfix12l_candidate(id,"release:stealth_knowledge",true);
+            release(i,KJA_NPC_R_SCRIPTED,false,{"pending,loss_id,loss_gen,loss_epoch",
+                    kja_stealth_runtime::loss[i].pending,kja_stealth_runtime::loss[i].id,
+                    kja_stealth_runtime::loss[i].gen,kja_stealth_runtime::loss[i].owner},
+                    DroidChurnSite::here(),"stealth_knowledge");return;
         }
         if(hk47tactic_scope() && kja_companion::ally(r.grant) && hk47_party(nat::creature(id),id)){
             release(i,KJA_NPC_R_SCRIPTED);return;
@@ -1645,7 +1881,9 @@ struct Runtime {
         if(sion_floor(i,f))return; // before the ordinary queue sweep
         if(f.scripted_queue){
             if(log)log("ENEMY01 native script handoff id=%08x head=0x%X queued=0x25",id,f.head);
-            testfix12l_candidate(id,"release:native_script_queue",true);release(i,KJA_NPC_R_SCRIPTED);return; // preserve entire queue, including waits/barks before its script
+            testfix12l_candidate(id,"release:native_script_queue",true);
+            release(i,KJA_NPC_R_SCRIPTED,false,{"head,hp,script_queue,combat",f.head,f.hp,f.scripted_queue,f.combat_state},
+                    DroidChurnSite::here(),"native_script_queue");return; // preserve entire queue, including waits/barks before its script
         }
         if(kja_companion::ally(r.grant)){
             // PT6 FOLLOW01/FOLLOW02 (Claude 2026-10-05): per-member follow radius (was formation_cm) and the party nibble;
@@ -1663,7 +1901,8 @@ struct Runtime {
             if(peer_fresh&&peer.reserved[0]!=kja_companion::Capability){release(i,KJA_NPC_R_DISABLED);return;}
             if(comp13n_recover(id,i,f))return;
         }
-        if(f.hp<=0){r.grant.hp=f.hp;release(i,KJA_NPC_R_DEATH);return;}
+        if(f.hp<=0){r.grant.hp=f.hp;release(i,KJA_NPC_R_DEATH,false,{"hp,last_damager",f.hp,f.last_damager},
+                DroidChurnSite::here(),"upkeep_hp");return;}
         if(kja_appear::active()){
             const auto& config=kja_companion::ally(r.grant)?ally_cfg:cfg;
             const auto resolved=appearance(id,config.profiles[r.profile],config,r.grant.npc_type);
@@ -1672,10 +1911,12 @@ struct Runtime {
                 release_loadout(i,resolved.ok()?"upkeep_appearance_stamp":"upkeep_appearance_unresolved",c);return;
             }
         }
-        const bool keep50=in.brief&&kja_companion::ally(r.grant); // FOLLOWKEEP50
+        const bool keep50=in.brief&&(keep_brief53||kja_companion::ally(r.grant)); // FOLLOWKEEP50, ENEMYKEEP53
         if((!in.requested&&!keep50)||!in.action){release(i,KJA_NPC_R_LIVE_OFF);return;}
         if(in.scripted&&!keep50){testfix12l_candidate(id,"release:scene",true);release(i,KJA_NPC_R_SCRIPTED);return;}
-        if(f.dialog_owner!=DIALOG_NONE){testfix12l_candidate(id,"release:dialog_owner",true);release(i,KJA_NPC_R_SCRIPTED);return;}
+        if(f.dialog_owner!=DIALOG_NONE){testfix12l_candidate(id,"release:dialog_owner",true);
+            release(i,KJA_NPC_R_SCRIPTED,false,{"dialog_owner,head,hp",f.dialog_owner,f.head,f.hp},
+                    DroidChurnSite::here(),"dialog_owner");return;}
         char current_label[128]{};
         if(kja_droid_native::appearance_label(c,current_label)&&strcmp(current_label,r.appearance_label)){
             release_loadout(i,"upkeep_appearance_label",c);return;
@@ -1685,8 +1926,9 @@ struct Runtime {
             ||load.right.weapon_class!=r.grant.right.weapon_class||load.left.weapon_class!=r.grant.left.weapon_class)){release_loadout(i,"upkeep_hands",c);return;}
         owner.hold(i,in.gui||in.paused||!in.focus);
         sample_slot(i,c); // STUN01: sample BEFORE uncommandable/queue handling, not last frame's mask.
+        droidgear53_upkeep(i,c,f);
         if(try_mdbh(i,c,f))return; // MDBH13S1: finite native inventory, party and enemies
-        if(regular_droid_try_stun(i,c,f)||try_device08(i,c,f))return;
+        if(regular_droid_try_stun(i,c,f)||(!droidlive53_ability(i)&&try_device08(i,c,f)))return;
         // Do not erase a native device queued between frames. Yield before RunActions executes it.
         const auto& policy=actor_config(r.grant.object_id,kja_companion::ally(r.grant)).profiles[r.profile];
         const bool shield50=kja_droid::item_head(f.head)&&kja_item_runtime::droidfx50_pending(c);
@@ -1694,17 +1936,28 @@ struct Runtime {
         // L4 queue sweep (GRANTING/OWNED/HOLD).
         const bool effect=(r.effects.mask&(KJA_NPC_E_KNOCKDOWN|kja_stun::hold_bits))!=0;
         const Uncmd u=uncommandable_step(f.commandable,effect,r.uncmd_since,ms(),s.t.uncommandable_grace_ms);
-        if(u==U_RELEASE){++sweep_release;testfix12l_candidate(id,"release:uncommandable_grace",true);release(i,KJA_NPC_R_SCRIPTED);return;}
+        if(u==U_RELEASE){++sweep_release;testfix12l_candidate(id,"release:uncommandable_grace",true);
+            release(i,KJA_NPC_R_SCRIPTED,false,{"commandable,effect_mask,elapsed_ms,grace_ms",
+                    f.commandable,r.effects.mask,int64_t(ms()-r.uncmd_since),s.t.uncommandable_grace_ms},
+                    DroidChurnSite::here(),"uncommandable_grace");return;}
         const bool native09=kja_e09::native_round(r.grant);
         if(u==U_OK&&!shield50){
             switch(classify_head(f.head,r.cast.active,effect,cfg.lists,f.scripted_queue)){
             case H_RELEASE:if(epochkeep01_queue&&epochkeep01_queue(i,f.head))break;
-                ++sweep_release;testfix12l_candidate(id,"release:queue_head",true);if(log)log("ENEMY01 sweep slot=%d head=0x%X -> release",i,f.head);release(i,KJA_NPC_R_SCRIPTED);return;
+                ++sweep_release;testfix12l_candidate(id,"release:queue_head",true);if(log)log("ENEMY01 sweep slot=%d head=0x%X -> release",i,f.head);
+                release(i,KJA_NPC_R_SCRIPTED,false,{"head,cast,effect_mask,combat",
+                        f.head,r.cast.active,r.effects.mask,f.combat_state},DroidChurnSite::here(),"queue_head");return;
             case H_CLEAR:if(native09||suppression_slot02(id,c)!=i||!audit_suppression02(i,id,"queue"))break;++sweep_clear;nat::clear_actions(c);if(s.debug&&log)log("ENEMY01 sweep slot=%d head=0x%X -> clear",i,f.head);break;
             case H_CLEAR_CANCEL:if(native09||suppression_slot02(id,c)!=i||!audit_suppression02(i,id,"queue_cancel"))break;++sweep_clear;nat::clear_actions(c);r.cast.active=false;reply(r.cast,KJA_NPC_C_CANCELLED,f.fp);
                 if(nat::flush_round(c))++flushes;break;
             default:break;
             }
+        }
+        if(u==U_OK&&droidlive53_ability(i)) {
+            nat::Facts deviceFacts{};
+            if(f.head==HEAD_EMPTY)deviceFacts=f;
+            else if(!nat::facts(id,deviceFacts,true))return;
+            if(try_device08(i,c,deviceFacts))return;
         }
         // ScriptEndRound ownership is evaluated at the retail call sites. No timer embargo survives a lease.
         if(!native09&&!kja_companion::ally(r.grant)&&!effect&&ms()-r.refresh_ms>=2000){r.refresh_ms=ms();nat::set_combat(c,1);} // keeps +0x524 from timing out
@@ -1859,7 +2112,7 @@ struct Runtime {
             auto blocked142=[&](const char* reason,int i=-1){
                 hunter142(e.object_id,e.generation,HunterStage142::candidate,reason,i,0,"",profile,&f,&load);
             };
-            if(kja_eai06::cfg.enemyai08.enabled&&devices08.blocks(e.object_id,e.generation,ms())){blocked142("device_busy");continue;}
+            if((droid53_abilities||kja_eai06::cfg.enemyai08.enabled)&&devices08.blocks(e.object_id,e.generation,ms())){blocked142("device_busy");continue;}
             if(hk47_blocks(e.object_id,e.generation)){blocked142("hk47_item_busy");continue;} // Preserve the native item action after release.
             if(mdbh_blocks(e.object_id,e.generation)){blocked142("native_item_busy");continue;} // native item/pull lease
             const float ex=e.feet.x-pf.feet.x,ey=e.feet.y-pf.feet.y,ez=e.feet.z-pf.feet.z,d2=ex*ex+ey*ey+ez*ez; // cheap pre-filter, no native reads
@@ -2017,7 +2270,8 @@ struct Runtime {
             const uintptr_t c=nat::creature(id);if(!same_grant_body(i,c))continue;
             nat::Facts f{};if(!nat::facts(id,f,true))continue;
             if(sion_floor(i,f))continue; // immediately after CB01 damage, before death/hostility/pose
-            if(f.hp<=0){r.grant.hp=f.hp;release(i,KJA_NPC_R_DEATH);continue;}
+            if(f.hp<=0){r.grant.hp=f.hp;release(i,KJA_NPC_R_DEATH,false,{"hp,last_damager",f.hp,f.last_damager},
+                DroidChurnSite::here(),"post_combat_hp");continue;}
             if(owner.slot[i].state==KJA_NPC_OWNED&&(cb.flags&KJA_CB_ENABLED)){
                 if(!snapshot_entity(cb,id)){ // Claude 2026-10-04: tolerate short gaps (one bad frame released the Sith live)
                     if(++r.missing>=15){if(log)log("ENEMY01 slot=%d id=%08x absent from CB01 list %u frames feet=(%.2f,%.2f,%.2f)",i,id,r.missing,f.feet.x,f.feet.y,f.feet.z);
@@ -2028,6 +2282,7 @@ struct Runtime {
                 }else if(!nat::is_enemy(id,player)&&!nat::is_enemy(player,id)){release(i,KJA_NPC_R_HOSTILITY);continue;}
             }
             sample_slot(i,c);
+            if(r.droidlive53_family&&f.hp<r.grant.hp)r.grant.hp_drop_source=f.last_damager;
             if(r.hp.update(f.hp,r.explained,f.last_damager)){r.grant.hp_drop_sequence=r.hp.sequence;r.grant.hp_drop_amount=r.hp.amount;
                 r.grant.hp_drop_source=r.hp.source;if(s.debug&&log)log("ENEMY01 hp_drop slot=%d amount=%d source=%08x seq=%u",i,r.hp.amount,r.hp.source,r.hp.sequence);}
             r.explained=0;r.grant.hp=f.hp;r.grant.max_hp=f.max_hp;r.grant.fp=f.fp;r.grant.max_fp=f.max_fp;
@@ -2058,6 +2313,10 @@ struct Runtime {
         out.flags=KJA_NPC_K_ACTIVE_BUFFS|(enabled&&!faulted&&!owner.disabled?KJA_NPC_K_ENABLED:0)|(s.force?KJA_NPC_K_FORCE:0)
             |(s.player_levels?KJA_NPC_K_PLAYER_LEVELS:0)|(faulted?KJA_NPC_K_FAULTED:0)
             |(owner.disabled?kja_npclease141::Quarantine:0);
+        out.flags|=droid53_behavior;
+        out.flags|=droidlive53_control;
+        if(droidclose53_on && droidai53_on)out.flags|=0x8000u; // DROIDCLOSE53
+        if(droidai53_on)out.flags|=kja_droidai53::Enabled;
         out.player.level=player_level;out.player.saber_defense=player_def;out.player.saber_offense=player_off;
         out.player.spskill=cfg.spskill;out.player.effects=player_effects.mask;out.player.effects_revision=player_effects.revision;
         // DAMAGE01 v003: JA lethality levers (K2 parry, exact aim, lead) in the frozen profile's spare byte 7 (0 = v015 behaviour).
@@ -2069,6 +2328,16 @@ struct Runtime {
         for(int i=0;enabled&&!faulted&&i<int(KJA_NPC_SLOTS);++i)kja_eai05_k2::rt.status(i,ms()); // per-slot status + the k2 perf line
         if(grant_filter)for(int i=0;i<int(KJA_NPC_SLOTS);++i)grant_filter(i,slot[i].grant); // ECHANI01 v001: duel bits (melee grants only)
         for(int i=0;i<int(KJA_NPC_SLOTS);++i){owner.publish(i,slot[i].grant);out.grants[i]=slot[i].grant;
+            auto& r=slot[i];
+            if(owning(owner.slot[i].state)&&r.droidlive53_family) {
+                out.grants[i].k2_defense=kja_droidlive::stamp(r.grant.k2_defense,r.droidlive53_family);
+                if (const auto word=droidtac53_word(r)) {
+                    const auto anim=droidanim53_word(i);
+                    out.grants[i].k2_defense=(out.grants[i].k2_defense&(anim?0xf0000000u:0xf000ffffu))|
+                        word|anim|droidai53_ack(i);
+                }
+                if(r.droidlive53_tell.at)out.flags|=kja_droidlive::Tell(unsigned(i));
+            }
             if(out.grants[i].state==KJA_NPC_OWNED && slot[i].active_echo)
                 out.grants[i].release_reason=slot[i].animwire02Row |
                     (slot[i].animwire02Serial << kja_animwire02::grantSerialShift) |
@@ -2161,6 +2430,11 @@ struct Runtime {
         // until the pose cache matches this frame. A disconnected one-shot expires in the engine.
         if(!native.ready()){a.forget();r.pose.arms_on=false;return;}
         a.set_family(native,family);
+        // COMPAIM53 (Claude 2026-12-04, v0.2.6 item 3): t355fi K1, Canderous held the rifle aim with empty hands while holster13s1
+        // had his weapon away (npc_retail_arms now refuses then; the arms fade out through the tick below).
+        {const bool away=weapon_away&&weapon_away(r.grant.object_id);
+         if(away!=r.arms_away_logged){r.arms_away_logged=away;
+             if(log)log("COMPAIM53 arms %s id=%08x family=%d",away?"off_weapon_away":"allowed",r.grant.object_id,family);}}
         const bool advanced=family==kja_retail_blaster::Dual&&dual_pose_owns&&dual_pose_owns(i);
         if(!pose_allowed||advanced||npc_arms_interrupted(r,family)){
             a.release(native);
@@ -2484,6 +2758,7 @@ struct Runtime {
     }
     void on_verdict(const kja_cb_verdict& v){
         if(!live())return;
+        droidclose53_verdict(v);
         if(v.flags&KJA_CB_VF_INCOMING){if(v.status==KJA_CB_VS_ROLLED)++rolls_in;}else if(v.status==KJA_CB_VS_ROLLED)++rolls_out;
         if(v.hand==KJA_NPC_HAND_KICK&&v.status==KJA_CB_VS_ROLLED)++kicks;
         const int i=owner.find_owning(v.target);
@@ -2502,10 +2777,13 @@ struct Runtime {
             release(i,KJA_NPC_R_DESTROYED);return;
         }
         if(v.status==KJA_CB_VS_ROLLED&&v.result>=1&&v.result<=3&&v.damage>0)slot[i].explained+=v.damage;
-        if(v.flags&KJA_CB_VF_KILLED)release(i,KJA_NPC_R_DEATH,kill364::changedContact(v.target)); // same frame, before render: native death/XP/loot
+        if(v.flags&KJA_CB_VF_KILLED)release(i,KJA_NPC_R_DEATH,kill364::changedContact(v.target),
+            {"target_hp,damage,flags,target_gen",v.target_hp,v.damage,v.flags,v.target_generation},
+            DroidChurnSite::here(),"killed_verdict"); // same frame, before render: native death/XP/loot
     }
 };
 inline Runtime runtime;
+inline bool droidclose53_routed(const kja_cb_event& event){return runtime.droidclose53_routed(event);}
 inline bool runtime_move_owned(uintptr_t c){const uint32_t id=Runtime::id_of(c);
     const int i=runtime.live_slot02(id,c);
     return i>=0&&!runtime.stealth_handback02(i)&&(runtime.allies||runtime.native09_owned(id)||kja_mdcomp13s1::hold(c))&&
@@ -2535,6 +2813,16 @@ inline void wire_cb01(){
     kja_mdbh13s1::target_ready=[](uint32_t target){return runtime.mdbh_target_ready(target);};
     auto& h=kja_cb_native::enemy;h.route=hook_route;h.owns_id=hook_owns_id;h.generation=hook_generation;
     h.base_item=hook_base_item;h.kick_damage=hook_kick_damage;h.verdict=hook_verdict;
+    kja_tempo_native::droidgear53_mode=[](uint32_t actor,unsigned mode,bool receipt){
+        const int i=runtime.owner.find_owning(actor);
+        if(i<0||mode<kja_blaster::Rapid||mode>kja_blaster::Power||!runtime.droidgear53_marked(i)||
+           !(runtime.droidgear53_modes(actor,runtime.slot[i].grant)&(1u<<mode)))return false;
+        if(!receipt)return true;
+        auto& seat=runtime.droidgear53_seat[i];
+        if(runtime.ms()>=seat.log_again){seat.log_again=runtime.ms()+600;seat.logged_rolls=0;}
+        if(seat.logged_rolls>=2)return false;
+        ++seat.logged_rolls;return true;
+    };
     kja_cb_native::enemykit01_landed=[](uint32_t a,uint32_t b,uint32_t area,unsigned mask){
         runtime.enemykit01_hit(a,b,area,mask);
     };

@@ -122,9 +122,11 @@ struct Config{
     bool custom_audio=true;             // [kja] flourish_custom_audio: saber clip sound through K2's CExoSound one-shot
     bool fp_block_stock=true;           // [kja] flourish_fp_block_third_person (CLAUDEFIX12R): first person + blaster plays a first-person clip or nothing
     double max_s=8.0;                   // [kja] flourish_max_ms: hard cap on a custom clip's hold (the alternate is 6.0 s)
+    bool draw_free=true;                // [kja] flourish_draw_free (DRAWMOVE53): a draw flourish never roots the player
 };
 struct Input{double t=0;bool active=false,x_edge=false,cancel_edge=false,grounded=false;float speed=0;int playing=-1;
-    bool run_ok=false,moving=false,attack_edge=false,draw_edge=false;};
+    bool run_ok=false,moving=false,attack_edge=false,draw_edge=false;
+    bool move_input=false,attack_input=false;}; // DRAWMOVE53: movement intent (keys or stick); a real attack press (no JA weapon timer)
 struct Machine{
     int phase=idle;double t_press=0,t_start=0,t_out=0,t_seen=0;float w=1.f,w_from=1.f;bool anim_seen=false;int seen_id=0;
     uint32_t queued=0; // extra physical X edges, played after this blend completes
@@ -163,30 +165,37 @@ inline int step(Machine& m,const Config& c,const Input& in){
     }
     if(in.x_edge&&m.phase!=idle&&m.queued!=UINT32_MAX)++m.queued;
     if(in.playing>0&&m.phase>=blend_in){if(!m.anim_seen)m.t_seen=in.t;m.anim_seen=true;m.seen_id=in.playing;}
+    // DRAWMOVE53 (Dec 3 2026, director: "I need to be able to move during the flourish and look around"). A draw flourish
+    // never roots the player: with an upper clip for the loadout it plays over JA's own movement, standing or moving, and
+    // JA's own draw timer does not cancel it; a loadout that only has a full-body draw clip plays it from a standstill and
+    // any movement input ends it.
+    const bool atk=m.draw&&c.draw_free?in.attack_input:in.attack_edge;
+    const bool free_move=m.draw&&c.draw_free&&in.move_input;
     switch(m.phase){
     case idle:
         if(in.x_edge){m.phase=pending;m.t_press=in.t;m.anim_seen=false;m.seen_id=0;
             m.draw=in.draw_edge;
-            m.upper=c.running&&in.run_ok&&in.moving&&!in.draw_edge;
+            m.upper=c.running&&in.run_ok&&(in.draw_edge?c.draw_free:in.moving);
             if(!m.draw&&c.running&&in.moving&&in.attack_edge){reset(m);++m.cancelled;}
-            else if(m.draw&&in.grounded&&in.speed<=c.settle_speed)req|=req_native;
+            else if(m.draw&&!m.upper&&c.draw_free&&in.move_input){reset(m);++m.skipped;} // DRAWMOVE53: no stop for a full-body draw clip
+            else if(m.draw&&in.grounded&&(m.upper||in.speed<=c.settle_speed))req|=req_native;
         }
         break;
     case pending:
-        if((m.upper&&(in.attack_edge||!in.run_ok))||(!m.upper&&in.cancel_edge)){reset(m);++m.cancelled;break;}
+        if((m.upper&&(atk||!in.run_ok))||(!m.upper&&(in.cancel_edge||free_move))){reset(m);++m.cancelled;break;}
         if(in.grounded&&(m.upper||in.speed<=c.settle_speed))req|=req_native;
         else if(in.t-m.t_press>c.settle_s){reset(m);++m.skipped;}
         break;
     case blend_in:
     case hold:
-        if((m.upper&&(in.attack_edge||!in.run_ok))||(!m.upper&&in.cancel_edge)){m.queued=0;begin_out(m,c,in.t);++m.cancelled;break;}
+        if((m.upper&&(atk||!in.run_ok))||(!m.upper&&(in.cancel_edge||free_move))){m.queued=0;begin_out(m,c,in.t);++m.cancelled;break;}
         if(m.phase==blend_in&&m.anim_seen&&in.t-m.t_seen>=c.in_s)m.phase=hold;
         if(m.anim_seen&&in.t-m.t_seen>=c.length_s-c.out_s)begin_out(m,c,in.t);           // end: back to JA as K2 finishes
         else if(m.anim_seen&&in.playing==0){begin_out(m,c,in.t);++m.early;}               // K2 ended or replaced it
         else if(!m.anim_seen&&in.t-m.t_start>=c.confirm_s){begin_out(m,c,in.t);++m.refused;} // never ran (or unreadable)
         break;
     case blend_out:
-        if(m.upper?in.attack_edge:in.cancel_edge)m.queued=0;
+        if(m.upper?atk:in.cancel_edge)m.queued=0;
         if(in.t-m.t_out>=c.out_s){const uint32_t q=m.queued;reset(m);req|=req_resync;
             if(q){m.queued=q-1;m.phase=pending;m.t_press=in.t;m.upper=c.running&&in.run_ok&&in.moving;}}
         break;

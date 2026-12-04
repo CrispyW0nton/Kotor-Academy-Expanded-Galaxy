@@ -171,6 +171,10 @@ void grenade01_configure(const wchar_t* ini){
     bh13m_cfg={};bh13m_cfg.launcher=GetPrivateProfileIntW(L"kja",L"bh13m_launcher",1,ini)!=0;
     bh13m_cfg.tap_target=GetPrivateProfileIntW(L"kja",L"bh13m_tap_target",1,ini)!=0;
     bh13m_cfg.no_ready_pose=GetPrivateProfileIntW(L"kja",L"bh13m_no_ready_pose",1,ini)!=0;
+    kja_item_runtime::grenfly53_on=GetPrivateProfileIntW(L"kja",L"grenfly53",1,ini)!=0; // GRENFLY53
+    kja_item_runtime::grenfly53_sound_on=GetPrivateProfileIntW(L"kja",L"grenfly53_sound",1,ini)!=0;
+    log("GRENFLY53 config on=%d sound=%d name=%s else=k18_click smoothing=one_sample_behind ja_step_ms=50",int(kja_item_runtime::grenfly53_on),
+        int(kja_item_runtime::grenfly53_sound_on),kja_item_runtime::grenfly53_sound);
     bh13m_cfg.max_range_m=float(std::clamp(GetPrivateProfileIntW(L"kja",L"bh13m_max_range_m",25,ini),5u,28u)); // 28 = spells range L
     kja_item_native::launcher_rows=bh13m_cfg.launcher; // IT01 read_v002: also K2 quick-slot rockets (digits 2-7) with a target
     bh13m_ready_known=false;bh13m_rows_logged=-1;

@@ -48,6 +48,8 @@ bool input02_attack_block[2]{},input02_attack_down[2]{};
 bool input02_seen=false;
 bool (*input02_authoritative_draw)(bool&)=nullptr;
 bool input02_draw_down=false,input02_draw_edge=false;
+// FPPAD53: sample intent before the holster owner can change the drawn state.
+bool fppad53_actions=true,fppad53_flourish_pad=false,fppad53_flourish_edge=false;
 kja_input02::Edge input02_x;
 kja_input02::Edge input02_prev,input02_next,input02_f;
 struct CastInputSample {
@@ -146,6 +148,7 @@ void input02_sample(const kja_ja_block* j,bool wheel_boundary){
     f=input02_cast_sample.routed;
     input02_toggle_down=input02_down("saber");
     input02_draw_down=input02_down("flourish");
+    fppad53_flourish_pad=fppad53_actions&&md13s1_pad_action("flourish");
     input02_attack_down[0]=input02_down("attack");input02_attack_down[1]=input02_down("altattack");
     input02_click=input02_active&&input02_attack_down[0];
     const bool wheel_alt=kja::bit(keys,0x38)||kja::bit(keys,0xb8);
@@ -189,6 +192,7 @@ void input02_sample(const kja_ja_block* j,bool wheel_boundary){
             input02_attack_block[i]=true; // KICKKEY01: holstered RMB is not blocked (v002: except for a droid body)
     }
     input02_draw_edge=input02_x.step(input02_draw_down,input02_active);
+    fppad53_flourish_edge=fppad53_actions&&input02_draw_edge&&party01_valid&&input02_drawn;
     const bool p=input02_prev.step(prev,input02_active),n=input02_next.step(next,input02_active);
     if(p!=n&&!kja_target02::cycle(p?204:205)){handoff_off();log("INPUT02 native target cycle rejected");}
     input02_cast=input02_f.step(f,input02_active)&&!flourish.withhold()&&!forcewheel50::cast_block();

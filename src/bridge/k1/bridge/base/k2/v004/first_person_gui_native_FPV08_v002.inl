@@ -78,6 +78,8 @@ bool fpv08_fpv04_path(){
 void fpv08_configure(const wchar_t* ini){
     fpv08_cfg.approach_release=!(fpc_on&&fpc_far);fpv08_cfg.resume_keep=fpc_on&&fpc_resume;fpv08_cfg.blip_frames=fpc_on?fpc_blip_frames:0;
     fpv08_cfg.enabled=GetPrivateProfileIntW(L"kja",L"fpv08_gui_in_fp",1,ini)!=0;
+    fpclip53_enabled=GetPrivateProfileIntW(L"kja",L"fpclip53",1,ini)!=0; // FPCLIP53
+    fppad53_eye_enabled=GetPrivateProfileIntW(L"kja",L"fppad53_interaction_eye",1,ini)!=0; // FPPAD53
     wchar_t b[32]{};
     GetPrivateProfileStringW(L"kja",L"fpv08_approach_m",L"1.5",b,32,ini);
     {const float v=wcstof(b,nullptr);if(std::isfinite(v)&&v>=0.f&&v<=10.f)fpv08_cfg.approach_m=v;}
@@ -111,6 +113,15 @@ bool fpv08_alive(uint32_t player){
     __try{const auto srv=kja_cb_native::server();const auto pc=srv?kja_cb_native::creature(srv,player):0;return pc&&kja_cb_native::hp(pc)>0;}
     __except(EXCEPTION_EXECUTE_HANDLER){return false;}
 }
+bool fpclip53_native_view(){
+    const auto s=kja_script::read();
+    // FPV08 treats conversation flags without a dialogue panel or camera mode as a bark.
+    if(s.fault||s.no_world||s.loading||s.movie||s.cutscene||s.stunt||
+        s.party||s.mode==1||s.mode==3||!fpv08_alive(s.player_id))return true;
+    kja_fpv08::Panels p{};
+    return !fpv08_panels(p)||p.dialogue||p.computer_camera||p.party;
+}
+
 void fpv08_note_unknown(uint32_t vt,unsigned panels,unsigned modal){
     for(unsigned i=0;i<fpv08_unknown_n;++i)if(fpv08_unknown[i]==vt)return;
     if(fpv08_unknown_n<8)fpv08_unknown[fpv08_unknown_n++]=vt;else return;
@@ -142,6 +153,12 @@ void fpv08_step(bool interacting,bool heal){
     {kja_fpv08::Input a;a.interacting=interacting;a.predicted_m=interacting?fpv08_predicted:NAN;a.moved_m=fpv08_moved;
      fpv08_far_now=Keeper::approach_over(a,fpv08_cfg);} // read by the INT04 lease term inside fpv01_live()
     in.fp_on=fpv01_logged;in.live_fp=fpv01_live();
+    if(fppad53_eye_enabled&&fpclip53_enabled&&real_interaction&&kja_int04_flow::held()&&
+       !control.active&&(in.fp_on||fpc_previous_fp||fpv08.keeping)){
+        // A following peer can satisfy the live boundary during an INT04 lease.
+        // Keep the FPV08 render path eligible through the native walk.
+        in.fp_on=true;in.live_fp=false;
+    }
     in.requested=control.requested;in.action=control.combat_mode==KJA_COMBAT_ACTION;in.foreground=host.foreground;
     const auto s=kja_script::read();
     in.alive=fpv08_alive(s.player_id);

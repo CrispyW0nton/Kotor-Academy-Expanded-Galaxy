@@ -32,7 +32,10 @@ void consolefix3_raw(const kja_consolefix3::RawArgs& args,const devcon_native::P
   console01_result("spawn refused: route template appearance mismatch resref="+args.resref+" module="+p.module+" expected="+std::to_string(test->appearance)+" loaded="+std::to_string(info.appearance)+" no_object_created=1");return;
  }
  kja_console01::Spawn row{args.resref.c_str(),args.resref.c_str(),"",radius,large,false};
- consolefix3_spawn(row,args.count,p,args.neutral,test,flyer,n);
+ if(args.close53 && (!metadata || args.count!=1 || args.neutral || test || large || !kja_enemy::runtime.droidclose53_on)) {
+  console01_result("DROIDCLOSE53 test refused: use one small hostile with loaded metadata and droidclose53=1");return;
+ }
+ consolefix3_spawn(row,args.count,p,args.neutral,test,flyer,n,args.close53);
 }
 bool consolefix3_execute(const std::string& text){
  const auto p=kja_devcon::parse(text);if(p.words.empty())return false;

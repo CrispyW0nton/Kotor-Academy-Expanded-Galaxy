@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 namespace rag01_visible { struct Skin; }
+namespace kja_mesh_contact { struct Surface; }
 namespace kja_mdrag13s1 {
 inline bool world=false, dismember=false;
 inline bool rag01_enabled=false;
@@ -25,6 +26,14 @@ inline void (*rag01_finish_death)(uint32_t,uint32_t,const ThrowRelease&)=nullptr
 inline bool (*rag01_grip_pose)(uint32_t)=nullptr;
 inline void (*rag01_request_skin)(const kja_cb_k2&,uint32_t,uint32_t)=nullptr;
 inline void (*rag01_death)(uint32_t target,uint32_t generation)=[](uint32_t target,uint32_t generation){};
+// DROIDRAG53: presentation only, following combat's matched native lethal observation.
+struct DroidPartsHit53 {
+    int hp_before=0, damage=0;
+    const kja_mesh_contact::Surface* surface=nullptr;
+    bool alive=false, explosion=false, parts_only=false;
+};
+inline bool (*droidrag53_hit)(uint32_t,const kja_cb_k2&,const kja_cb_event&,bool,const DroidPartsHit53&)=nullptr;
+inline bool (*droidparts53_disarmed)(const kja_cb_k2&,uint32_t,unsigned)=nullptr;
 inline bool (*death)(int,uint32_t,uint32_t)=nullptr;
 inline bool (*sharp)(const kja_cb_event&)=nullptr;
 inline void (*pose_source)(uintptr_t)=nullptr;

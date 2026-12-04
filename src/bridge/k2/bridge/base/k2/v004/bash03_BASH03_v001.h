@@ -170,7 +170,7 @@ inline uint64_t elapsed(uint64_t now){
 }
 inline bool may_continue(bool ok,bool in_scene){
     const auto& p=db::pending;
-    return cfg.coalesce&&ok&&!in_scene&&tally.rounds<cfg.coalesce_rounds&&(tally.hits+tally.clicks)>0&&p.hold
+    return cfg.coalesce&&!p.shot&&ok&&!in_scene&&tally.rounds<cfg.coalesce_rounds&&(tally.hits+tally.clicks)>0&&p.hold
         &&kja_int04_flow::state.hold.held&&kja_int04_flow::state.hold.target==p.target;
 }
 inline void interrupt_inner(const kja_int03::Native& n,bool& interrupted){
@@ -223,6 +223,7 @@ inline void track(uint64_t now,bool in_scene){
 inline bool coalesce(const db::Contact& c,const db::Context& x){
     const auto& p=db::pending;
     if(!cfg.coalesce||!p.active||c.object_id!=p.target)return false;
+    if(p.shot)return true;
     sync(x.now_ms);
     if(c.age_ms>db::cfg.stale_ms||(db::limiter.any&&c.swing==db::limiter.last_swing)){++db::stats.ignored;return true;}
     if(c.player_id!=x.player_id||x.player_id==none||!kja_doorbash_wire::melee_class(c.weapon_class))return false; // v002 names it

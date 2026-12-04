@@ -21,8 +21,8 @@
     "/I\"bridge/native\""
    ],
    "object": "obj/k2/bridge.obj",
-   "reference_object_sha256": "ba6bb3eeaa9e769b0f3db5d8fa73b4b34f6125048d01440924672d250d43f406",
-   "files": 1259
+   "reference_object_sha256": "afd6205c1e41d36a894e530eb86b7e0d21c54c8018332a0abf123374d478075e",
+   "files": 1270
   },
   {
    "unit": "console",
@@ -80,5 +80,5 @@
   "output": "out/k2/kja-bridge-k2.dll",
   "import_stub": null
  },
- "shipped_sha256": "9e084c104449d2c870b95052cb4cfd9c9420b64d962e1f90be375af001a9b52a"
+ "shipped_sha256": "f672c27f2d490f55fedeb2ab9c0bbb7145870144e60023f85daadafab009340f"
 }

@@ -207,7 +207,7 @@ inline void sample(const State& s,const float from[3],float d,const float back[2
 }
 } // namespace detail
 
-// K2 UpdatePartyFormationMovement 005c6340 (engine analysis, FOLLOW_PLAN 2.5 corrected), before the
+// K2 UpdatePartyFormationMovement 005c6340 (engine analysis FOLLOW_PLAN 2.5 corrected), before the
 // distance scale: far (>=4 m from the slot, or >=10 m from the leader) -> larger of run rate and leader speed; leader
 // stopped -> run beyond 2 m, 0.6 x run within; otherwise max(leader speed, 0.9 x walk).
 inline float base_speed(float d_slot,float d_leader,bool leader_moving,float v_leader,float walk_rate,float run_rate){

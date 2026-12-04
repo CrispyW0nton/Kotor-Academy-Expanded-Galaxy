@@ -94,7 +94,8 @@ struct Runtime {
         if(!cc&&cid!=server_id)cc=reinterpret_cast<Lookup>(0x73f550)(ptr(cl),server_id); // a build keyed without bit 31
         return cc;
     }
-    uintptr_t body()const {
+    uintptr_t body(bool any_model=false,uint32_t who=0)const {
+        const uint32_t player=who?who:this->player; // ARMSWEEP53: the sweep also resolves the character played before a switch
         if(!player||!area||areaId(player)!=area)return 0; // old actor id/area lease; no dereference across AREA/LOAD
         const uintptr_t cl=client();
         const uintptr_t cc=cl?client_creature(cl,player):0;
@@ -102,7 +103,7 @@ struct Runtime {
         const uintptr_t anim=at<uintptr_t>(cc,0x68);if(!anim||at<uint8_t>(anim,0xc6)!=1)return 0;
         if(at<uintptr_t>(at<uintptr_t>(anim),0x4c)!=0x860ac0)return 0;
         const uintptr_t g=at<uintptr_t>(anim,0xb8),m=g?at<uintptr_t>(g,0x84):0;
-        if(!m||(model[0]&&strncmp(reinterpret_cast<const char*>(m+8),model,32)))return 0;
+        if(!m||(!any_model&&model[0]&&strncmp(reinterpret_cast<const char*>(m+8),model,32)))return 0;
         return g;
     }
     uintptr_t run(uintptr_t g)const {
@@ -111,10 +112,68 @@ struct Runtime {
     bool stop_raw(){
         NativeRuns op;
         const bool ack=!owned.valid()?!active:owned.release(op,body(),name);
-        if(!ack)faulted=true; // ambiguity/lost identity is never a successful removal
+        if(!ack){faulted=true;release_fault=true;sweep_left=240;} // ambiguity/lost identity is never a successful removal
         active=confirmed=false;name[0]=0;weight=0;owned.clear();return ack;
     }
-    void stop(){__try{stop_raw();}__except(EXCEPTION_EXECUTE_HANDLER){faulted=true;active=confirmed=false;}weight=0;model[0]=0;}
+    // ARMSWEEP53 (Dec 3 2026; director: "there is a weird stance with the arms up that happens"): the arm clip is an overlay run.
+    // The game keeps overlay runs across every change of its own base animation and only their starter removes them, so a run
+    // this layer lost hold of stayed on the body for good and held the arms over the game's own animation (Use, cutscenes).
+    // Ours by signature: an arm clip name and every bit of 0x4B. Game thread only; same removal steps as a normal release.
+    bool ours(const char* n)const{
+        if(!n||!*n)return false;
+        if(!_stricmp(n,idle_name)||!_stricmp(n,fire_name[0])||!_stricmp(n,fire_name[1]))return true;
+        return (n[0]=='g'||n[0]=='G'||n[0]=='b'||n[0]=='B')&&n[1]>='5'&&n[1]<='9'&&(n[2]=='r'||n[2]=='R'||n[2]=='a'||n[2]=='A')&&n[3]=='1'&&!n[4];
+    }
+    unsigned sweep_raw(uintptr_t g){
+        unsigned removed=0;if(!g)return 0;
+        for(int pass=0;pass<8;++pass){
+            const unsigned n=at<unsigned>(g,0xe0);const uintptr_t list=at<uintptr_t>(g,0xdc);
+            if(n>64||(!list&&n))break;
+            uintptr_t hit=0;
+            for(unsigned i=0;i<n&&!hit;++i){
+                const uintptr_t r=at<uintptr_t>(list,4*i);if(!r)return removed;
+                const uintptr_t c=at<uintptr_t>(r,0);
+                if(c&&(at<unsigned>(r,8)&0x4bu)==0x4bu&&ours(reinterpret_cast<const char*>(c+8)))hit=r;
+            }
+            if(!hit)break;
+            NativeRuns op;op.detach_transition(g,hit);op.remove(g,hit);
+            const unsigned n2=at<unsigned>(g,0xe0);const uintptr_t list2=at<uintptr_t>(g,0xdc);bool still=n2>64;
+            for(unsigned i=0;!still&&i<n2;++i)if(at<uintptr_t>(list2,4*i)==hit)still=true;
+            if(still)break; // not acknowledged: never free a run the game still lists
+            op.destroy(hit);++removed;
+        }
+        return removed;
+    }
+    void report_raw(uintptr_t g,const char* why){
+        if(!diag||!g||reports>=24)return;++reports;
+        char text[224]{};int used=0;const unsigned n=at<unsigned>(g,0xe0);const uintptr_t list=at<uintptr_t>(g,0xdc);
+        if(n<=64&&(list||!n))for(unsigned i=0;i<n&&i<6&&used<180;++i){
+            const uintptr_t r=at<uintptr_t>(list,4*i);const uintptr_t c=r?at<uintptr_t>(r,0):0;if(!c)break;
+            char nm[17]{};memcpy(nm,reinterpret_cast<const void*>(c+8),16);
+            for(int j=0;j<16;++j)if(nm[j]<33||nm[j]>126){nm[j]=0;break;}
+            used+=sprintf_s(text+used,sizeof(text)-size_t(used)," %s/%x/%.2f",nm,at<unsigned>(r,8),double(at<float>(r,0x10)));
+        }
+        diag("ARMSWEEP53 runs why=%s player=%08x n=%u%s",why,player,n,text);
+    }
+    void sweep_all(const char* why,bool report_now){
+        if(!enabled)return;
+        if(sweep_left){
+            const uint32_t ids[2]={player,prev_player==player?0u:prev_player};unsigned removed=0;bool seen=false;
+            for(const uint32_t id:ids){if(!id)continue;const uintptr_t g=body(true,id);if(!g)continue;seen=true;removed+=sweep_raw(g);}
+            if(seen)--sweep_left;
+            if(removed){swept+=removed;sweep_left=240;
+                if(diag&&sweep_logged<24){++sweep_logged;diag("ARMSWEEP53 removed=%u total=%u why=%s player=%08x prev=%08x lost=%u",removed,swept,why,player,prev_player,lost);}}
+            if(release_fault&&recoveries<8&&body(true)){release_fault=false;faulted=false;++recoveries;
+                if(diag)diag("ARMSWEEP53 arm layer back after a failed release n=%u",recoveries);}
+        }
+        if(report_now)report_raw(body(true),why);
+        else if(report_in>0&&--report_in==0)report_raw(body(true),"after");
+    }
+    void sweep(const char* why,bool report_now){__try{sweep_all(why,report_now);}__except(EXCEPTION_EXECUTE_HANDLER){sweep_left=0;report_in=0;}}
+    void stop(){const bool was=active||owned.valid();
+        __try{stop_raw();}__except(EXCEPTION_EXECUTE_HANDLER){faulted=true;active=confirmed=false;}weight=0;model[0]=0;
+        if(was){sweep_left=240;report_in=30;}
+        sweep(was?"handover":"idle",was);}
     bool refuse(const char* why){
         if(diag&&refused_logged<4&&strcmp(refused,why)){++refused_logged;
             diag("BLASTER02 arms refused reason=%s player=%08x rev=%u area=%08x keep_ja=1",why,player,revision,area);}
@@ -122,7 +181,8 @@ struct Runtime {
     }
     bool play_raw(bool shot,double now){
         const uintptr_t g=body();if(!g)return refuse("no_client_body");
-        if(!pose_ready||!pose_ready(g))return refuse("pose_cache_not_this_body");
+        // T3ARM53: a played droid's body is animated by the game itself, so there is no pose cache to wait for
+        if(!droid_body&&(!pose_ready||!pose_ready(g)))return refuse("pose_cache_not_this_body");
         const char* wanted=clip_name(shot); // TPBLEND01: per family
         const uintptr_t clip=exact_clip(g,wanted);
         if(!clip){if(diag&&logged<6){++logged;diag("BLASTER02 arms unavailable clip=%s keep_ja=1",wanted);}return false;}
@@ -131,6 +191,8 @@ struct Runtime {
         if(!stop_raw())return refuse("release_not_acknowledged");
         NativeRuns op;if(!op.available())return refuse("generation_observer_unavailable");
         const unsigned wanted_flags=0x4b;
+        if(const unsigned gone=sweep_raw(g)){swept+=gone; // ARMSWEEP53: never play next to a run this layer lost
+            if(diag&&sweep_logged<24){++sweep_logged;diag("ARMSWEEP53 removed=%u total=%u why=before_play player=%08x",gone,swept,player);}}
         auto prior=kja_runown::Lease::scan(op,g,wanted,wanted_flags);
         if(!prior.valid||prior.names)return refuse("foreign_or_ambiguous_run");
         const auto model_before=at<uintptr_t>(g,0x84),root_before=at<uintptr_t>(g,0x98);
@@ -142,6 +204,8 @@ struct Runtime {
         active=owned.capture(op,g,model_before,root_before,clip,name,flags);
         firing=shot;start=now;confirmed=false;if(active)++clip_serial;
         if(active){const uintptr_t m=at<uintptr_t>(g,0x84);memcpy(model,reinterpret_cast<const void*>(m+8),32);model[32]=0;refused="none";
+            sweep_left=240;
+            if(droid_body&&diag&&droid_logged<6){++droid_logged;diag("T3ARM53 droid weapon clip=%s fire=%d body=%.16s player=%08x",name,int(shot),model,player);}
             if(diag&&logged<6){++logged;diag("BLASTER02 arms clip=%s hand=%u flags=0x%X fire=%d",name,hand,flags,shot);}}
         else refuse("run_not_created");
         return active;
@@ -155,17 +219,26 @@ struct Runtime {
         const bool changed=player!=gear.player_id||revision!=gear.revision||area!=area_now;
         // Area changed: do not chase an old body, even when IDs are reused.
         if(area!=area_now){active=confirmed=false;model[0]=0;weight=0;owned.clear();name[0]=0;}
-        if(changed){stop_raw();weight=0;model[0]=0;logged=0;refused="none";refused_logged=0;}
+        if(changed){stop_raw();
+            if(area==area_now&&player){sweep_left=240;sweep("actor_change",false);prev_player=player!=gear.player_id?player:prev_player;} // ARMSWEEP53
+            else prev_player=0;
+            weight=0;model[0]=0;logged=0;refused="none";refused_logged=0;}
         player=gear.player_id;revision=gear.revision;area=area_now;
         // Armor/appearance may replace the body without changing hand gear.
         // Abandon scalar identity and resolve the new current model. The old
         // native one-shot expires even if its body can no longer be resolved.
         if(active){const uintptr_t current=body();if(!current||!run(current)){
             active=confirmed=false;model[0]=0;weight=0;owned.clear();name[0]=0;
+            ++lost;sweep_left=240; // ARMSWEEP53: the run this layer lost hold of is taken off the body, not left to "expire"
+            if(diag&&lost<=12)diag("ARMSWEEP53 clip lease lost body=%d player=%08x rev=%u n=%u",int(current!=0),player,revision,lost);
+            sweep("lease_lost",false);
         }}
         const int f=family(gear);if(f!=fam){if(active)stop_raw();fam=f;hand=0;logged=0;} // TPBLEND01: a family change restarts the layer
         const bool on=enabled&&!faulted&&allowed&&f&&area;
-        if(!on){stop_raw();weight=0;seen_serial=shot_serial;last=now;return;}
+        if(!on){const bool was=active||owned.valid();stop_raw();
+            if(was){sweep_left=240;report_in=30;}
+            sweep(was?"off":"idle",was); // ARMSWEEP53
+            weight=0;seen_serial=shot_serial;last=now;return;}
         if(!active){enter_time=now;if(!play_raw(shot_serial!=seen_serial,now))return;seen_serial=shot_serial;}
         else if(seen_serial!=shot_serial){seen_serial=shot_serial;if(!play_raw(true,now))stop_raw();}
         else if((firing&&now-start>=fire_seconds)||(!firing&&now-start>=idle_seconds)){if(!play_raw(false,now))stop_raw();}
@@ -187,5 +260,7 @@ struct Runtime {
         }__except(EXCEPTION_EXECUTE_HANDLER){faulted=true;weight=0;confirmed=false;return 0;}
     }
     double enter_time=0;
+    bool droid_body=false;uint32_t droid_logged=0; // T3ARM53: set by the bridge before tick()
+    uint32_t sweep_left=0,prev_player=0,swept=0,sweep_logged=0,lost=0,recoveries=0,reports=0;int report_in=0;bool release_fault=false; // ARMSWEEP53
 };
 }

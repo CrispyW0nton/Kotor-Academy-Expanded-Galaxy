@@ -2006,6 +2006,7 @@ void initialize() {
     // 1 = K2's d20). The wheel's Bash (INT04) stays native either way.
     kja_bashlive::report=log;
     kja_bashlive::cfg.enabled=GetPrivateProfileIntW(L"kja",L"bash_live",0,ini)!=0;
+    kja_bashlive::cfg.shot=GetPrivateProfileIntW(L"kja",L"shoot_bash_live",1,ini)!=0; // SHOOTBASH53 v005
     kja_bashlive::cfg.roll=GetPrivateProfileIntW(L"kja",L"bash_live_roll",0,ini)!=0;
     log("BASHLIVE01 config v001 enabled=%d roll=%d reach=%.1fm cooldown_ms=%u (wheel Bash stays native)",int(kja_bashlive::cfg.enabled),
         int(kja_bashlive::cfg.roll),double(kja_doorbash::cfg.reach_m),kja_doorbash::cfg.cooldown_ms);
@@ -2203,6 +2204,7 @@ void initialize() {
     // blade in the JA state during K2's flourish; flourish_in_ms / flourish_out_ms / flourish_ms (K2's g?w1 lasts 1.5 s).
     flourish_cfg.enabled=GetPrivateProfileIntW(L"kja",L"flourish",1,ini)!=0;
     flourish_cfg.running=GetPrivateProfileIntW(L"kja",L"flourish_run",1,ini)!=0;
+    flourish_cfg.draw_free=GetPrivateProfileIntW(L"kja",L"flourish_draw_free",1,ini)!=0; // DRAWMOVE53
     flourish_cfg.ignite=GetPrivateProfileIntW(L"kja",L"flourish_ignite",1,ini)!=0;
     flourish_cfg.in_s=std::clamp(int(GetPrivateProfileIntW(L"kja",L"flourish_in_ms",200,ini)),20,1000)/1000.0;
     flourish_cfg.out_s=std::clamp(int(GetPrivateProfileIntW(L"kja",L"flourish_out_ms",250,ini)),20,1000)/1000.0;
@@ -4156,7 +4158,18 @@ static void KjaFrameBody() {
         const kja::InputContext ctx=control.combat_mode==KJA_COMBAT_CLASSIC&&host.in_combat?kja::InputContext::classic:kja::InputContext::action;
         kja_flourish::Input in{};in.t=double(kja::now())/double(kja::frequency());
         in.active=!stun_player_held&&control.active&&have&&!(j.flags&KJA_JA_DEAD)&&!kja_throw::yielding()&&!classic_cursor&&!host.paused&&!kja_script_blocked(&output)&&output.player_owner==KJA_OWNER_JA;
-        in.x_edge=x&&!flourish_was&&control.active&&!classic_cursor&&!keymap.key_ja(ctx,0x2d)&&input02_drawn; // holstered X draws first
+        const bool fppad53_fp=fppad53_actions&&control.combat_mode==KJA_COMBAT_ACTION&&fpv01_boundary();
+        const bool raw_flourish=x&&!flourish_was&&control.active&&!classic_cursor&&!keymap.key_ja(ctx,0x2d)&&input02_drawn;
+        in.x_edge=fppad53_fp?(fppad53_flourish_edge&&in.active&&input02_drawn&&!interacting&&!item_holding):raw_flourish;
+        if(fppad53_fp&&in.x_edge){
+            static uint64_t last_flourish=0;
+            const auto wall=GetTickCount64();
+            if(!last_flourish||wall-last_flourish>=200){
+                last_flourish=wall;
+                log("FPPAD53 flourish source=%s camera=fp right=%u left=%u",
+                    fppad53_flourish_pad?"pad_down":"keyboard_x",polled_equipment.right.weapon_class,polled_equipment.left.weapon_class);
+            }
+        }
         in.cancel_edge=press;
         // A new loadout invalidates this request; no old native object is retained.
         if(flourish.phase!=kja_flourish::idle&&flourish_revision!=polled_equipment.revision){
@@ -4191,6 +4204,9 @@ static void KjaFrameBody() {
             &&(right==KJA_W_SABER||right==KJA_W_SHORT||right==KJA_W_MELEE||right==KJA_W_PISTOL);
         in.moving=move_held||(std::isfinite(in.speed)&&in.speed>.6f);
         in.attack_edge=attack_press||btn_now!=0||ja_action.weapon_time>0||kja_force02::yielding();
+        // DRAWMOVE53: movement intent (a movement key or the pad's left stick) and a real attack press, for the draw flourish
+        in.attack_input=attack_press||btn_now!=0||kja_force02::yielding();
+        in.move_input=move_held||md13s1_pad_result.x!=0||md13s1_pad_result.y!=0;
         // FPRIFLE01 v002: first person - an X press while firing is queued (fp_flourish_queue_ms) and moving no longer refuses it.
         static kja_fprifle01::XQueue fpr_xq;
         if(!melee&&!fpv01_boundary()){in.active=false;fpr_xq.reset();} // FPFLOUR51: first-person guns go on to fpvm01_request_flourish
@@ -5012,6 +5028,7 @@ static void KjaFrameBody() {
         pose_stream.head_aim_frame.third_person=!c009_fp_mode;
         pose_stream.head_aim_frame.right_class=polled_equipment.right.weapon_class;
         pose_stream.head_aim_frame.left_class=polled_equipment.left.weapon_class;
+        blaster02_arms.droid_body=kja_playdroid_native::controlled(); // T3ARM53
         blaster02_arms.tick(allowed,polled_equipment,vfx01.area,double(kja::now())/double(kja::frequency()));
         static bool fault_logged=false;if(blaster02_arms.faulted&&!fault_logged){fault_logged=true;log("BLASTER02 arms fault; keep_ja=1");}
     }
@@ -5031,6 +5048,12 @@ static void KjaFrameBody() {
      AcquireSRWLockShared(&input_lock);
      physical=kja_keylog::Logger::physical(keys,buttons,key);
      ReleaseSRWLockShared(&input_lock);
+     // PAD53 v012 (Dec 3 2026, director: "I don't seem to be able to jump, how do we jump with the controller?"): JUMP13R owns
+     // every jump and took its press from the keyboard / mouse state only, so the pad's A (merged onto the jump key for the
+     // ordinary key path) never reached it.
+     {const bool pad_jump=md13s1_pad_action("jump");static bool pad_jump_was=false;static unsigned pad_jump_told=0;
+      if(pad_jump&&!pad_jump_was&&pad_jump_told<8){++pad_jump_told;log("PAD53 v012 jump by the pad");}
+      pad_jump_was=pad_jump;physical=physical||pad_jump;}
      Reason gate=Ready;
      if(!native_enabled||!control.requested||control.combat_mode!=KJA_COMBAT_ACTION)gate=Disabled;
      else if(!host.foreground)gate=Focus;
@@ -5329,6 +5352,7 @@ void cast_observer_sample(){
 #include "first_person_fov_native_FPV09_v001.inl" // FPWEAP01 v002 QW1/QW2: Hor+ request, near plane, torso-visible rule
 #include "blastfeel02_camera_v003.h"
 #include "camera_native_FPV01_v003.h"
+bool fp53_droid_body(){return kja_playdroid_native::controlled();} // T3FP53
 #include "camera_k2match_CAM03_v003.h" // CAM03 v003 (round 19 cam01): KOTOR's own 3P camera rule + K2 collision on JA's feet/aim (JA-block aim)
 #include "first_person_pause_FPV04_v001.inl" // PAUSE02/FPV04: raw-mask FP pause (replaces first_person_pause_FPV03_v001.inl)
 #include "first_person_gui_native_FPV08_v002.inl"
@@ -8194,7 +8218,7 @@ inline void __fastcall observe_seed(uintptr_t stats,uintptr_t,unsigned slot,unsi
 }
 inline uintptr_t __fastcall observe_creator(uintptr_t p,uintptr_t,uintptr_t manager,uintptr_t layout) {
     if(capture_ui()&&creator_ready())kja_chargen5::chargen_entry_observed();
-    // Native CSWGuiClassSelection has RET 8, not the disassembly's zero-arg prototype.
+    // Native CSWGuiClassSelection has RET 8, not the disassembly zero-arg prototype.
     return reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t,uintptr_t,uintptr_t)>(0x8f92b0)(p,manager,layout);
 }
 inline Site creator_sites[]={

@@ -102,6 +102,84 @@ inline unsigned present(const Target& t,const Part& part,Style style,uint32_t ar
     if(diag)diag("DISMDROID01 fx target_pivot=%.2f,%.2f,%.2f fx=%u fx_ok=%u sounds=%u scrap=%u emitter=%d",pivot.x,pivot.y,pivot.z,fx,effects,sounds,made,int(cfg.emitter));
     return effects;
 }
+// Target pose and profile have already passed the DISM04 publish transaction.
+inline bool droidrag53_log(){
+    if(!diag)return false;
+    static uint64_t window=0;
+    static unsigned count=0;
+    const auto now=GetTickCount64();
+    if(now-window>=1000){window=now;count=0;}
+    if(count==48)return false;
+    ++count;
+    return true;
+}
+inline bool droidrag53_style(const std::string& model,kja_dism4_native::DroidCause53 cause){
+    using Cause=kja_dism4_native::DroidCause53;
+    if(!cfg.enabled||faulted)return false;
+    const auto* style=family(cfg,model);
+    if(style&&style->saber_only&&cause!=Cause::saber)return false;
+    return cause==Cause::saber||cause==Cause::explosion||(cause==Cause::blaster?cfg.ranged_break:cfg.blunt_break);
+}
+inline uint32_t droid_death_fx53(uint32_t target,uint32_t area){
+    __try{
+        const auto server=kja_cb_native::server();
+        const auto actor=server?kja_cb_native::creature(server,target):0;
+        char value[16]{};
+        if(actor&&at<uint32_t>(actor,0x90)==area&&
+           kja_vfx_native::cell(ptr(kja_vfx_native::table(0x10)),at<uint16_t>(actor,0x1184),
+                                "deathvfx",value,sizeof(value))&&strcmp(value,"4035")==0)return 4035;
+    }__except(EXCEPTION_EXECUTE_HANDLER){}
+    return 4034; // Also the staged default for models with no death explosion.
+}
+struct PartBoom53 {
+    uint32_t area=0,session=0,target=0,generation=0,part_slot=0,sequence=0,fx=0;
+    kja_vec3 point{};
+    kja_dism4_native::DroidCause53 cause{};
+    uint64_t due=0;
+};
+inline std::array<PartBoom53,kja_ragdism07::pieces> pending_booms53{};
+inline void play_part_boom53(uint32_t target,const char* part,kja_dism4_native::DroidCause53 cause,
+                             kja_vec3 at,uint32_t fx){
+    using Cause=kja_dism4_native::DroidCause53;
+    if(fx_faulted)return;
+    const bool second=fx==4035;
+    const bool boom=area_vfx_seh(fx,at);
+    if(boom&&!fx_faulted)sound_seh(second?"v_drdexpld_02":"v_drdexpld_01",at);
+    if(boom&&droidrag53_log())
+        diag("DROIDRAG53 boom id=%08x part=%s cause=%s fx=%s",target,part,kja_dism4_native::cause53(cause),
+             second?"VFX_COM_DROID_EXPLOSION_2":"VFX_COM_DROID_EXPLOSION_1");
+    if(fx_faulted)return;
+    if(cause==Cause::blaster||cause==Cause::explosion)area_vfx_seh(4033,at);
+    else if(cause==Cause::saber)area_vfx_seh(4011,at);
+    if(!fx_faulted&&cause==Cause::melee&&!cfg.sound_break.empty())sound_seh(cfg.sound_break.c_str(),at);
+}
+inline void droidrag53_part(const kja_dism4::Entry& entry,kja_dism4_native::DroidCause53 cause,kja_vec3 at,unsigned ordinal){
+    const char* part=entry.profile->joint.c_str();
+    if(droidrag53_log())diag("DROIDRAG53 part_off id=%08x part=%s cause=%s",entry.id.target,part,kja_dism4_native::cause53(cause));
+    if(fx_faulted)return;
+    const auto fx=droid_death_fx53(entry.id.target,entry.id.area);
+    if(!ordinal){play_part_boom53(entry.id.target,part,cause,at,fx);return;}
+    for(auto& cue:pending_booms53)if(!cue.fx){
+        cue={entry.id.area,entry.id.session,entry.id.target,entry.id.generation,entry.id.part_slot,entry.sequence,
+             fx,at,cause,GetTickCount64()+90u*ordinal};
+        return;
+    }
+}
+inline void step_part_booms53(uint32_t area,uint32_t session,bool paused){
+    auto* next=static_cast<PartBoom53*>(nullptr);
+    const auto now=GetTickCount64();
+    for(auto& cue:pending_booms53)if(cue.fx){
+        if(cue.area!=area||cue.session!=session){cue={};continue;}
+        if(!paused&&cue.due<=now&&(!next||cue.due<next->due))next=&cue;
+    }
+    if(!next)return;
+    const auto cue=*next;*next={}; // at most one follow-up per bridge tick, even after a hitch
+    for(const auto& e:kja_dism4_native::runtime.entries)
+        if(e.id.area==area&&e.id.session==session&&e.id.target==cue.target&&e.id.generation==cue.generation&&
+           e.id.part_slot==cue.part_slot&&e.sequence==cue.sequence){
+            play_part_boom53(e.id.target,e.profile->joint.c_str(),cue.cause,cue.point,cue.fx);return;
+        }
+}
 // ---------------------------------------------------------------- configuration
 // v002 (review #1): a part is offered only when its DISM04 assets are installed next to the game (Override, pinned byte
 // counts; DISM04 still checks the hashes at cut time). A staged INI installed without its assets reports assets_missing here
@@ -149,6 +227,7 @@ inline bool exact_part_ready(const kja_dism4::Profile& profile){
 inline void configure(const wchar_t* directory,DWORD game_thread,void(*log)(const char*,...)){
     diag=log;thread=game_thread;std::wstring path=std::wstring(directory)+L"\\kja_dismember_mech.ini";
     kja_dism4_native::mechanical_exact_ready=exact_part_ready;
+    kja_dism4_native::droidrag53_part=droidrag53_part;
     std::ifstream file(path);std::string text((std::istreambuf_iterator<char>(file)),{}),why;
     if(text.empty()){cfg=Config{};if(diag)diag("DISMDROID01 disabled reason=missing_ini (legacy saber-only visuals)");return;}
     if(!parse(text,cfg,why)){cfg=Config{};if(diag)diag("DISMDROID01 disabled reason=%s (legacy saber-only visuals)",why.c_str());return;}
@@ -257,10 +336,11 @@ template<class R> void tick(R& cb,bool paused,bool loading,bool no_world){
     if(GetCurrentThreadId()!=thread)return;
     const auto now=kja_cb::now(),freq=kja_cb::frequency();const float dt=last_tick?float(double(now-last_tick)/double(freq)):0;last_tick=now;
     const auto& hs=cb.state;
-    if(loading||no_world){forget_all();return;}
+    if(loading||no_world){pending_booms53={};forget_all();return;}
     if(hs.area_id==KJA_ITEM_NONE||hs.area_id==0x7f000000u)return; // snapshot gap: keep state, no native call this tick
     if(hs.area_id!=scope_area||cb.cursor.session!=scope_session){forget_all();scope_area=hs.area_id;scope_session=cb.cursor.session;}
     if(!cfg.enabled||faulted){if(faulted&&!debris.empty())forget_all();return;}
+    step_part_booms53(hs.area_id,cb.cursor.session,paused);
     if(debris_faulted&&!debris.empty())debris.clear(); // objects self-expire 250 ms after the last refresh; no native call after a fault
     queue.expire(now,freq,cfg,[&](const Pending& p){
         if(exact_target(p.target)&&kja_mdrag13s1::rag01_enabled&&!kja_dism13l::saber(p.weapon))return;

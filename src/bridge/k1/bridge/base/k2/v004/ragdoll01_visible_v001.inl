@@ -153,6 +153,13 @@ struct Corpse {
     Skin skin;uint32_t target=0,generation=0,part=0;int cutNode=-1,distal=-1,proximal=-1;
     uint32_t seedSession=0,seedHit=0;uint64_t seedQpc=0;
     V throwVelocity{},blastVelocity{};
+    V hitPush53{};
+    kja_dism4_native::DroidCause53 cause53=kja_dism4_native::DroidCause53::none;
+    bool impulseLogged53=false;
+    unsigned detachedParts53=0;
+    std::array<int,16> proxyParents53{};
+    bool refreshFrozen53=false;
+    double launchScale53=1.;
     uint32_t throwRevision=0;
     uint64_t throwClock=0;
     bool integratedThrow=false,wallWitness=false;
@@ -295,6 +302,58 @@ inline void blast_death_impl(uint32_t attacker,uint32_t target,uint32_t generati
 inline void blast_death(uint32_t attacker,uint32_t target,uint32_t generation,const kja_vec3& point){
     __try{blast_death_impl(attacker,target,generation,point);}__except(EXCEPTION_EXECUTE_HANDLER){}
 }
+inline void park_hidden_droid_proxies53(Corpse& r){
+    auto& bodies=r.skin.rig.bodies;
+    if(bodies.empty()||bodies.size()>r.proxyParents53.size())return;
+    uint32_t parked=0;unsigned count=0;
+    for(const auto& e:kja_dism4_native::runtime.entries){
+        if(e.id.area!=area||e.id.target!=r.target||e.id.generation!=r.generation||
+           !e.profile||!e.profile->mechanical||(!e.id.part_slot&&r.cause53==kja_dism4_native::DroidCause53::none))continue;
+        const int joint=r.skin.node(e.profile->joint);
+        if(joint<0||r.skin.under(bodies.front().shape.node,joint))continue;
+        ++count;
+        for(unsigned i=1;i<bodies.size();++i)if(r.skin.under(bodies[i].shape.node,joint))parked|=1u<<i;
+    }
+    bool changed=false;
+    for(unsigned i=1;i<bodies.size();++i){
+        auto& b=bodies[i];const auto parent=r.proxyParents53[i];
+        const bool hide=(parked&(1u<<i))!=0;
+        if(b.parked!=hide){
+            changed=true;
+            if(hide){b.v={};b.w={};}
+            else {
+                const auto& anchor=bodies[parent>=0?parent:0];
+                b.x=anchor.at(b.shape.centre);b.rotation=anchor.rotation;b.v=anchor.v;b.w=anchor.w;
+            }
+            b.parked=hide;
+        }
+        b.shape.parent=hide?-1:parent>=0&&(parked&(1u<<parent))?0:parent;
+    }
+    r.detachedParts53=count;
+    if(changed&&r.frozen_pose)r.refreshFrozen53=true;
+}
+inline void seed_droid53(Corpse& r){
+    using Cause=kja_dism4_native::DroidCause53;
+    auto& rig=r.skin.rig;
+    if(rig.bodies.empty()||r.skin.family!=kja_ragdism07::droid||
+       r.cause53==Cause::none||r.throwRevision||r.grip.revision)return;
+    const double speed=r.cause53==Cause::blaster?2.15:r.cause53==Cause::melee?1.80:1.45;
+    const V launch=r.hitPush53*(speed*r.launchScale53)+V{0,0,.38};
+    const V tumble=cross(V{0,0,1},r.hitPush53)*3.4;
+    const V centre=rig.bodies.front().x;
+    rig.seed_launch(launch);
+    rig.asleep=false;
+    rig.quiet=0;
+    for(auto& b:rig.bodies)if(!b.detached&&!b.parked){
+        b.v=b.v+rag01::limited(cross(tumble,b.x-centre),2.);
+        b.w=tumble;
+    }
+    if(!r.impulseLogged53){
+        r.impulseLogged53=true;
+        if(kja_mesh_native::diag&&kja_dismdroid_native::droidrag53_log())kja_mesh_native::diag(
+            "DROIDRAG53 impulse id=%08x mps=%.2f cause=%s",r.target,length(launch),kja_dism4_native::cause53(r.cause53));
+    }
+}
 inline bool attach(Corpse& r,const Skin& src){
     const auto& t=r.identity.track;
     if(t.gob!=src.gob||t.root!=src.root||t.model!=src.asset||
@@ -314,6 +373,10 @@ inline bool attach(Corpse& r,const Skin& src){
     for(auto& b:r.skin.rig.bodies)b.w={.18,0,0};
     const V launch=length(r.throwVelocity)>0.?r.throwVelocity:r.blastVelocity;
     r.skin.rig.seed_launch(launch);
+    for(size_t i=0;i<r.skin.rig.bodies.size()&&i<r.proxyParents53.size();++i)
+        r.proxyParents53[i]=r.skin.rig.bodies[i].shape.parent;
+    park_hidden_droid_proxies53(r);
+    seed_droid53(r);
     const bool first=r.requested;r.requested=false;
     if(first&&kja_mesh_native::diag)kja_mesh_native::diag("RAGDISM07 admitted id=%08x generation=%u family=%s model=%s",
         r.target,r.generation,kja_ragdism07::name(src.family),src.model.c_str());
@@ -608,6 +671,133 @@ inline void seed_draw(Corpse& r){
         if(!kja_mesh_native::capture_component(a,c,why)&&!i)return;}
     Skin skin;if(build(a,skin))attach(r,skin);
 }
+inline bool droid_hit_impl53(uint32_t session,const kja_cb_k2& host,const kja_cb_event& hit,bool allowBreak){
+    namespace dism=kja_dism4_native;
+    using Cause=dism::DroidCause53;
+    if(!dism::droidrag53_enabled||!session||hit.host_epoch!=host.host_epoch||host.area_id!=area||
+       !hit.target_generation||GetCurrentThreadId()!=dism::runtime.backend.thread)return false;
+    Cause cause=Cause::none;
+    if(hit.kind==KJA_CB_SABER&&kja_dism13l::saber(hit.weapon_class))cause=Cause::saber;
+    else if(hit.kind==KJA_CB_BLASTER)cause=Cause::blaster;
+    else if(hit.kind==KJA_CB_MELEE||hit.kind==KJA_CB_CONTACT)cause=Cause::melee;
+    else return false;
+    auto* corpse=find(hit.target,hit.target_generation);
+    if(!corpse||corpse->fallback_start||corpse->frozen_pose||corpse->throwRevision||
+       corpse->grip.revision||!kja_mdrag13s1_native::current(corpse->identity))return false;
+    const auto g=corpse->identity.track.gob;
+    std::string model;
+    if(!dism::name(g,model)||kja_ragdism09::model_class(model)!=kja_ragdism07::droid)return false;
+    const auto server=kja_cb_native::server();
+    const auto attacker=kja_cb_native::creature(server,hit.attacker);
+    const auto victim=kja_cb_native::creature(server,hit.target);
+    if(!attacker||!victim||field<uint32_t>(attacker,0x90)!=area||field<uint32_t>(victim,0x90)!=area||
+       kja_cb_native::hp(victim)>0||protected_actor(victim,hit.target))return false;
+    const V from=cv(field<kja_vec3>(attacker,0x94));
+    const V origin=cv(field<kja_vec3>(victim,0x94));
+    const V contact=cv(hit.point);
+    if(!kja_pose::finite(from)||!kja_pose::finite(origin)||!kja_pose::finite(contact))return false;
+    if(corpse->cause53!=Cause::none)return false;
+    V push=contact-from;push.z=0;
+    if(length(push)<.12||length(contact-origin)>3.){push=origin-from;push.z=0;}
+    if(length(push)<.05||length(push)>90.)return false;
+    corpse->hitPush53=unit(push);corpse->cause53=cause;
+    if(!corpse->requested)seed_droid53(*corpse);
+    if(!allowBreak||!roomQualified||!dism::runtime.config.enabled||
+       !(host.flags&KJA_CB_DISMEMBER_CAPABLE)||
+       !kja_dismdroid_native::droidrag53_style(model,cause)||
+       !kja_ragdism07::enabled(kja_ragdism07::dismemberFamilies,kja_ragdism07::droid)||
+       dism::runtime.seen.count(std::make_pair(hit.target,hit.target_generation))||
+       !dism::cut_faces_ready||length(contact-origin)>3.)return false;
+
+    // Use the live posed cap and the same reviewed paired assets and hide transaction as DISM04.
+    std::vector<dism::Node> nodes;
+    if(!dism::tree(g,nodes)||nodes.empty())return false;
+    const auto digest=dism::hierarchy(nodes);
+    const auto world=kja_mdrag13s1_native::world(g);
+    const float scale=field<float>(g,0x1e0);
+    if(!std::isfinite(scale)||scale<=0)return false;
+    std::vector<T> poses;
+    std::vector<double> scales;
+    poses.reserve(nodes.size());scales.reserve(nodes.size());
+    for(const auto& node:nodes){
+        const auto local=field<PartTRS>(node.part,8);
+        if(!kja_pose::unit_trs(local))return false;
+        const int parent=node.parent_index;
+        const double inherited=parent<0?scale:scales[parent];
+        auto t=kja_pose::from_native(local);
+        t.p=t.p*inherited;
+        poses.push_back(mul(parent<0?world:poses[parent],t));
+        scales.push_back(inherited*local.scale);
+    }
+    char label[129]{};
+    kja_dismdroid_native::route_label(hit.target,label);
+    const kja_dism4::Profile* best=nullptr;
+    double distance=9.;
+    V at{};
+    const kja_dism4::Profile* candidate[8]{};V candidateAt[8]{};unsigned candidates=0; // DROIDVAR53
+    for(const auto& p:dism::runtime.config.profiles){
+        if(!p.mechanical||!p.subtree||!p.built||!p.reviewed||!p.joint_enabled||p.model!=model||p.hierarchy!=digest||
+           kja_dism4::resolve(dism::runtime.config,label,model,p.limb,&p.joint)!=&p||
+           !dism::cut_faces_ready(p))continue;
+        const auto map=p.node_map.find(p.joint);
+        if(map==p.node_map.end()||map->second>=nodes.size())continue;
+        const auto j=map->second;
+        if(nodes[j].name!=p.joint||nodes[j].parent_index<0)continue;
+        const auto& t=poses[j];
+        const V point=p.queried?rag01::point(t,V{p.cut_center.x,p.cut_center.y,p.cut_center.z}*scales[j]):t.p;
+        const V delta=point-contact;
+        const double score=dot(delta,delta);
+        // DROIDVAR53 (Dec 3 2026, director: "Droids need more variety for parts being blown off"): every part within reach is
+        // a candidate. A saber still takes the part nearest the blade; a blaster bolt or a blunt hit takes any one of them,
+        // never the same part twice in a row.
+        if(!std::isfinite(score)||score>=9.)continue;
+        if(cause==Cause::saber&&score>=distance)continue;
+        dism::BackendImpl::GuardInfo guard;
+        if(!dism::runtime.backend.attachment_check(g,hit.target,p,guard))continue;
+        if(candidates<8){candidate[candidates]=&p;candidateAt[candidates]=point;++candidates;}
+        if(score<distance){distance=score;best=&p;at=point;}
+    }
+    if(!best)return false;
+    if(cause!=Cause::saber&&candidates>1){
+        static unsigned turn=0;static const kja_dism4::Profile* last=nullptr;
+        unsigned i=((unsigned(GetTickCount64())*2654435761u+hit.target*40503u+(++turn)*7919u)>>8)%candidates;
+        if(candidate[i]==last)i=(i+1)%candidates;
+        best=candidate[i];at=candidateAt[i];last=best;
+    }
+    V away=at-origin;away.z=0;
+    away=length(away)>.05?unit(away):corpse->hitPush53;
+    const V forward=corpse->hitPush53;
+    const V up{0,0,1};
+    // Short clean drop, fast shrapnel throw, or a low tumbling knock.
+    const V launch=cause==Cause::saber?away*.85+up*.70:
+                   cause==Cause::blaster?away*2.1+forward*1.55+up*1.8:
+                   away*.8+forward*1.45+up*.45;
+    const V spinAxis=cause==Cause::saber?unit(cross(up,away)):
+                     cause==Cause::blaster?unit(cross(up,away)+up*.65):unit(cross(up,forward));
+    const float spin=cause==Cause::saber?2.4f:cause==Cause::blaster?11.f:6.5f;
+    const dism::DroidBreak53 strike{best,cause,{float(at.x),float(at.y),float(at.z)},
+        {float(launch.x),float(launch.y),float(launch.z)},
+        {float(spinAxis.x),float(spinAxis.y),float(spinAxis.z)},spin};
+    kja_cut_event event{};
+    event.sequence=hit.sequence+1;event.host_epoch=hit.host_epoch;
+    event.target=hit.target;event.attacker=hit.attacker;event.target_generation=hit.target_generation;
+    event.hit_sequence=hit.sequence;event.kind=KJA_CB_DISMEMBER;
+    event.qpc=hit.qpc;event.limb=best->limb;event.point=wire(at);
+    kja_dism13m::reset_result();
+    dism::accept_droid53(session,host,event,strike);
+    const char* why=nullptr;
+    if(kja_dism13m::result(hit.target,hit.target_generation,why)!=kja_dism13m::Outcome::Cut)return false;
+    if(auto* current=find(hit.target,hit.target_generation))if(!current->requested)park_hidden_droid_proxies53(*current);
+    return true;
+}
+#include "droid_parts_DROIDPARTS53_v001.inl"
+inline bool droid_hit53(uint32_t session,const kja_cb_k2& host,const kja_cb_event& hit,bool allowBreak,
+                        const kja_mdrag13s1::DroidPartsHit53& evidence){
+    __try{
+        if(kja_dism4_native::droidparts53_enabled)return droid_parts_guard53(session,host,hit,allowBreak,evidence);
+        return !evidence.alive&&!evidence.explosion&&!evidence.parts_only&&droid_hit_impl53(session,host,hit,allowBreak);
+    }__except(EXCEPTION_EXECUTE_HANDLER){return false;}
+}
 inline bool live_parts(Corpse& r,std::vector<kja_dism4_native::Node>& nodes){
     if(!kja_mdrag13s1_native::current(r.identity)||!kja_dism4_native::tree(r.identity.track.gob,nodes)||nodes.size()!=r.parts.size())return false;
     for(size_t i=0;i<nodes.size();++i)if(nodes[i].part!=r.parts[i]||nodes[i].name!=r.skin.names[i]||
@@ -687,7 +877,10 @@ inline bool pose_impl(uintptr_t gob){
         if(rt.owner.owns(r->target))return false;
         const auto native=kja_cb_native::creature(kja_cb_native::server(),r->target);
         if(native&&kja_cb_native::hp(native)>0)return false;
-        if(r->frozen_pose)return write_frozen_pose(*r);
+        if(r->frozen_pose){
+            if(r->refreshFrozen53&&pose_source(*r)){r->refreshFrozen53=false;return true;}
+            return write_frozen_pose(*r);
+        }
         if(r->fallback_start)return pose_fallback(*r);
         // Sleeping rigs already have a world-space solution. Reapply it
         // if the same skin draws while the room producer is unavailable.
@@ -1038,6 +1231,7 @@ inline void frame_impl(const kja_enemy::FrameIn& in,uint32_t hostEpoch,uint32_t 
             r.reset();
             continue;
         }
+        if(r->skin.family==kja_ragdism07::droid)park_hidden_droid_proxies53(*r);
         if(r->frozen_pose){++retained;continue;}
         if(r->fallback_start){
             const bool elapsed=fallback_elapsed(*r,t,f)>=kja_v104e::ragdoll_return_seconds;
@@ -1069,7 +1263,8 @@ inline void frame_impl(const kja_enemy::FrameIn& in,uint32_t hostEpoch,uint32_t 
         }
         auto& rig=r->skin.rig;
         if(rig.asleep){++retained;continue;}
-        const bool intactOrdinary=r->cutNode<0&&!r->part&&!r->throwRevision&&!r->grip.revision;
+        const bool intactOrdinary=r->cutNode<0&&!r->part&&!r->throwRevision&&!r->grip.revision&&
+            !r->detachedParts53;
         if(!paused)r->missingRoomSeconds=haveRoom?0.:r->missingRoomSeconds+std::min(bodyDt,.1);
         if(r->rendered&&!haveRoom&&(!intactOrdinary||r->missingRoomSeconds<.5)){
             // No step is attempted while room qualification is unavailable.
@@ -1152,7 +1347,9 @@ inline void frame_impl(const kja_enemy::FrameIn& in,uint32_t hostEpoch,uint32_t 
             [&](Body& b,V last){
                 const bool root_anchor=anchored && &b==&rig.bodies.front();
                 if(root_anchor)kja_ragdism07::clamp_xy(b.x,loot);
-                if(!rag01::clip_room(b,last,trace)){
+                const V* lootDisc=root_anchor&&kja_dism4_native::droidrag53_enabled&&
+                     r->skin.family==kja_ragdism07::droid?&loot:nullptr;
+                if(!rag01::clip_room(b,last,trace,lootDisc,kja_ragdism07::lootRadius)){
                     fault_detail="room_ray_unavailable";
                     return false;
                 }
@@ -1277,6 +1474,9 @@ namespace rag01_visible {
 struct BindNativeHooks {
     BindNativeHooks(){
         kja_mdrag13s1::rag01_death=kja_mdrag13s1::native_rag01_death;
+        kja_mdrag13s1::droidrag53_hit=droid_hit53;
+        kja_mdrag13s1::droidparts53_disarmed=droidparts53_disarmed;
+        kja_item_runtime::droidparts53_grenade=droidparts53_grenade;
         kja_blaster13n_hook::death_cue=blast_death;
         kja_mdrag13s1::rag01_prepare_throw=prepare_throw;
         kja_mdrag13s1::rag01_finish_death=finish_death;

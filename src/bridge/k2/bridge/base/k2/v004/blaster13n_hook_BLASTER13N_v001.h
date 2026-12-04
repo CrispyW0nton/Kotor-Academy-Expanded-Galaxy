@@ -18,4 +18,8 @@ inline void(*end)(const kja_vfx_event&,const kja_vfx_ammo&,const kja_vec3& veloc
 // CB01: a blaster contact was presented. result = K2 native result (1..10), 0 = TEMPO01 defended (not a HEAT01 echo),
 // -2 = MESHCOLL01 triangle miss.
 inline void(*verdict)(uint32_t attacker,uint32_t target,const kja_vec3& point,int result,int damage,bool killed)=nullptr;
+// DROIDHIT53 (Dec 3 2026): CB01 accepted a damaging melee / unarmed contact on a droid body. Presentation only.
+inline void(*droid_melee)(const kja_vec3& point,uint32_t seed,bool crit)=nullptr;
+// DROIDLIVE53 cosmetic suppression bolt, with no CB01 or weapon command.
+inline void(*droidlive53_miss)(uint32_t,uint32_t,const kja_equipped_weapon&,bool,const kja_vec3&,float,unsigned)=nullptr;
 }

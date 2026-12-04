@@ -8,7 +8,7 @@
 //    consumed by K2 (receipt.consumed=true, corpse ledger) and takes the same DISM04 path.
 //    Ranged: the DISM01 Gate never marks ranged receipts lethal (blade class only, protocol header unchanged);
 //    a ranged receipt qualifies here only when every other Gate term passed (why=weapon) and lat_ms<100 (lat_ms rounds
-//    down, so <100 keeps the Gate's own 100 ms bound). ranged_break ships 0 (design default) until the director approves.
+//    down, so <100 keeps the Gate's own 100 ms bound). ranged_break defaults to 1; a mechanical INI may still override it.
 //  - Debris pieces: ballistic arc, one bounce, friction, walkmesh stop, travel cap, lifetime; recycle oldest.
 //    v002 (review fixes): horizontal speed is budgeted so the whole path lands inside .8*travel (the travel clamp is a
 //    ground-only backstop), and predict() is the single clamped XY used by both step() and the native ground probe.
@@ -33,7 +33,7 @@ inline const char* weapon_name(uint32_t w){switch(w){case KJA_W_SABER:return "sa
 struct Part {std::string name;uint32_t limb=0;V anchor;bool qualified=false;std::string why="unchecked";V pivot;std::string joint;};
 struct Family {std::string model;std::vector<Part> parts;bool saber_only=false;};
 struct Config {
-    bool enabled=false,k2_origin=true,blunt_break=true,ranged_break=false,emitter=false;
+    bool enabled=false,k2_origin=true,blunt_break=true,ranged_break=true,emitter=false;
     uint32_t window_ms=250,window_ticks=2,debris_cap=12,debris_per_cut=2,emitter_cap=4,emitter_anim=0;
     float debris_life=10,debris_speed=2.5f,debris_up=2.f,debris_push=1.f,debris_restitution=.25f,debris_travel=1.5f,emitter_life=4,gravity=9.81f;
     uint32_t fx_cut=4011,fx_break=1007,fx_blast=1007;

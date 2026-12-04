@@ -60,7 +60,7 @@ bool hud03_snapshot(kja_hud03_native::Frame& f){
 // (v002) the full live layout inputs, so it is placed in the same free gap as the native selector.
 void qs01_cast_key(char (&out)[8]){ // the resolved INPUT01 Force cast key (default F); no SEH in this helper
     const int k=input01.special("cast");strncpy_s(out,kja_input::key_name(k).c_str(),_TRUNCATE);
-    if(md13s1_hud&&md13s1_pad_live()&&md13s1_pad_used&&GetTickCount64()-md13s1_pad_used<4000)strcpy_s(out,"Y");
+    if(md13s1_hud&&md13s1_pad_live()&&md13s1_pad_used&&GetTickCount64()-md13s1_pad_used<4000)strcpy_s(out,"LB"); // PAD53 v002: Force is on LB since patch_v001
 }
 // v002: kja_hud03_qs::collect + kja_qs01::force_layout, SEH-guarded (this runs exactly when the native path refused or
 // faulted). No donor qualification is needed: only rects are read, nothing is cloned.

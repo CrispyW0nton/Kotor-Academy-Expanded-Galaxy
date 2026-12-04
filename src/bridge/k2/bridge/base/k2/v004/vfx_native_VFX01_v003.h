@@ -2,6 +2,7 @@
 #pragma once
 #include "../../protocol/kja_tank_projectile_TANKDROID02_v001.h"
 #include "../../protocol/kja_vfx_mapping_VFX01_v002.h"
+#include "shootbash_SHOOTBASH53_v001.h"
 #include "../../protocol/wristvis233_wire_v001.h"
 #include <cmath>
 #include "sabervfx_policy_SABERVFX03D_v001.h"
@@ -228,6 +229,7 @@ struct Runtime {
     uint64_t session=0;kja_vfx::Mapping mapping;kja_vfx_ring snapshot{};Visual visuals[64]{};
     #include "blaster02_warm_BLASTER02_v002.inl"
     void clear(bool sameArea){
+        kja_shootbash53::relay.reset();
         if(wrist_reset)wrist_reset(true);
         wrist_active=false;wrist_feed=false;
         if(saber_clear)saber_clear();if(power_clear)power_clear();muzzle_variations.clear();fp_pending.clear();warm_release(sameArea);for(auto& v:visuals){if(v.id&&sameArea)destroy(v.native_id);v={};}session=0;cursor=0;}
@@ -390,28 +392,35 @@ struct Runtime {
             (wrist_active?kja_wristvis233::request_flag:0u)):0;request.qpc=kja_vfx::clock();request.epoch=epoch;
         request.player_id=actor;request.revision=equipment.revision;request.area_id=area;kja_vfx::write(mapping.data->request,request);
         if(!active){fp_pending.clear();return;}
+        if(kja_shootbash53::relay.enabled)kja_shootbash53::relay.mapping.open(true);
         prewarm(equipment); // before any shot/event dispatch on Live/equip transitions
         if(!kja_vfx::read(mapping.data->ring,snapshot))return;
         if(!kja_vfx::fresh(snapshot.qpc)||snapshot.epoch!=epoch){
+            kja_shootbash53::relay.reset();
             if(wrist_feed){wrist_reset(false);wrist_feed=false;}
             return;
         }
         if(session!=snapshot.session){
+            kja_shootbash53::relay.reset();
             if(wrist_reset)wrist_reset(true);
             wrist_feed=false;
             fp_pending.clear();for(auto&v:visuals)if(v.fp_pending){v.fp_pending=false;v.ended=true;}session=snapshot.session;cursor=snapshot.head;return;}
         const auto prior_lost=lost;
         uint32_t n=kja_vfx_available(&snapshot,&cursor,&lost);
+        if(lost!=prior_lost||snapshot.count>KJA_VFX_CAPACITY)kja_shootbash53::relay.reset();
         if(wrist_active&&(lost!=prior_lost||snapshot.count>KJA_VFX_CAPACITY))wrist_reset(false);
         wrist_feed=wrist_active;
         for(uint32_t i=0;i<n;++i){const auto& e=snapshot.events[(++cursor)%KJA_VFX_CAPACITY];
-            if(e.sequence!=cursor||e.epoch!=epoch||!kja_vfx::fresh(e.qpc)||!kja_vfx_valid(&e)){++rejected;continue;}
+            if(e.sequence!=cursor||e.epoch!=epoch||!kja_vfx::fresh(e.qpc)||!kja_vfx_valid(&e)){
+                ++rejected;kja_shootbash53::relay.reset();continue;
+            }
             if(kja_wristvis233::tagged(e)){
                 if(wrist_active)wrist_event(e);
                 ++consumed;
                 continue;
             }
             event(e,equipment,cc);++consumed;
+            kja_shootbash53::relay.observe(e,snapshot.session,actor,area);
             if(mines_observe)mines_observe(e,equipment.player_id,epoch);} // MINES01 v001 (pure bookkeeping, own SEH)
         LARGE_INTEGER frequency;QueryPerformanceFrequency(&frequency);auto now=kja_vfx::clock();
         for(auto& v:visuals)if(v.id){double age=double(now-v.qpc)/frequency.QuadPart;
@@ -421,6 +430,7 @@ struct Runtime {
     }
     void tick(bool active,const kja_loadout& equipment){
         __try{update(active,equipment);}__except(EXCEPTION_EXECUTE_HANDLER){faulted=true;enabled=false;
+            kja_shootbash53::relay.reset();
             if(wrist_reset)wrist_reset(false);
             wrist_feed=false;wrist_active=false;
             if(mapping.valid()){kja_vfx_request off{};off.qpc=kja_vfx::clock();off.epoch=++epoch;kja_vfx::write(mapping.data->request,off);}}

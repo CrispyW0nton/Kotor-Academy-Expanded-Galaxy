@@ -111,6 +111,7 @@ void hk148Flame(kja_enemy::Runtime& rt, unsigned i, HkAttackLease& lease,
             lease.flameOutAt = now + hk147::flame_loop_ms;
         }
     }
+    if(resolved)rt.device_cue53(g.object_id,target.id,lease.flameItem.spell);
     log("HKREALTIME148 flame_commit qpc=%llu actor=%08x gen=%u ep=%u cue=%u target=%08x tgen=%u item=%08x before=%u after=%u resolved=%d",
         kja::now(), g.object_id, g.generation, g.owner_epoch, peer.kitTell, target.id, target.generation,
         lease.flameItem.item, unsigned(before), unsigned(after), int(resolved));
@@ -183,6 +184,7 @@ void hk148Rocket(kja_enemy::Runtime& rt, unsigned i, HkAttackLease& lease,
     lease.nextWrist = now + kja_hkai01::rocket_rearm_ms;
     lease.checkAt = 0;
     lease.catchPermit.authorize(target.id == rt.player && kja_forcefix05::catcher_present(catchState) ? lease.paid : 0);
+    rt.device_log53(g.object_id,target.id,"rocket");
     log("HKREALTIME148 rocket_paid qpc=%llu actor=%08x gen=%u ep=%u cue=%u target=%08x tgen=%u item=%08x",
         kja::now(), g.object_id, g.generation, g.owner_epoch, lease.paid, target.id, target.generation, lease.wristItem);
 }
@@ -210,6 +212,7 @@ void hk148Shield(kja_enemy::Runtime& rt, unsigned i, HkAttackLease& lease,
             item.spell, g.object_id, kja_items::Self};
         lease.nextShield = now + 12000;
         const bool applied = rt.ranged_kit_commit(use, source.feet);
+        if(applied)rt.device_cue53(g.object_id,g.object_id,item.spell);
         log("HKREALTIME148 shield qpc=%llu actor=%08x gen=%u ep=%u item=%08x dispatched=%d",
             kja::now(), g.object_id, g.generation, g.owner_epoch, item.item, int(applied));
         break;

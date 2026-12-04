@@ -465,6 +465,8 @@ void grenade01_fire(const ordnance_host::Fire& shot) {
 void grenade01_frame(const kja_script::Sample& scene) {
     using namespace ordnance_host;
     if (GetCurrentThreadId() != game_thread) return;
+    grenpad53_dik_now = grenade01_cfg.on ? grenade01_cfg.dik : 0; // GRENPAD53: the pad presses this key (LT + RB)
+    const int grenpad53_take = int(InterlockedExchange(&grenpad53_step,0));
     if (!grenade01_cfg.on) {
         contextAt(customFlameKey && ordnance243_gate(scene,true),GetTickCount64());
         return;
@@ -477,6 +479,21 @@ void grenade01_frame(const kja_script::Sample& scene) {
         grenade01_scan_at = now + 250;
         grenade01_scan();
         if (keyboard.picker()) highlight = input::validSelection(grenade01_rows,grenade01_nrows,highlight);
+    }
+    if (grenpad53_take && !keyboard.picker() && !keyboard.g) { // GRENPAD53: previous / next ordnance row without the picker
+        grenade01_scan();
+        if (grenade01_nrows > 0) {
+            const int cur = std::max(0,grenade01_index(grenade01_selected));
+            const int next = ((cur + grenpad53_take) % grenade01_nrows + grenade01_nrows) % grenade01_nrows;
+            grenade01_selected = grenade01_rows[next].spell;
+            ++grenade01_cycles;
+            grenade01_toast("",1500);
+            log("GRENPAD53 select actor=%08x id=%u name=%s rows=%d",context.actor,unsigned(grenade01_selected),
+                grenade01_name(grenade01_selected),grenade01_nrows);
+        } else {
+            grenade01_toast("no grenades",1500);
+            log("GRENPAD53 select refused rows=0");
+        }
     }
 
     if (!down(VK_LMENU) && keyboard.alt) {

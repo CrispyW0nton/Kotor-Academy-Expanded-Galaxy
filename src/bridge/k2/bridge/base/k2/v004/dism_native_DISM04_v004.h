@@ -223,9 +223,9 @@ struct BackendImpl {
     // The Gob the hide/patch paths follow this tick (phase 0/1: the remembered client creature's Gob; else none).
     uintptr_t source_gob(const Identity& id){auto* s=find(id);if(!s||s->track.phase>1)return 0;auto cc=client_of(id.target);
         if(!cc||cc!=s->track.client_obj)return 0;return gob_of(cc);}
-    bool remember(Identity& id){auto cc=client_of(id.target);auto g=gob_of(cc);if(!g)return false;id.model_token=at<uintptr_t>(g,0x84);if(saved.size()>=128)return false;
+    bool remember(Identity& id,bool droid_live53=false){auto cc=client_of(id.target);auto g=gob_of(cc);if(!g)return false;id.model_token=at<uintptr_t>(g,0x84);if(saved.size()>=128)return false;
         Saved s{id,g,at<uintptr_t>(g,0x84),at<uintptr_t>(g,0x98),at<uint8_t>(g,0x192),false};
-        s.track.area=id.area;s.track.client_obj=cc;s.track.client_area=at<uintptr_t>(cc,0x20);s.track.gob=s.gob;s.track.model=s.model;s.track.root=s.root;
+        s.track.area=id.area;s.track.client_obj=cc;s.track.client_area=at<uintptr_t>(cc,0x20);s.track.gob=s.gob;s.track.model=s.model;s.track.root=s.root;s.track.droid_live53=droid_live53;
         saved.push_back(s);return true;}
     bool validate(const Identity& id,const Profile& p){
         if(!current(id))return false;auto g=source_gob(id);std::string model;std::vector<Node> nodes;
@@ -382,7 +382,8 @@ struct BackendImpl {
         auto q=at<kja_pose::PartTRS>(at<uintptr_t>(source,0x98),8);(void)q;float* qg=(float*)(source+0xb0);
         if(!std::isfinite(mass)||mass<=0)return false;posed_com=posed_com*(1/mass);
         if(!pose_drop(e.drop,std::move(points),{qg[1],qg[2],qg[3],qg[0]},&posed_com))return false;
-        if(e.drop.checked52){
+        if(e.drop.checked52&&e.profile->mechanical)witnesses52(e.drop);
+        if(e.drop.checked52&&!e.profile->mechanical){
             V away=e.drop.position-e.drop.torso52;away.z=0;
             if(dot(away,away)<.01f){away=e.drop.point52-e.drop.torso52;away.z=0;}
             V blade=e.drop.blade52;
@@ -852,7 +853,36 @@ inline bool select_throw51(uint32_t session,const kja_cb_k2& host,const kja_cb_e
 inline bool resolve_query(uint32_t session,const kja_cb_k2& host,const kja_cut_query::Query& q,kja_cut_event& out){
     __try{return resolve_query_impl(session,host,q,out);}__except(EXCEPTION_EXECUTE_HANDLER){faulted=true;return false;}
 }
+inline bool droidrag53_enabled=true;
+// DROIDPARTS53 settings in the same bridge INI section as the existing droid route.
+inline bool droidparts53_enabled=true,droidparts53_live_cosmetic=true,droidparts53_live_weapon=false;
+inline unsigned droidparts53_max_parts=3;
+enum class DroidCause53 { none, saber, blaster, melee, explosion };
+inline const char* cause53(DroidCause53 cause){
+    switch(cause){
+    case DroidCause53::saber:return "saber";
+    case DroidCause53::blaster:return "blaster";
+    case DroidCause53::melee:return "melee";
+    case DroidCause53::explosion:return "explosion";
+    default:return "";
+    }
+}
+struct DroidBreak53 {
+    const Profile* profile;
+    DroidCause53 cause;
+    V point,velocity,axis;
+    float spin;
+    bool parts53=false,live=false;
+    unsigned weapon_mask=0,ordinal=0;
+};
+inline void (*droidrag53_part)(const Entry&,DroidCause53,kja_vec3,unsigned)=nullptr;
+
 inline void configure(const wchar_t* directory,DWORD thread,void(*log)(const char*,...),const wchar_t* bridgeIni){
+    droidrag53_enabled=GetPrivateProfileIntW(L"ragdism07",L"droidrag53",1,bridgeIni)!=0;
+    droidparts53_enabled=GetPrivateProfileIntW(L"ragdism07",L"droidparts53",1,bridgeIni)!=0;
+    droidparts53_live_cosmetic=GetPrivateProfileIntW(L"ragdism07",L"droidparts53_live_cosmetic",1,bridgeIni)!=0;
+    droidparts53_live_weapon=GetPrivateProfileIntW(L"ragdism07",L"droidparts53_live_weapon",0,bridgeIni)!=0;
+    droidparts53_max_parts=std::clamp(GetPrivateProfileIntW(L"ragdism07",L"droidparts53_max_parts",3,bridgeIni),1u,8u);
     dismall02_cap_directory=std::wstring(directory)+L"\\dismall02_caps";
     const auto masks=std::wstring(directory)+L"\\kja_ragdism07.ini";
     const auto get=[&](const wchar_t* key){
@@ -886,7 +916,8 @@ inline void configure(const wchar_t* directory,DWORD thread,void(*log)(const cha
     runtime.config.limit=std::min(runtime.config.limit,kja_ragdism07::pieces);
     runtime.backend.follow_corpse=runtime.config.follow_corpse;runtime.on_dispose=log_dispose; // DISM04b
 }
-inline void accept_impl(uint32_t session,const kja_cb_k2& host,const kja_cut_event& event,bool mechanical){
+inline void accept_impl(uint32_t session,const kja_cb_k2& host,const kja_cut_event& event,bool mechanical,
+                        const DroidBreak53* strike=nullptr){
     if(!runtime.config.enabled){if(diag)diag("DISMALL355 refused target=%08x reason=off",event.target);return;}
     std::string model;
     bool strict=!kja_ragdism07::legacyProfiles;
@@ -903,7 +934,10 @@ inline void accept_impl(uint32_t session,const kja_cb_k2& host,const kja_cut_eve
     runtime.scope(host.area_id,0,session);runtime.backend.actor=host.player_id;
     Request r;r.id={host.area_id,event.target,event.target_generation,session,0,0};r.sequence=event.sequence;r.limb=event.limb;
     // Only the already-accepted DISM01 lethal receipt calls this entry point.
-    r.lethal=true;r.saber=true;r.live=(host.flags&KJA_CB_ENABLED)!=0||
+    r.droid_live53=strike&&strike->parts53&&strike->live;
+    r.lethal=!r.droid_live53;r.saber=!strike||strike->cause==DroidCause53::saber;
+    r.droid_break53=strike!=nullptr;
+    r.live=(host.flags&KJA_CB_ENABLED)!=0||
         (session==kja_throwfix02::classic_session&&kja_throwfix02::throw_sequence(event.hit_sequence)&&kja_ragdism07::live);
     auto server=kja_cb_native::server(),c=kja_cb_native::creature(server,event.target);if(!c){no("no_creature");return;}
     r.party=event.target==host.player_id||kja_companion_native::member(event.target);
@@ -914,7 +948,9 @@ inline void accept_impl(uint32_t session,const kja_cb_k2& host,const kja_cut_eve
     const bool named=name(g,model);
     if(excluded(event.target,event.target_generation,model)){no("protected_identity");return;}
     if(r.party||r.plot||r.immortal){no("protected");return;}
-    if(at<uint32_t>(c,0x90)!=host.area_id||kja_cb_native::hp(c)>0){no("not_current_corpse");return;}
+    if(at<uint32_t>(c,0x90)!=host.area_id||(kja_cb_native::hp(c)>0)!=r.droid_live53){
+        no(r.droid_live53?"not_current_live_droid":"not_current_corpse");return;
+    }
     if(!named){no("no_model");return;}
     char label[129]{};kja_vfx_native::cell(ptr(kja_vfx_native::table(0x10)),at<uint16_t>(c,0x1184),"label",label,sizeof(label));
     const Profile* p=nullptr;
@@ -923,7 +959,19 @@ inline void accept_impl(uint32_t session,const kja_cb_k2& host,const kja_cut_eve
     const bool matched52=contact52.profile&&contact52.key==cut_key(session,host,event);
     const auto witness52=matched52?contact52.witness:kja_dismloc13p::Witness52{};
     if(strict&&matched52&&contact52.soft)strict=false; // DISMALL355
-    if(strict){
+    if(strike){
+        p=strike->profile;
+        if(!mechanical||!droidrag53_enabled||!p||!p->mechanical||!p->subtree||!p->built||!p->reviewed||
+           !kja_ragdism07::live||!kja_mdrag13s1::rag01_enabled||
+           !kja_ragdism07::enabled(kja_ragdism07::dismemberFamilies,kja_ragdism07::droid)||
+           resolve(runtime.config,label,model,event.limb,&p->joint)!=p){no("droidrag53_profile");return;}
+        strict=false;
+        r.exact_profile=p;
+        if(strike->parts53){
+            r.id.part_slot=unsigned(p-runtime.config.profiles.data())+1;
+            r.droid_weapon_mask53=strike->weapon_mask;
+        }
+    }else if(strict){
         if(!kja_ragdism07::live){no("lifecycle");return;}
         auto& chosen=chosenCuts[event.hit_sequence%chosenCuts.size()];
         p=chosen.key==cut_key(session,host,event)?chosen.profile:nullptr;
@@ -950,7 +998,7 @@ inline void accept_impl(uint32_t session,const kja_cb_k2& host,const kja_cut_eve
         }
     }
     if(!cut_faces_ready||!cut_faces_ready(*p)){no("unpaired_cut_faces");return;}
-    if(!runtime.backend.remember(r.id)){no("saved_cap");return;}
+    if(!runtime.backend.remember(r.id,r.droid_live53)){no("saved_cap");return;}
     const Profile* contactProfile=p;
     const char* selection52="disabled";
     if(!p->mechanical&&whole_limbs52){
@@ -977,6 +1025,14 @@ inline void accept_impl(uint32_t session,const kja_cb_k2& host,const kja_cut_eve
         launch=kja_dism13m::launch(event.limb,event.point.x-pos.x,event.point.y-pos.y,r.origin.x-pos.x,r.origin.y-pos.y,
             kja_dism13m::mix(event.target^(event.sequence*2654435761u)),kja_dism13m::config.speed_pct);
         r.velocity={launch.vx,launch.vy,launch.vz};r.spin_axis={launch.ax,launch.ay,launch.az};r.spin=launch.spin_rad;}
+    if(strike){
+        // Ground preflight uses the posed seam. Attachment solves the part centre of mass.
+        r.origin=strike->point;
+        r.velocity=strike->velocity;
+        r.spin_axis=strike->axis;
+        r.spin=strike->spin;
+        r.checked52=true;
+    }
     if(strict&&kja_mdrag13s1::rag01_enabled&&!r.checked52&&p==contactProfile){
         kja_vec3 v{},n{},a{};if(std::isfinite(rag01_score(session,event,*p,v,n,a))){
             r.velocity={v.x,v.y,v.z};r.spin_axis={a.x,a.y,a.z};r.spin=3.f;}}
@@ -1012,6 +1068,10 @@ inline void accept_impl(uint32_t session,const kja_cb_k2& host,const kja_cut_eve
         kja_dism13m::set_result(event.target,event.target_generation,kja_dism13m::Outcome::Cut,"cut");++kja_dism13m::stats.cuts; // DISM13M
         std::strncpy(kja_dism13m::last.joint,p->joint.c_str(),sizeof(kja_dism13m::last.joint)-1);
         kja_dismloc13p::cut_log(session,event,diag); // only a published cut increments matched/fallback counts
+        if(droidrag53_enabled&&p->mechanical&&droidrag53_part){
+            const auto point=strike?strike->point:r.point52;
+            droidrag53_part(entry,strike?strike->cause:DroidCause53::saber,{point.x,point.y,point.z},strike?strike->ordinal:0);
+        }
         if(diag&&kja_dism13m::config.detail_log){unsigned carried=0,copies=0;for(auto& e:runtime.entries)if(same(e.id,r.id)){carried=e.carried;copies=unsigned(e.weapon[0]!=0)+unsigned(e.weapon[1]!=0);}
             diag("DISM13M cut target=%08x limb=%u weapons=%u copies=%u motion=%d launch=%.2f,%.2f,%.2f spin_deg=%.0f",event.target,r.limb,carried,copies,int(kja_dism13m::config.piece_motion),
                 double(r.velocity.x),double(r.velocity.y),double(r.velocity.z),double(launch.spin_deg));}
@@ -1027,6 +1087,10 @@ inline void accept_impl(uint32_t session,const kja_cb_k2& host,const kja_cut_eve
 }
 inline void accept_route(uint32_t session,const kja_cb_k2& host,const kja_cut_event& event,bool mechanical){__try{accept_impl(session,host,event,mechanical);}__except(EXCEPTION_EXECUTE_HANDLER){faulted=true;runtime.abort_pending(true);if(diag)diag("DISM04 fault; pending visuals rolled back, feature disabled");}}
 inline void accept(uint32_t session,const kja_cb_k2& host,const kja_cut_event& event){accept_route(session,host,event,false);}
+inline void accept_droid53(uint32_t session,const kja_cb_k2& host,const kja_cut_event& event,const DroidBreak53& strike){
+    __try{accept_impl(session,host,event,true,&strike);}
+    __except(EXCEPTION_EXECUTE_HANDLER){faulted=true;runtime.abort_pending(true);}
+}
 // Called before combat receipt dispatch, so a loading frame cannot accept a cut.
 inline void hold(bool blocked,bool no_world){
     if(GetCurrentThreadId()==runtime.backend.thread&&(blocked||no_world)&&lifecycle.begin_hold(no_world)&&cut_hold)
@@ -1074,7 +1138,7 @@ inline void refresh_cache_impl(){gob_cache_n=0;if(GetCurrentThreadId()!=runtime.
 inline void refresh_cache(){__try{refresh_cache_impl();}__except(EXCEPTION_EXECUTE_HANDLER){gob_cache_n=0;faulted=true;}}
 // ---- DISM04 paired pass hiding (bridge: KjaFpvPartsBegin/End, KjaFpvShadowBegin/End; game thread only) ----
 struct PassSlot {bool active=false,shadow=false;uintptr_t bp=0,gob=0;unsigned n=0;uintptr_t parts[24]{};};
-inline PassSlot pass_slots[16];
+inline PassSlot pass_slots[32];
 inline unsigned pass_hidden=0,pass_restored=0,pass_unpaired=0,pass_overflow=0,pass_faults=0,pass_reposed=0;
 inline void pass_close(PassSlot& s){
     for(unsigned i=0;i<s.n;++i){auto p=s.parts[i];if(at<uintptr_t>(p,0x40)==s.gob&&at<uint8_t>(p,0x2c)==0){at<uint8_t>(p,0x2c)=1;++pass_restored;}}
@@ -1124,11 +1188,11 @@ inline void pass_begin_impl(uintptr_t gob,uintptr_t bp,bool shadow){
         for(auto p:parts)if(slot->n<24&&at<uint8_t>(p,0x2c)==1){at<uint8_t>(p,0x2c)=0;slot->parts[slot->n++]=p;++pass_hidden;}
         if(slot->n==parts.size())screen_step(*s,e,shadow?32u:4u); // prove every required source part was hidden
         else if(kja_dismtrace::config.trace&&diag)diag("DISMTRACE01 hide_incomplete target=%08x shadow=%d hidden=%u required=%u",e.id.target,int(shadow),slot->n,unsigned(parts.size()));
-        return;
+        if(!e.id.part_slot)return;
     }
 }
 inline void pass_end_impl(uintptr_t bp,bool shadow){
-    for(auto& s:pass_slots)if(s.active&&s.bp==bp&&s.shadow==shadow){pass_close(s);return;}
+    for(auto& s:pass_slots)if(s.active&&s.bp==bp&&s.shadow==shadow)pass_close(s);
 }
 // Passes never span a tick: an open slot at tick time lost its end hook. Restore it now.
 inline void pass_sweep(){for(auto& s:pass_slots)if(s.active){++pass_unpaired;pass_close(s);}}

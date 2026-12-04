@@ -10,6 +10,7 @@
 #include "heat_keys_HEAT01_v001.h" // HEAT01 v001: heat-family bucket capacity (heat01_burst_cap)
 #include <cwchar>
 namespace kja_tempo_native {
+inline bool (*droidgear53_mode)(uint32_t,unsigned,bool)=nullptr; // DROIDGEAR53
 // Decimal INI value; empty, garbage, NaN, negative or > 10 keeps the default.
 inline float pace_key(const wchar_t* key,float def,const wchar_t* ini){
     wchar_t buf[32]{};GetPrivateProfileStringW(L"kja",key,L"",buf,32,ini);
@@ -60,7 +61,11 @@ inline kja_tempo::Charge charge(kja_tempo::Tempo& t,const kja_cb_event& e,const 
     const float base_pace=starter&&kja_heat_keys::k().blaster13l_balance
         ?std::max(std::max(normal_pace,t.cfg.pace),float(feel->rolls_per_round))
         :normal_pace;
-    return t.charge(r.attacker,fam,have?kja_tempo::attacks_fallback(l):1u,
+    const unsigned attacks=have?kja_tempo::attacks_fallback(l):1u;
+    const bool extra=incoming&&have&&r.kind==KJA_CB_BLASTER&&r.ranged_family==kja_blaster::Rapid&&
+        (w.weapon_class==KJA_W_PISTOL||w.weapon_class==KJA_W_RIFLE)&&
+        droidgear53_mode&&droidgear53_mode(r.attacker,kja_blaster::Rapid,false);
+    return t.charge(r.attacker,fam,attacks+unsigned(extra),
         kja_heat::tempo_pace_in(kja_heat_keys::on(),heat_heavy,incoming,base_pace,HK.pace_in),
         // HEAT01 v001: repeater/heavy (TEMPO family Heavy) bank heat01_burst_cap rolls (outgoing; heat01_burst_cap_in incoming, 0 = DAMAGE01
         // burst_in); the refill stays attacks x pace per round, so the long-run roll rate is unchanged. heat01=0: DAMAGE01 burst exactly.

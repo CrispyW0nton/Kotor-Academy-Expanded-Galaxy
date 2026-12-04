@@ -124,7 +124,11 @@ enum class WallResult {clear,blocked,unavailable};
 struct WallHit {WallResult result=WallResult::unavailable;V point{};};
 // Probe the diagonal, then constrain each signed axis for oblique movement.
 // The room query supplies an impact point, so no face normal is assumed.
-template<class Trace> bool clip_room(Body& body,V previous,Trace& trace){
+template<class Trace> bool clip_room(Body& body,V previous,Trace& trace,
+                                     const V* loot=nullptr,double radius=0.){
+    // The destination is already inside the disc. Separate axis sweeps can
+    // still produce a point outside it, so constrain each accepted segment.
+    const bool contain=loot&&std::hypot(previous.x-loot->x,previous.y-loot->y)<=radius+1e-8;
     const V movement={body.x.x-previous.x,body.x.y-previous.y,0};
     if(length(movement)<1e-6)return true;
     V origin={previous.x,previous.y,std::max(previous.z,body.x.z)};
@@ -156,7 +160,15 @@ template<class Trace> bool clip_room(Body& body,V previous,Trace& trace){
     for(const V axis:{V{movement.x,0,0},V{0,movement.y,0}}){
         if(sweep(axis,distance)==WallResult::unavailable)return false;
         const double amount=length(axis);
-        if(amount>=1e-6)origin=origin+axis*(distance/amount);
+        if(amount<1e-6)continue;
+        const V heading=axis*(1./amount);
+        if(contain){
+            const V relative={origin.x-loot->x,origin.y-loot->y,0};
+            const double along=dot(relative,heading);
+            const double exit=-along+std::sqrt(std::max(0.,along*along+radius*radius-dot(relative,relative)));
+            distance=std::min(distance,std::max(0.,exit));
+        }
+        origin=origin+axis*(distance/amount);
     }
     body.x.x=origin.x;
     body.x.y=origin.y;

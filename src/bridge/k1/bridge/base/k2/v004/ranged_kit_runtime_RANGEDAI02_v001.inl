@@ -236,7 +236,7 @@ void ranged_kit_tick(int i, bool fresh_peer) {
 
 int ranged_bash_route(const kja_cb_event& e, const kja_cb_k2& hb, uint64_t now, uint64_t f,
                       kja_cb::DamageRequest& req) {
-    if (!kja_npc_core::common_gates(e, hb, now, f) || e.kind != KJA_CB_MELEE || e.hand != 0 ||
+    if (!kja_npc_core::common_gates(e, hb, now, f) || e.kind != KJA_CB_MELEE || e.hand > 1 || // DROIDCLOSE53
         e.critical_hint || !e.attack_token || !kja_npcmodes::fresh(nm_peer.qpc, now, f) ||
         nm_peer.host_epoch != hb.host_epoch || nm_peer.area != area ||
         kja_companion::direction(hb, e.attacker, e.target) != 2 || !nat::is_enemy(e.target, e.attacker))
@@ -248,6 +248,10 @@ int ranged_bash_route(const kja_cb_event& e, const kja_cb_k2& hb, uint64_t now, 
     const auto& r = nm_peer.actors[i];
     const bool hkBash=kja_hkai01::tagged(g.reserved[2]) && hkai01_owned(unsigned(i));
     const bool regular_bash=k.pose_kind==kja_droid_close::BashTell && regular_droid_body(i);
+    const bool paired=regular_bash && droidclose53_peer(slot[i]);
+    const bool left=paired && g.right.weapon_class==KJA_W_NONE && kja_blaster::ranged(g.left.weapon_class);
+    const auto& bash_weapon=left?g.left:g.right; // DROIDCLOSE53
+    if(e.hand!=unsigned(left) || (paired && !droidclose53_attack(slot[i])))return 0;
     if (!kja_enemy02::valid(g) || g.hp <= 0 || kja_companion::ally(g) ||
         (g.flags & KJA_NPC_G_BOSS) || ((g.flags & KJA_NPC_G_TRANSFORM_ONLY) && !hkBash && !regular_bash) ||
         (g.effects & (KJA_NPC_E_HELPLESS | KJA_NPC_E_KNOCKDOWN | KJA_NPC_E_FEARED)) ||
@@ -255,7 +259,7 @@ int ranged_bash_route(const kja_cb_event& e, const kja_cb_k2& hb, uint64_t now, 
         r.epoch != k.epoch || r.target != e.target ||
         (!regular_bash && k.pose_kind != kja_ranged02::BashTell) || k.pose_serial != e.attack_token ||
         k.bash_used >= e.attack_token || ms() - k.pose_at > (regular_bash?1250u:650u) ||
-        e.item_id != g.right.object_id || e.weapon_class != g.right.weapon_class) return 0;
+        e.item_id != bash_weapon.object_id || e.weapon_class != bash_weapon.weapon_class) return 0; // DROIDCLOSE53
     const auto* a = kja_npc_core::snapshot_entity(hb, e.attacker);
     const auto* t = kja_npc_core::snapshot_entity(hb, e.target);
     if (!a || a->generation != g.generation || a->hp <= 0) return 0;
@@ -269,8 +273,10 @@ int ranged_bash_route(const kja_cb_event& e, const kja_cb_k2& hb, uint64_t now, 
         return 0;
     }
     if (regular_bash && !regular_droid_bash_hit(i,e,ms()-k.pose_at,k.droid_contact_ms)) return 0;
-    k.bash_used = e.attack_token;
-    req = {e.attacker, e.target, e.item_id, 0, 0, KJA_CB_MELEE, e.location, e.point,
+    if(regular_bash && droidclose53_peer(slot[i]))
+        droidclose53_contact(i,e); // DROIDCLOSE53: commit on CB01 verdict, including a deferred mesh capture.
+    else k.bash_used = e.attack_token;
+    req = {e.attacker, e.target, e.item_id, e.hand, 0, KJA_CB_MELEE, e.location, e.point,
         t ? t->flags : 0u, t ? t->weapon_class : uint32_t(KJA_W_NONE)};
     return 2;
 }

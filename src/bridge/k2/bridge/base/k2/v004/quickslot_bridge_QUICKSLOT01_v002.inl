@@ -114,6 +114,25 @@ void qs01_frame(const kja_script::Sample& scene){
     kja_qs01_native::labels.desc_forced=kja_fpv01::wants_hud();
     const uint64_t now=GetTickCount64();
     unsigned fire=0;
+    if(const LONG pad53=InterlockedExchange(&medpad53_want,0)){ // MEDPAD53: LT + D-pad up / down = quick slot keys 3 / 4 by the pad
+        auto pg=qs01_gate(kja_script::read());
+        const bool kotor=!pg.requested||!pg.action_mode;
+        pg.keys=true;pg.requested=true;pg.action_mode=true; // KOTOR mode too: the same click the mouse gives the slot
+        const auto pb=kja_qs01::gate(pg);
+        const uintptr_t pmi=pb==kja_qs01::Block::none?kja_hud::resolve_main():0;
+        for(int s=1;s<=2;++s)if(pad53&(1L<<s)){
+            const char key=kja_qs01::digit_for_slot(s);
+            if(pb!=kja_qs01::Block::none){qs01_log("MEDPAD53 quick slot by the pad key=%c refused reason=%s",key,kja_qs01::block_name(pb));continue;}
+            if(!pmi){qs01_log("MEDPAD53 quick slot by the pad key=%c result=no_interface",key);continue;}
+            if(qs01_latch.last_fire[s]&&now>=qs01_latch.last_fire[s]&&now-qs01_latch.last_fire[s]<qs01_cfg.guard_ms)continue;
+            qs01_latch.last_fire[s]=now?now:1;
+            const auto r=kja_qs01_native::fire(pmi,s,false);
+            if(r.ok)kja_qs01_native::labels.fired_at[s]=now;
+            if(r.ok&&control.active)qs355_until=now+700; // MEDPAC355: on the controlled character at once
+            qs01_log("MEDPAD53 quick slot by the pad key=%c group=%d mode=%s result=%s entry=%d/%d id=%08x",key,s,kotor?"kotor":"jka",
+                r.fault?"fault":r.ok?"clicked":kja_qs01::pick_name(r.pick),r.index+1,r.count,r.entry);
+        }
+    }
     if(qs01_latch.pending()){
         // A fresh gate (not the frame-start sample): a press latched just before a menu/dialogue/load opened is dropped.
         const auto fresh=qs01_gate(kja_script::read());const auto fresh_block=kja_qs01::gate(fresh);

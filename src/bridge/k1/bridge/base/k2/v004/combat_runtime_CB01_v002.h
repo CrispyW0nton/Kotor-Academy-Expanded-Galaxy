@@ -36,6 +36,7 @@
 #include "stunblock_STUNBLOCK13O_v001.h" // STUNBLOCK13O v001: helpless targets roll through K2 and never present a parry
 #include "heat_native_HEAT01_v001.h" // HEAT01 v001: heat cfg/status, verdict echo, telemetry
 #include "lethality_native_DAMAGE01_v001.h" // DAMAGE01 v002: [kja] combat_lethality preset + incoming funnel status line
+namespace kja_enemy { inline bool droidclose53_routed(const kja_cb_event&); } // DROIDCLOSE53
 namespace kja_cb_native {
 struct Runtime {
     bool enabled=false,native_damage=false,faulted=false,was_active=false;
@@ -44,6 +45,7 @@ struct Runtime {
     void(*diagnostic)(const char*,...)=nullptr;
     void(*saber_feedback)(uint32_t,uint32_t,kja_vec3,unsigned,int,bool,uint32_t,unsigned,uint32_t)=nullptr;
     bool(*droid_impact50)(uint32_t)=nullptr;
+    bool(*droid_vfx53)(const kja_vec3&,uint32_t,uint32_t,uint32_t,unsigned,bool)=nullptr; // DROIDVFX53
     void(*throw_impact355)(uint32_t,kja_vec3,uint32_t,bool)=nullptr; // THROWHIT355: camera kick and blade flash for a thrown saber hit
     void(*saber_accepted)(const kja_cb_verdict&,kja_vec3)=nullptr; // SABERVFX03 value receipt after K2 verdict
     kja_cb::Mapping mapping;
@@ -320,6 +322,10 @@ struct Runtime {
         using namespace kja_throwfix02;
         const bool exact355=cut_route(dismember,false,true,measured)==Cut::exact; // THROWHIT355: without a measured sweep the part nearest the contact is cut
         if(!dismember)return;
+        if(session!=kja_throwfix02::classic_session&&kja_mdrag13s1::droidrag53_hit){
+            if(kja_mdrag13s1::droidrag53_hit(session,state,hit,true,
+                {0,0,measured?&surface:visual_sweep52,false,false,true}))return;
+        }
         if(!exact355&&diagnostic)diagnostic("THROWHIT355 cut target=%08x hit=%u sweep=unmeasured part=nearest",hit.target,hit.sequence);
         if(diagnostic)diagnostic("DISMTRACE01 lethal target=%08x hit=%u generation=%u latency_ms=0 source=%s",
             hit.target,hit.sequence,hit.target_generation,source);
@@ -389,9 +395,11 @@ struct Runtime {
         cut_gate.record(cursor.session,e,true,true,observation==1,damager,kja_cb::now(),kja_cb::frequency(),actor);
         if(observation==1){
             if(kja_mdrag13s1::rag01_enabled)kja_mdrag13s1::rag01_death(e.target,e.target_generation);
-            present_exchange_receipt(e,surface,"DUELDMG13O");
+            if(kja_mdrag13s1::droidrag53_hit&&kja_mdrag13s1::droidrag53_hit(cursor.session,state,e,dismember,{before,int(verdict.damage),&surface}))
+                cut_gate.hits[slot].consumed=true;
+            else present_exchange_receipt(e,surface,"DUELDMG13O");
         }else {
-            queue_death(e,verdict,true,true,false,actor,token,&surface);
+            queue_death(e,verdict,true,true,false,actor,token,&surface,before);
             remember_assist51(e,kill364::resolve(e.target),colour,&surface);
         }
     }
@@ -453,6 +461,7 @@ struct Runtime {
         uintptr_t token=0;
         kja_cb_event hit{};
         kja_mesh_contact::Surface surface{};
+        int hp_before=0,damage=0;
     };
     PendingDeath pending_deaths[16]{};
     bool party_cut_source(uint32_t id){
@@ -480,7 +489,7 @@ struct Runtime {
         return false;
     }
     void queue_death(const kja_cb_event& e,const kja_cb::NativeVerdict& d,bool landed,bool alive,bool dead,bool party,
-                     uintptr_t token,const kja_mesh_contact::Surface* surface=nullptr){
+                     uintptr_t token,const kja_mesh_contact::Surface* surface=nullptr,int hp_before=0){
         if(!kja_dismtrace::config.late_death||!landed||!alive||dead||!token||death_token(e.target)!=token||
            !kja_dismfix01::landed_saber(kja_dism13l::saber(e.weapon_class),d.rolled,d.result,d.damage,1)||
            !kja_dismfix01::native_lethal((d.flags&KJA_CB_VF_KILLED)!=0,d.target_hp))return;
@@ -488,7 +497,7 @@ struct Runtime {
         if(r.why!=kja_dism::WHY_NOT_DEAD_AFTER||r.damager!=e.attacker||
            !kja_dismfix01::within_receipt(kja_cb::now(),e.qpc,kja_cb::frequency()))return;
         for(auto& p:pending_deaths)if(!p.used){
-            p={true,party,surface!=nullptr,cursor.session,state.area_id,token,e,surface?*surface:kja_mesh_contact::Surface{}};
+            p={true,party,surface!=nullptr,cursor.session,state.area_id,token,e,surface?*surface:kja_mesh_contact::Surface{},hp_before,int(d.damage)};
             if(diagnostic)diagnostic("DISM13L death_wait target=%08x hit=%u native_hp=%d",e.target,e.sequence,int(d.target_hp));
             return;
         }
@@ -516,6 +525,11 @@ struct Runtime {
             cut_gate.record(death.session,death.hit,true,true,true,damager,now,freq,death.party);
             if(diagnostic)diagnostic("DISM13L death_confirmed target=%08x hit=%u",death.hit.target,death.hit.sequence);
             if(kja_mdrag13s1::rag01_enabled)kja_mdrag13s1::rag01_death(death.hit.target,death.hit.target_generation);
+            if(kja_mdrag13s1::droidrag53_hit&&kja_mdrag13s1::droidrag53_hit(peer_session,state,death.hit,dismember,
+                {death.hp_before,death.damage,death.exchange?&death.surface:nullptr})){
+                cut_gate.hits[death.hit.sequence%KJA_CB_EVENTS].consumed=true;
+                continue;
+            }
             if(death.exchange)present_exchange_receipt(death.hit,death.surface,"DUELDMG13O_late");
             else after_saber_kill(death.hit,"K2_lethal_late");
         }
@@ -727,6 +741,8 @@ struct Runtime {
                     valid=false;
                 }
                 const bool incoming=routed==2,unarmed=valid&&event.hand==KJA_NPC_HAND_KICK;
+                if(valid&&incoming&&!unarmed&&req.item_id!=KJA_ITEM_NONE&&kja_mdrag13s1::droidparts53_disarmed&&
+                   kja_mdrag13s1::droidparts53_disarmed(state,req.attacker,req.hand))valid=false;
                 if(valid&&enemy.duel_veto&&enemy.duel_veto(event,req,gear,incoming))valid=false; // ECHANI01: duel rules / floors (rejected, no roll)
                 if(melee_refused)valid=false;
                 const bool veto_ok=valid; // DAMAGE01 funnel (party-on-party, ECHANI01 duel floors, MELEE01 veto)
@@ -756,8 +772,9 @@ struct Runtime {
                 const bool special48=!top_stab&&!summon&&!options.rancor02_escape&&valid&&native_damage&&!faulted&&!incoming&&!unarmed&&
                     req.kind!=KJA_CB_BLASTER&&req.attacker==state.player_id&&kja_cb_native::special48_cfg&&
                     kja_cb_native::special48_swing&&kja_cb_native::special48_swing();
+                const bool close53=valid && incoming && kja_enemy::droidclose53_routed(event);
                 const bool heat_group_echo=valid&&native_damage&&!faulted&&tempo.cfg.enabled&&kja_heat_native::group_skip(event,req,incoming);
-                const auto tempo_charge=valid&&native_damage&&!faulted&&!heat_group_echo&&!top_stab&&!special48&&!kja_stunblock13o::roll_every(stunblock13o_guard,incoming)?kja_tempo_native::charge(tempo,event,req,state,gear,unarmed,incoming):kja_tempo::Charge{};
+                const auto tempo_charge=valid&&native_damage&&!faulted&&!heat_group_echo&&!top_stab&&!special48&&!close53&&!kja_stunblock13o::roll_every(stunblock13o_guard,incoming)?kja_tempo_native::charge(tempo,event,req,state,gear,unarmed,incoming):kja_tempo::Charge{};
                 const bool tempo_defended=heat_group_echo||(tempo_charge.bucketed&&!tempo_charge.granted);
                 if(tempo_charge.bucketed&&tempo_charge.granted)kja_heat_native::group_rolled(event,req,incoming); // HEAT01 v001
                 char tempo_text[112];kja_tempo::describe(tempo.cfg,tempo_charge,tempo_text,sizeof tempo_text);
@@ -770,6 +787,9 @@ struct Runtime {
                 auto presentation364=[&](){
                     return kill364::current(originalBody364);
                 };
+                const bool droid_candidate53=dispatch&&droid_vfx53&&droid_impact50&&
+                    (req.kind==KJA_CB_SABER||req.kind==KJA_CB_BLASTER||req.kind==KJA_CB_CONTACT||req.kind==KJA_CB_MELEE)&&
+                    droid_impact50(req.target);
                 if(dispatch){
                     originalBody364=kill364::resolve(req.target);
                     cancel_pending(req.target); // any intervening dispatched hit invalidates attribution
@@ -849,7 +869,7 @@ struct Runtime {
                     const uint32_t dism50_area=state.area_id;
                     const bool dism50_capable=(state.flags&KJA_CB_DISMEMBER_CAPABLE)!=0;
                     const bool dism50_selector=kja_dismtrace::config.enabled&&propose_saber_kill;
-                    if(exact_saber)queue_death(event,detail,landed_cut,was_alive,dead,actor_source,cut_token);
+                    if(exact_saber)queue_death(event,detail,landed_cut,was_alive,dead,actor_source,cut_token,nullptr,target_hp_before);
                     if(receipt_observer && presentation364()){
                         receipt_observer(cursor.session,event,cut_gate.hits[event.sequence%KJA_CB_EVENTS],state);
                         kill364::mark("receipt_observer");
@@ -859,7 +879,20 @@ struct Runtime {
                         const auto victim=read_victim(state,event,true);
                         if(kja_mdrag13s1::same_victim(initial_corpse,victim))offer_death(victim);
                     }
-                    if(presentation364())after_saber_kill(event); // DISMTRACE01: uses only the exact synchronous lethal receipt just recorded
+                    bool droidPart53=false;
+                    if(!fault&&result>0&&detail.rolled&&detail.damage>0&&was_alive&&post_state>=0&&
+                       req.attacker==event.attacker&&req.target==event.target&&
+                       damager==event.attacker&&(req.kind!=KJA_CB_SABER||landed_cut)&&
+                       presentation364()&&kja_mdrag13s1::droidrag53_hit){
+                        auto strike53=event;
+                        strike53.kind=req.kind;
+                        strike53.point=req.point;
+                        const bool handled=kja_mdrag13s1::droidrag53_hit(cursor.session,state,strike53,dismember,
+                            {target_hp_before,int(detail.damage),nullptr,!dead});
+                        droidPart53=dead&&handled;
+                        if(droidPart53)cut_gate.hits[event.sequence%KJA_CB_EVENTS].consumed=true;
+                    }
+                    if(!droidPart53&&presentation364())after_saber_kill(event); // DISMTRACE01: exact synchronous lethal receipt
                     if(was_alive&&dead&&presentation364())poll_assist51(cursor.session,event.target);
                     if(dism50_trace){
                         const auto& receipt=dism50_receipt;
@@ -912,9 +945,18 @@ struct Runtime {
                 kja_stunblock13o::strip(verdict,stunblock13o_guard); // STUNBLOCK13O: no BLADE_DEFENDER / K2_PARRY on a helpless target
                 if(mesh_miss)verdict.flags|=0x10; // MESHCOLL01 TriangleMissFlag; re-arm the unspent JA swing
                 // DROIDFX50: share the presentation receipt word with SLICE01's low 31 bits.
-                if(!mesh_miss&&verdict.status==KJA_CB_VS_ROLLED&&verdict.damage>0&&presentation364()&&
-                   (req.kind==KJA_CB_BLASTER||req.kind==KJA_CB_SABER||req.kind==KJA_CB_CONTACT)&&
-                   droid_impact50&&droid_impact50(req.target))verdict.reserved|=0x80000000u;
+                const bool droid_receipt50=!mesh_miss&&verdict.status==KJA_CB_VS_ROLLED&&verdict.damage>0&&presentation364()&&
+                    (req.kind==KJA_CB_BLASTER||req.kind==KJA_CB_SABER||req.kind==KJA_CB_CONTACT||req.kind==KJA_CB_MELEE)&&
+                    droid_impact50&&droid_impact50(req.target);
+                if(droid_receipt50)verdict.reserved|=0x80000000u;
+                // DROIDVFX53 uses the accepted host verdict, independently of the bolt END matcher.
+                const bool droid_shown53=droid_candidate53&&verdict.status==KJA_CB_VS_ROLLED&&verdict.damage>0&&
+                    verdict.result>=KJA_CB_HIT&&verdict.result<=KJA_CB_AUTO&&presentation364()&&
+                    droid_vfx53(req.point,req.attacker,req.target,event.sequence,req.kind,
+                                (verdict.flags&KJA_CB_VF_KILLED)!=0);
+                if(!droid_shown53&&droid_receipt50&&!incoming&&
+                   req.kind!=KJA_CB_BLASTER&&req.kind!=KJA_CB_SABER&&kja_blaster13n_hook::droid_melee)
+                    kja_blaster13n_hook::droid_melee(req.point,event.sequence,detail.result==2);
                 if(incoming)verdict.flags|=KJA_CB_VF_INCOMING; // ENEMY01: after build_verdict, any status
                 if(detail.rolled&&!fault&&req.kind==KJA_CB_BLASTER&&detail.result==KJA_CB_MISS)
                     kja_blaster_native::miss_text(req.target,state.area_id);
@@ -933,6 +975,12 @@ struct Runtime {
                     incoming?"IN":"OUT",req.kind==KJA_CB_BLASTER?"ranged":unarmed?"kick":"melee",req.attacker,req.target,
                     unsigned(detail.natural),int(detail.bonus),unsigned(detail.defense),unsigned(detail.result),int(detail.damage),int(detail.target_hp),
                     req.source!=KJA_ITEM_NONE,req.ranged_family,tempo_text,event.sequence,cursor.session);
+                if(diagnostic&&detail.rolled&&!fault&&valid&&incoming&&req.kind==KJA_CB_BLASTER&&
+                   kja_tempo_native::droidgear53_mode&&
+                   kja_tempo_native::droidgear53_mode(req.attacker,req.ranged_family,true))
+                    diagnostic("DROIDGEAR53 roll id=%08x target=%08x seq=%u mode=%u d20=%u result=%u dmg=%d",
+                        req.attacker,req.target,event.sequence,req.ranged_family,unsigned(detail.natural),
+                        unsigned(detail.result),int(detail.damage));
                 if(diagnostic&&tempo_defended&&tempo.cfg.log)diagnostic("combat: tempo-defended dir=%s kind=%s attacker=%08x target=%08x hand=%u%s",
                     incoming?"IN":"OUT",req.kind==KJA_CB_BLASTER?"ranged":unarmed?"kick":"melee",req.attacker,req.target,req.hand,tempo_text);
                 if(trace_blade){

@@ -8,6 +8,8 @@
 kja_fpv01::Roots fpv01_roots;
 uintptr_t fpv01_module=0,fpv01_body=0;
 bool fpv01_render=false;
+bool fp53_droid_masked=false; // T3FP53 (Dec 3 2026; director: T3-M4's "first person view clips into his head"): a playable droid is
+bool fp53_droid_body();       // one model with no separate head part, so its body root is hidden in first person instead.
 bool fp356_body_masked=false; // committed private presenter for the current camera pass
 bool fpv02_deferred=false;
 void fpv02_release();
@@ -29,7 +31,66 @@ void headguard355_skin(uintptr_t gob){
         return;
     }}__except(EXCEPTION_EXECUTE_HANDLER){head355.clear();}
 }
-void fpv01_tick(){if(fpv01_logged&&!fpv01_boundary()){
+// FPCLIP53: INT04 owns the actor. FPV01 owns only visibility for the current render pass.
+bool fpclip53_enabled=true, fpclip53_pass=false;
+bool fppad53_eye_enabled=true,fppad53_eye_pass=false; // FPPAD53
+bool fpclip53_native_view();
+void headguard355_restore();
+struct Fpclip53Interaction {
+    uintptr_t module=0;
+    uint64_t hold_since=0;
+    uint32_t actor=0, area=0;
+    unsigned serial=0;
+    bool kept=false, released=false, eye_logged=false;
+} fpclip53_interaction;
+unsigned fpclip53_serial=0;
+
+void fpclip53_release(){
+    auto& x=fpclip53_interaction;
+    if(x.kept&&!x.released){
+        log("FPCLIP53 hide released lease=%u",x.serial);
+        x.released=true;
+    }
+}
+bool fpclip53_context(){
+    return native_enabled&&control.requested&&control.combat_mode==KJA_COMBAT_ACTION&&host.foreground&&
+        !kja_saberunlock::fpcam.on;
+}
+bool fpclip53_holding(){
+    const auto& x=fpclip53_interaction;
+    const auto& h=kja_int04_flow::state.hold;
+    return h.held&&h.since==x.hold_since&&h.player==x.actor&&h.area==x.area;
+}
+bool fpclip53_returning(){
+    return !control.active&&output.player_owner==KJA_OWNER_K2&&
+        (control.lease_now()||control.script_hold||control.resume_wait||control.motion.waiting);
+}
+bool fpclip53_current(uintptr_t module){
+    const auto& x=fpclip53_interaction;
+    return x.serial&&module&&module==x.module&&
+        x.actor==polled_equipment.player_id&&x.area==uint32_t(kja_target02::area);
+}
+bool fpclip53_select(uintptr_t module){
+    if(!fpclip53_enabled||!module||!fpclip53_context())return false;
+    const auto& h=kja_int04_flow::state.hold;
+    auto& x=fpclip53_interaction;
+    if(h.held&&h.player==polled_equipment.player_id&&h.area==uint32_t(kja_target02::area)&&
+        (!fpclip53_current(module)||!fpclip53_holding())){
+        fpclip53_release();
+        x={module,h.since,h.player,h.area,++fpclip53_serial,false,false};
+    }
+    return fpclip53_current(module)&&(fpclip53_holding()||fpclip53_returning())&&
+        !fpclip53_native_view();
+}
+
+void fpv01_tick(){
+    if(fpclip53_interaction.serial&&(!fpclip53_context()||
+        (!fpclip53_holding()&&!fpclip53_returning())||
+        fpclip53_interaction.actor!=polled_equipment.player_id||
+        fpclip53_interaction.area!=uint32_t(kja_target02::area))){
+        fpclip53_release();fpclip53_interaction={};
+    }
+    if(fpv01_logged&&!fpv01_boundary()){
     log("FPV01 first_person off restored=1 handoff=1 faults=%u",fpv01_faults);fpv01_logged=false;}}
 kja_fpv01::Root fpv01_root(uintptr_t g){
     kja_fpv01::Root r{};r.gob=g;
@@ -74,7 +135,8 @@ bool fpv01_graph(uintptr_t body,FpvGraph& graph){
 }
 void fpv01_restore_body(){
     fpvm01_release_pass();fpv02_release();fpv02_deferred=false;
-    fpv01_render=false;fp356_body_masked=false;
+    fpv01_render=false;fp356_body_masked=false;fp53_droid_masked=false;fpclip53_pass=false;
+    fppad53_eye_pass=false;
     if(!fpv01_roots.count)return;
     // Never follow saved object pointers after area/load/equipment replacement.
     __try{
@@ -107,12 +169,17 @@ bool fp356_unresolved_body(uintptr_t body,const char* reason){
 bool fpv01_hide_body(uintptr_t body){
     // Two-phase transaction: validate every identity before the first write.
     FpvGraph graph{};if(fpv01_roots.count||!body)return false;
-    __try{if(!fpv01_graph(body,graph))return fp356_unresolved_body(body,"attachment_graph");}
-    __except(EXCEPTION_EXECUTE_HANDLER){return fp356_unresolved_body(body,"attachment_read");}
+    const auto module=cam_module();
+    const bool interaction_hide=fpclip53_select(module);
+    const bool eye_hide=fppad53_eye_enabled&&interaction_hide;
+    __try{if(!fpv01_graph(body,graph))return !eye_hide&&fp356_unresolved_body(body,"attachment_graph");}
+    __except(EXCEPTION_EXECUTE_HANDLER){return !eye_hide&&fp356_unresolved_body(body,"attachment_read");}
     kja_fpv01::Roots next{};unsigned weapons=0;
     const bool dedicated=fpvm01_exclusive(),hide_weapons=fpc_hide_k2_weapons();
+    const bool droid53=!dedicated&&fp53_droid_body();
+    if(interaction_hide)headguard355_restore(); // Retire older transition marks before capturing the roots.
     const bool neck_hide=mdcam13s1_neck_hide();
-    fpv02_deferred=kja_fpv02::available()&&!hide_weapons&&!dedicated&&!neck_hide;
+    fpv02_deferred=kja_fpv02::available()&&!hide_weapons&&!dedicated&&!neck_hide&&!interaction_hide;
     const unsigned gates=kja_fpv02::hook_seen|(unsigned(kja_fpv02::requested)<<4)|
         (unsigned(hide_weapons)<<5)|(unsigned(dedicated)<<6)|(unsigned(neck_hide)<<7);
     static unsigned reported=~0u;
@@ -123,51 +190,69 @@ bool fpv01_hide_body(uintptr_t body){
     }
     for(unsigned i=0;i<graph.count;++i){
         if(graph.weapon[i])++weapons;
-        if((i==0&&dedicated)||graph.head[i]||(hide_weapons&&graph.weapon[i])||(dedicated&&fpvm01_world_weapon(graph.gob[i]))||graph.holster[i]){
-            __try{if(!next.capture(fpv01_root(graph.gob[i])))return fp356_unresolved_body(body,"attachment_root");}
-            __except(EXCEPTION_EXECUTE_HANDLER){return fp356_unresolved_body(body,"attachment_read");}
+        if(eye_hide||(i==0&&(dedicated||droid53||interaction_hide))||graph.head[i]||(hide_weapons&&graph.weapon[i])||(dedicated&&fpvm01_world_weapon(graph.gob[i]))||graph.holster[i]){
+            __try{if(!next.capture(fpv01_root(graph.gob[i])))return !eye_hide&&fp356_unresolved_body(body,"attachment_root");}
+            __except(EXCEPTION_EXECUTE_HANDLER){return !eye_hide&&fp356_unresolved_body(body,"attachment_read");}
         }
     }
     // 347 can select the body as its first fallback root. Only the current
     // dedicated camera presenter owns that root. Keep the separate attachments.
-    if(!dedicated&&next.count&&next.saved[0].gob==body){
+    if(!dedicated&&!droid53&&!interaction_hide&&next.count&&next.saved[0].gob==body){
         for(unsigned i=1;i<next.count;++i)next.saved[i-1]=next.saved[i];
         --next.count;
     }
-    fpv01_roots=next;fpv01_module=cam_module();fpv01_body=body;fpv01_weapons=weapons;
+    fpv01_roots=next;fpv01_module=module;fpv01_body=body;fpv01_weapons=weapons;
     for(unsigned i=0;i<next.count;++i)*reinterpret_cast<uint8_t*>(next.saved[i].part+0x2c)=0;
-    fp356_body_masked=dedicated;fpv01_render=true;fpvm01_masks_committed(dedicated);return true;
+    fpclip53_pass=interaction_hide;
+    fp356_body_masked=dedicated;fp53_droid_masked=droid53&&next.count&&next.saved[0].gob==body;
+    {static int logged=-1;if(logged!=int(fp53_droid_masked)){logged=int(fp53_droid_masked);log("T3FP53 droid_body_hidden=%d",logged);}}
+    fpv01_render=true;fpvm01_masks_committed(dedicated);return true;
 }
 void fp356_restore_native_body(){
     const auto previous=fpv01_body;fpv01_restore_body();
     __try{if(previous&&fpv01_boundary()&&previous==cam_player_body())fpv01_hide_body(previous);}
     __except(EXCEPTION_EXECUTE_HANDLER){++fpv01_faults;}
 }
+void posecut53_skin(uintptr_t gob);
 void fpv01_before_skin(uintptr_t gob){
     headguard355_skin(gob); // HEADGUARD355
+    posecut53_skin(gob);
     if(!fpv01_render)return;
     __try{
-        if(!fpv01_boundary()||cam_module()!=fpv01_module||cam_player_body()!=fpv01_body){fpv01_restore_body();return;}
+        // The selected camera pass keeps its mask even if the next peer sample is still following or resuming.
+        if((!fpclip53_pass&&!fpv01_boundary())||cam_module()!=fpv01_module||cam_player_body()!=fpv01_body){
+            fpv01_restore_body();return;
+        }
+        if(fpclip53_pass&&gob==fpv01_body&&fpclip53_native_view()){
+            fpclip53_release();fpv01_restore_body();head355_fp=0;return;
+        }
         // A stale/replaced/yielded dedicated scene cannot keep world masks.
-        if(fp356_body_masked&&!fpvm01_exclusive()){
+        if(fp356_body_masked&&!fpvm01_exclusive()&&!fpclip53_pass){
             fp356_restore_native_body();return;
         }
         // Animate can refresh visibility between camera setup and this hook.
-        if(fpv01_roots.count&&fpv01_roots.saved[0].gob==fpv01_body&&!fpvm01_exclusive()){
+        if(fpv01_roots.count&&fpv01_roots.saved[0].gob==fpv01_body&&!fpvm01_exclusive()&&!fp53_droid_masked&&!fpclip53_pass){
             fpv01_restore_body();return;
         }
         // Re-resolve membership first; never touch a detached saved Gob.
         FpvGraph graph{};if(!fpv01_graph(fpv01_body,graph)){fpv01_restore_body();return;}
         for(unsigned k=0;k<graph.count;++k)if(graph.gob[k]==gob){
             const auto r=fpv01_root(gob);
-            for(unsigned i=0;i<fpv01_roots.count;++i)if(fpv01_roots.saved[i].same(r)){
+            const bool hide=fppad53_eye_pass||graph.head[k]||graph.holster[k]||
+                (fpclip53_pass&&(k==0||(graph.weapon[k]&&fpc_hide_k2_weapons())));
+            for(unsigned i=0;i<fpv01_roots.count;++i){
+                auto& saved=fpv01_roots.saved[i];
+                if(!saved.same(r)){
+                    if(!fpclip53_pass||!hide||saved.gob!=gob||!r.model||!r.part||!r.node)continue;
+                    saved=r; // Native rebuilt the root on this still-attached Gob.
+                }
                 auto& byte=*reinterpret_cast<uint8_t*>(r.part+0x2c);
                 // Preserve a newer native visibility value when releasing.
-                if(byte)fpv01_roots.saved[i].visible=byte;
+                if(byte)saved.visible=byte;
                 byte=0;return;
             }
             // An attachment rebuilt after FP camera setup joins the same restore set.
-            if((graph.head[k]||graph.holster[k])&&r.part&&fpv01_roots.capture(r))*reinterpret_cast<uint8_t*>(r.part+0x2c)=0;
+            if(hide&&r.part&&fpv01_roots.capture(r))*reinterpret_cast<uint8_t*>(r.part+0x2c)=0;
             return;
         }
     }__except(EXCEPTION_EXECUTE_HANDLER){++fpv01_faults;fpv01_restore_body();}
@@ -191,6 +276,23 @@ void headguard355_restore(){
 void headguard355(){
     if(!initialized||failed||GetCurrentThreadId()!=game_thread)return;
     headguard355_restore();
+    auto& x=fpclip53_interaction;
+    if(x.serial&&(fpv01_render||(x.kept&&!x.released))&&fpclip53_native_view()){
+        fpclip53_release();
+        if(fpv01_render)fpv01_restore_body();
+        head355_fp=0;return;
+    }
+    if(fpclip53_pass){
+        if(!override_on){fpv01_restore_body();return;}
+        if(!x.kept){
+            x.kept=true;
+            log("FPCLIP53 hide kept lease=%u",x.serial);
+        }
+        if(fppad53_eye_pass&&!x.eye_logged){
+            x.eye_logged=true;
+            log("FPPAD53 interaction eye=render_body lease=%u roots=%u",x.serial,fpv01_roots.count);
+        }
+    }
     const auto now=GetTickCount64();
     if(fpv01_render){head355_fp=now;return;}
     if(!head355_fp||now-head355_fp>2500)return;

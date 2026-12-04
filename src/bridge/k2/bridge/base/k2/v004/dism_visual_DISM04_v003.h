@@ -175,11 +175,14 @@ inline const Profile* resolve(const Config& c,std::string label,std::string mode
     }
     return ambiguous?nullptr:best;
 }
-struct Identity {uint32_t area=0,target=0,generation=0,session=0,epoch=0;uint64_t model_token=0;};
-inline bool same(const Identity& a,const Identity& b){return a.area==b.area&&a.target==b.target&&a.generation==b.generation&&a.session==b.session&&a.epoch==b.epoch&&a.model_token==b.model_token;}
+struct Identity {uint32_t area=0,target=0,generation=0,session=0,epoch=0;uint64_t model_token=0;uint32_t part_slot=0;};
+inline bool same(const Identity& a,const Identity& b){return a.area==b.area&&a.target==b.target&&a.generation==b.generation&&a.session==b.session&&a.epoch==b.epoch&&a.model_token==b.model_token&&a.part_slot==b.part_slot;}
 struct Request {Identity id;uint32_t sequence=0,limb=0;bool lethal=false,saber=false,live=false,party=true,plot=true,immortal=true;V origin,velocity;const Profile* exact_profile=nullptr;bool picked355=false;uint32_t blade_colour=0xffffffffu;
     V spin_axis{0,0,1};float spin=0; // DISM13M F6: world spin axis, rad/s
-    bool checked52=false;V torso52{},point52{},blade52{};};
+    bool checked52=false;V torso52{},point52{},blade52{};
+    bool droid_break53=false,droid_live53=false;
+    unsigned droid_weapon_mask53=0;
+};
 struct Drop {V position,velocity;float ground=0,bottom=0,age=0;bool resting=false;
     bool posed=false;V com;Q spawn,orientation,rest;float rest_bottom=0;std::vector<V> points;
     // DISM13M F6 flight state (motion=false keeps the v002 step).
@@ -257,7 +260,7 @@ struct Observation {bool server=false;uint32_t server_area=0;int hp=0;bool clien
     uintptr_t client_obj=0,client_area=0,gob=0,model=0,root=0;bool ring=false;uint32_t bag=0;};
 // Captured at remember(), plus the phase: 0 server corpse, 1 client corpse after event 0xB, 2 bag (never in c007).
 struct Track {uint32_t area=0;uintptr_t client_obj=0,client_area=0,gob=0,model=0,root=0;uint8_t phase=0;
-    bool ring=false,ring_seen=false,bag_logged=false,area_detached=false;uint32_t bag=0;};
+    bool ring=false,ring_seen=false,bag_logged=false,area_detached=false;uint32_t bag=0;bool droid_live53=false;};
 struct Check {Why why=Why::None;uint8_t phase=0;bool rebound=false,ring_changed=false,bag_refused=false,area_detached=false;};
 // Client object ids carry the high bit (ServerToClientObjectId 0x798160); the invalid sentinel 0x7f000000 does not.
 inline bool valid_bag(uint32_t id){return (id&0x80000000u)!=0&&id!=0xffffffffu;}
@@ -274,11 +277,12 @@ inline bool follow(Track& t,const Observation& o,bool follow_corpse,Check& k){
     if(t.phase==0){
         if(o.server){ // v001 rules, unchanged: same server area, still dead, same client Gob/model/root
             if(o.server_area!=t.area)return fail(Why::Area);
-            if(o.hp>0)return fail(Why::Alive);
+            if(o.hp>0&&!t.droid_live53)return fail(Why::Alive);
+            if(o.hp<=0)t.droid_live53=false;
             if(!o.client)return fail(Why::ClientGone);
             return triple()&&observed();
         }
-        if(!follow_corpse)return fail(Why::ServerGone); // v001 behaviour, now with a reason
+        if(!follow_corpse||t.droid_live53)return fail(Why::ServerGone); // v001 behaviour, now with a reason
         t.phase=1;k.phase=1;k.rebound=true;            // event 0xB deleted the server creature: follow the client corpse
     }
     if(t.phase!=1)return fail(Why::Identity);
@@ -308,6 +312,7 @@ inline bool bag_rebind_ok(const Track& t,const BagObservation& b,const std::stri
 // phase mirrors the backend; life = unpaused seconds since the cut; born orders entries for the long-lived cap.
 struct Entry {Identity id;uint32_t sequence=0,body=0,part=0;const Profile* profile=nullptr;Drop drop;bool hidden=false;
     uint8_t phase=0;float life=0;uint32_t born=0;uint32_t blade_colour=0xffffffffu;
+    bool droid_live53=false;unsigned droid_weapon_mask53=0;
     uint32_t weapon[3]{};unsigned carried=0;}; // DISM13M F1: carried-weapon copy visuals (0 = none) and the carried count
 inline bool (*rag01_step_owner)(const Entry&)=nullptr;
 // DISM52: keep a small set of actual posed exterior points for the room sweeps.
@@ -390,14 +395,27 @@ template<class Backend> struct Runtime {
     bool cut(const Request& r,const std::string& label,const std::string& model,std::string& why){
         auto no=[&](const char* s){why=s;return false;};
         if(!config.enabled||!r.live)return no("disabled");
-        if(!r.lethal||!r.saber)return no("not_lethal_saber");
+        if((!r.lethal&&!r.droid_live53)||(!r.saber&&!r.droid_break53))return no("not_lethal_saber");
         if(r.party||r.plot||r.immortal)return no("protected");
         if(r.id.area!=scope_area||r.id.session!=scope_session)return no("scope");
         auto key=std::make_pair(r.id.target,r.id.generation);
-        if(seen.count(key))return no("replay");if(seen.size()>=4096)return no("receipt_limit");seen.insert(key); // failures are consumed too
+        if(r.id.part_slot){
+            if(!r.droid_break53||std::any_of(entries.begin(),entries.end(),[&](const Entry& e){return same(e.id,r.id);}))
+                return no("droidparts53_replay");
+            // The caller admits one lethal batch. Additional branches share that receipt.
+            if(r.lethal&&!seen.count(key)){
+                if(seen.size()>=4096)return no("receipt_limit");
+                seen.insert(key);
+            }
+        }else{
+            if(seen.count(key))return no("replay");
+            if(seen.size()>=4096)return no("receipt_limit");
+            seen.insert(key);
+        }
         const auto* p=r.exact_profile?resolve(config,label,model,r.limb,&r.exact_profile->joint)
                                      :resolve_legacy(config,label,model,r.limb);
         if(!p||(r.exact_profile&&r.exact_profile!=p))return no("no_profile");
+        if(r.droid_break53&&(!p->mechanical||!r.exact_profile))return no("not_mechanical_profile");
         if(!p->built||!p->reviewed)return no("assets_unqualified");
         // c007 review fix L-d (Claude 2026-10-06): entries now live for the whole corpse lifetime, so at the limit the oldest
         // long-lived (phase>=1, client corpse) entry is disposed with reason=cap instead of refusing the new cut. Live-target
@@ -415,8 +433,9 @@ template<class Backend> struct Runtime {
         const bool evicting=evict!=entries.size(); // L-d remainder: decided now, disposed after push_back
         pending={};pending_active=true;Entry& e=pending;e.id=r.id;e.sequence=r.sequence;e.profile=p;e.drop.position=r.origin;e.drop.velocity=r.velocity;e.drop.bottom=p->bottom;
         e.born=++born_next;e.blade_colour=r.blade_colour;
+        e.droid_live53=r.droid_live53;e.droid_weapon_mask53=r.droid_weapon_mask53;
         e.drop.checked52=r.checked52;e.drop.torso52=r.torso52;e.drop.point52=r.point52;e.drop.blade52=r.blade52;
-        e.drop.motion=config.motion13m;e.drop.spin_axis=r.spin_axis;e.drop.spin=std::isfinite(r.spin)?std::clamp(r.spin,0.f,20.f):0.f; // DISM13M F6
+        e.drop.motion=config.motion13m||r.droid_break53;e.drop.spin_axis=r.spin_axis;e.drop.spin=std::isfinite(r.spin)?std::clamp(r.spin,0.f,20.f):0.f; // DISM13M F6
         try{
         if(!backend.ground(r.id,r.origin,e.drop.ground)||!std::isfinite(e.drop.ground)||e.drop.ground>r.origin.z){abort_pending(true);return no("no_walkmesh");}
         if(!p->subtree||p->has_patch){e.body=backend.create(p->subtree?p->patch:p->body,true,r.id,r.origin);

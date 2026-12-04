@@ -36,39 +36,69 @@ bool diagnostic_due264(int i, const char* action, const kja_enemy_ownership::Wit
 }
 
 
-bool read_suppression_peer02(kja_npc_ja& current, uint64_t& now) const {
+bool read_suppression_peer02(kja_npc_ja& current, uint64_t& now, DroidChurnDetail* detail = nullptr) const {
     if (!live() || nat::faulted || !frame_ok || owner.disabled || !in.requested || !in.action ||
         in.loading || in.scripted || in.gui || in.paused || !in.focus || !mapping.data ||
-        !suppression_scope02 || !suppression_scope02()) return false;
-    if (!kja_npc::read(mapping.data->ja, current)) return false;
+        !suppression_scope02 || !suppression_scope02()) {
+        if (detail) *detail = {"scope:runtime_live,native_fault,frame_ok,owner_disabled",
+                               live(),nat::faulted,frame_ok,owner.disabled};
+        return false;
+    }
+    if (!kja_npc::read(mapping.data->ja, current)) {
+        if (detail) *detail = {"peer_read:copied",0};
+        return false;
+    }
     now = kja_npc::now();
-    return kja_enemy_ownership::peer_live(current, seat_session02, seat_host02, now, freq);
+    const bool live_peer = kja_enemy_ownership::peer_live(current, seat_session02, seat_host02, now, freq);
+    if (!live_peer && detail)
+        *detail = {"peer_live:session,required_session,required_host,flags",
+                   current.producer_session,seat_session02,seat_host02,current.flags};
+    return live_peer;
 }
 
-int live_slot02(uint32_t id, uintptr_t expected = 0) const {
-    if (!live() || id == player || id == NONE) return -1;
+int live_slot02(uint32_t id, uintptr_t expected = 0, DroidChurnDetail* detail = nullptr) const {
+    const auto fail = [&](DroidChurnDetail why) {
+        if (detail) *detail = why;
+        return -1;
+    };
+    if (!live() || id == player || id == NONE)
+        return fail({"runtime_gate:live,player,none",live(),id==player,id==NONE});
     const int i = owner.find_owning(id);
-    if (i < 0 || owner.slot[i].state != KJA_NPC_OWNED || !slot[i].identity02) return -1;
+    if (i < 0 || owner.slot[i].state != KJA_NPC_OWNED || !slot[i].identity02)
+        return fail({"slot_gate:index,state,identity",i,i<0?0u:owner.slot[i].state,
+                     i>=0&&slot[i].identity02});
     const uintptr_t current_actor = nat::creature(id);
-    if (current_actor != slot[i].identity02 || (expected && expected != current_actor)) return -1;
+    if (current_actor != slot[i].identity02 || (expected && expected != current_actor))
+        return fail({"actor_identity:present,matches,expected_matches",
+                     current_actor!=0,current_actor==slot[i].identity02,!expected||expected==current_actor});
     const auto* current = snapshot_entity(combat_context, id);
     if (!current || !kja_cb::valid(*current) || current->hp <= 0 ||
-        current->generation != owner.slot[i].generation || combat_context.area_id != area) return -1;
+        current->generation != owner.slot[i].generation || combat_context.area_id != area)
+        return fail({"snapshot:present,hp,gen,area",current!=nullptr,current?current->hp:0,
+                     current?current->generation:0u,combat_context.area_id});
 
     kja_npc_ja status{};
     uint64_t now = 0;
-    if (!read_suppression_peer02(status, now)) return -1;
+    if (!read_suppression_peer02(status, now, detail)) return -1;
     kja_npc_grant seat{};
     owner.publish(i, seat);
-    if (!kja_enemy_ownership::seat_live(seat, status.status[i], id, current->generation, now, freq)) return -1;
+    const auto& echo = status.status[i];
+    if (!kja_enemy_ownership::seat_live(seat, echo, id, current->generation, now, freq))
+        return fail({"seat_echo:state,exact,fresh,entity",echo.state,kja_npc::echoes(echo,seat),
+                     kja_npc::fresh(echo.qpc,now,freq),echo.entity});
 
     nat::Facts facts{};
-    if (!nat::facts(id, facts, false) || !facts.valid || facts.hp <= 0 || facts.area != area ||
-        facts.dialog_owner != DIALOG_NONE || facts.scripted_queue) return -1;
+    if (!nat::facts(id, facts, false) || !facts.valid || facts.hp <= 0 || facts.area != area)
+        return fail({"native_facts:valid,hp,area,commandable",facts.valid,facts.hp,facts.area,facts.commandable});
+    if (facts.dialog_owner != DIALOG_NONE || facts.scripted_queue)
+        return fail({"native_authority:dialog_owner,script_queue,hp,head",
+                     facts.dialog_owner,facts.scripted_queue,facts.hp,facts.head});
     const bool effect = (slot[i].effects.mask & (KJA_NPC_E_KNOCKDOWN | kja_stun::hold_bits)) != 0;
     // The native impact can make a victim uncommandable before upkeep refreshes its effect mask.
     if (!facts.commandable && !effect &&
-        !(gripctrl_native_hold02 && gripctrl_native_hold02(id))) return -1;
+        !(gripctrl_native_hold02 && gripctrl_native_hold02(id)))
+        return fail({"commandable:commandable,effect_mask,hp,head",
+                     facts.commandable,slot[i].effects.mask,facts.hp,facts.head});
     return i;
 }
 

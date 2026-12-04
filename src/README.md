@@ -14,6 +14,8 @@ Artwork, audio and game-derived files are not covered (see the main README).
 
 The same OpenJK source also comes as `KJA_OpenJK_source_*.zip` with each release.
 
+This folder matches v0.2.6: the bridge builds `kja-bridge-k2.dll` f672c27f… (KOTOR II) and d2065c5f… (KOTOR I); OpenJK builds the two `jagamex86_64.dll` of v0.2.6 (hashes in `openjk/BUILD.md`).
+
 ## Building
 
 **Launcher**
@@ -27,6 +29,7 @@ cd setup
 pyinstaller KJA-Setup.spec
 ```
 Put `kja-dl.exe` (built from `downloader/`), its `LICENSE-GPL-3.0.txt` and `THIRD_PARTY_NOTICES.md` next to the spec first; Setup bundles them.
+The spec builds the current Setup (v28, `kja_setup_app_v027e.py`). The built-in mods catalog (`builtin_provenance_v001.json`) is made per release and is not in this repository; see the comment in the spec.
 Setup also needs `7z.exe` / `7z.dll` (7-Zip, LGPL) and `innoextract.exe` (zlib licence) next to it. They come in `KJA-tools.zip` on each release, with their licences.
 
 **Backend**

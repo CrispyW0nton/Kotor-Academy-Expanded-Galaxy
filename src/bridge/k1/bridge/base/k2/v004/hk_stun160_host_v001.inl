@@ -114,6 +114,7 @@ void hk160Stun(kja_enemy::Runtime& rt,unsigned i,HkAttackLease& lease,const kja_
     bool applied=false;
     const bool resolved=hk160StunEffect(vm,g.object_id,target.id,lease.stunItem.spell==116?15:20,saved,applied);
     lease.stunDone=peer.kitTell;
+    if(resolved)rt.device_cue53(g.object_id,target.id,lease.stunItem.spell);
     log("HUNTERTACTICS160 stun_commit host=%u id=%08x gen=%u epoch=%u cue=%u target=%08x tgen=%u item=%08x before=%u after=%u will=%d cap_ms=1250 applied=%d resolved=%d damage=0",
         lease.key.host,g.object_id,g.generation,g.owner_epoch,peer.kitTell,target.id,target.generation,
         lease.stunItem.item,unsigned(before),unsigned(after),saved,int(applied),int(resolved));

@@ -6,7 +6,7 @@
 // incomplete; [enemyai08] devices remains 0. No pointer survives a call.
 namespace kja_e08_native {
 inline bool faulted=false;
-inline int equipped(uintptr_t c,kja_e08::Item (&out)[32],bool hkRocket=false){
+inline int equipped(uintptr_t c,kja_e08::Item (&out)[32],bool hkRocket=false,bool expanded53=false){
     if(faulted||!c)return 0;
     __try{
         using kja_cb_native::field;int count=0;uint32_t seen[20]{};int ns=0;
@@ -17,7 +17,9 @@ inline int equipped(uintptr_t c,kja_e08::Item (&out)[32],bool hkRocket=false){
             for(unsigned p=0;p<256&&count<32;++p){
                 const auto prop=reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t,int)>(0x604260)(it,int(p));if(!prop)break;
                 if(field<uint16_t>(prop,0)!=10)continue;const auto spell=field<uint16_t>(prop,2);
-                if(kja_e08::family(spell)==kja_e08::NoFamily && !(hkRocket&&spell==190))continue;
+                const auto family=kja_e08::family(spell);
+                if(family==kja_e08::NoFamily&&!(hkRocket&&spell==190))continue;
+                if(!expanded53&&kja_e08::expanded(family))continue;
                 const uint8_t sub=field<uint8_t>(prop,17);const auto cost=field<uint16_t>(prop,6);
                 if(!field<uint8_t>(prop,12)||(sub!=255&&!(field<uint32_t>(it,0x2d4)&(1u<<(sub&31)))))continue;
                 const auto uses=reinterpret_cast<uint16_t(__thiscall*)(uintptr_t,uint8_t)>(0x603b50)(it,uint8_t(p));
@@ -29,10 +31,10 @@ inline int equipped(uintptr_t c,kja_e08::Item (&out)[32],bool hkRocket=false){
         return count;
     }__except(EXCEPTION_EXECUTE_HANDLER){faulted=true;return 0;}
 }
-inline bool dispatch(uintptr_t c,const kja_e08::Item& wanted,uint32_t target,bool hkRocket=false){
+inline bool dispatch(uintptr_t c,const kja_e08::Item& wanted,uint32_t target,bool hkRocket=false,bool expanded53=false){
     // Re-enumerate live equipment after ownership release: charge depletion,
     // transfers, upgrades and changed property indices invalidate the request.
-    kja_e08::Item current[32]{};const int n=equipped(c,current,hkRocket);bool found=false;
+    kja_e08::Item current[32]{};const int n=equipped(c,current,hkRocket,expanded53);bool found=false;
     for(int i=0;i<n;++i)found|=current[i].item==wanted.item&&current[i].property==wanted.property&&current[i].spell==wanted.spell;
     if(!found||faulted)return false;
     __try{

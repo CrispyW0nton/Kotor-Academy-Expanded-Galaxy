@@ -275,6 +275,13 @@ void overlay(uintptr_t mi, float dt) {
     if (out.hits != seen_hits) { mark_kind = 1; mark_qpc = kja::now(); ++hit_marks; }
     else if (out.contacts != seen_contacts && mark_kind != 1) { mark_kind = 2; mark_qpc = kja::now(); ++contact_marks; }
     seen_hits = out.hits; seen_contacts = out.contacts;
+    { // HITMARK53 (Dec 3 2026, director: "make shoot to bash have a hit marker when shooting a container that is locked")
+        static uint32_t seen_bash = 0, bash_told = 0;
+        if (kja_bashlive::mark_serial != seen_bash) { seen_bash = kja_bashlive::mark_serial;
+            if (kja_bashlive::mark_damage) { mark_kind = 1; mark_qpc = kja::now(); ++hit_marks; }
+            else if (mark_kind != 1) { mark_kind = 2; mark_qpc = kja::now(); ++contact_marks; }
+            if (bash_told < 4) { ++bash_told; log("HITMARK53 shoot-to-bash mark kind=%d damage=%d", mark_kind, int(kja_bashlive::mark_damage)); } }
+    }
     if (!owns_reticle() || !wglGetCurrentContext()) return;
     const bool ranged = kja_blaster::ranged(polled_equipment.right.weapon_class) || kja_blaster::ranged(polled_equipment.left.weapon_class);
     if (!ranged && cfg.melee == 0) return;

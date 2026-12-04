@@ -27,8 +27,11 @@ inline void command_axes(float x,float y,int& forward,int& right){
     right=int(std::lround(x/largest*magnitude*127.f));forward=int(std::lround(y/largest*magnitude*127.f));
 }
 constexpr unsigned PadLB=0x100,PadRB=0x200,PadY=0x8000,PadBack=0x20,PadStart=0x10;
+// PAD53 (Dec 3 2026): the rest of an Xbox pad. Held buttons are published as one mask; the native side maps them onto the
+// player's own key bindings. Back / Start stay with the mode-switch chord.
+constexpr unsigned PadUp=0x1,PadDown=0x2,PadLeft=0x4,PadRight=0x8,PadL3=0x40,PadR3=0x80,PadA=0x1000,PadB=0x2000,PadX=0x4000;
 struct PadSample {bool connected=false;unsigned buttons=0,rt=0,lt=0;int lx=0,ly=0,rx=0,ry=0;};
-struct PadResult {bool attack=false,cast=false,toggle=false,guard=false;int wheel=0;float x=0,y=0,lookx=0,looky=0;};
+struct PadResult {bool attack=false,cast=false,toggle=false,guard=false;int wheel=0;float x=0,y=0,lookx=0,looky=0;unsigned held=0;};
 struct Pad {
     bool seen=false,prior_allow=false,prior_world=false,left_ready=false,right_ready=false,trigger_ready=false,guard_ready=false;
     unsigned prior_buttons=0,blocked=0;bool chord_armed=false;uint64_t context=0;uint32_t revision=0,epoch=0;
@@ -51,7 +54,9 @@ struct Pad {
             o.attack=trigger_ready&&s.rt>30;
             if(s.lt<=30)guard_ready=true;
             o.guard=guard_ready&&s.lt>30;
-            o.cast=(edge&PadY)!=0;o.wheel=((edge&PadRB)?1:0)-((edge&PadLB)?1:0);
+            // PAD53: LB = Force, D-pad left / right = Force power; everything held (minus what was down on entry) goes out as a mask.
+            o.cast=(edge&PadLB)!=0;o.wheel=((edge&PadRight)?1:0)-((edge&PadLeft)?1:0);
+            o.held=s.buttons&~blocked&~(PadBack|PadStart);
         }
         seen=true;context=identity;revision=equipment_revision;epoch=host_epoch;prior_allow=allow;prior_world=world;prior_buttons=s.buttons;return o;
     }

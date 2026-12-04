@@ -47,6 +47,7 @@
 // C009DFIX D3: the gate runs with door_bash_lease forced on (live bash never creates a lease; that key is the v003 path's).
 // Game thread only. Every K2 call is SEH-guarded; no engine pointer is kept across calls that can run scripts.
 #pragma once
+#include "shootbash_SHOOTBASH53_v001.h"
 #include "bash03_BASH03_v001.h"          // kja_bash03 (threat, the v003 doorbash frame) -> kja_doorbash, kja_int03/04, kja_cb
 #include "combat_round_gate_CB01_v001.h" // kja_cb_gate::original: K2's ResolveAttackRoll without the KJA player-round gate
 #include <cmath>
@@ -62,9 +63,11 @@ constexpr uint32_t none=kja_int03::none;
 struct Config {
     bool enabled=false; // [kja] bash_live (0): 0 = candidate009 v003 (K2's own Bash via the target menu, INT04 hold and lease)
     bool roll=false;    // [kja] bash_live_roll (0): 0 = every touching swing hits (forced-result branch); 1 = K2's d20 roll
+    bool shot=true;     // [kja] shoot_bash_live (1, SHOOTBASH53 v005): a bolt on a lock applies the weapon's damage directly; 0 = each bolt starts K2's own Bash
 };
 inline Config cfg;
 inline void (*report)(const char*,...)=nullptr;
+inline uint32_t mark_serial=0;inline bool mark_damage=false; // HITMARK53: one per bolt that lands on a locked door / container (AIM13N overlay)
 #define BASHLIVE_LOG(...) do{if(::kja_bashlive::report)::kja_bashlive::report(__VA_ARGS__);}while(0)
 
 // ---------------------------------------------------------------- pure ----
@@ -254,6 +257,33 @@ inline void hit_object(const db::Contact& c,uint64_t now){
         before.state,after.state,s.total,s.result,s.natural,int(s.forced),s.extras,outcome_name(o),c.seq,c.swing);
     if(o==Outcome::no_damage)show_no_damage(c.object_id,now);
 }
+// SHOOTBASH53 v005 (Dec 3 2026): one blaster bolt that reached a locked door or container. The same direct damage as a live
+// swing (K2's own damage roll for the weapon in the right hand against the object's hardness), with no reach limit and no
+// prompt-line refusals: a bolt that strays onto an unlocked or open object is simply ignored.
+inline void shot_object(const db::Contact& c,uint64_t now){
+    kja_int03::Native n;
+    if(!kja_int03::native_safe(n)){++stats.refused;return;}
+    Facts f;
+    if(!read_facts(n,c.object_id,f)){++stats.faults;return;}
+    f.base.dist=0.f;
+    const Why w=decide(f,db::cfg);
+    if(w!=Why::ok){++stats.refused;
+        if(w!=Why::not_locked&&w!=Why::open&&once.first(c.object_id,w))
+            BASHLIVE_LOG("SHOOTBASH53 refused obj=%08x kind=%s reason=%s",c.object_id,kja_int03::kind_name(f.base.kind),db::why_name(w));
+        return;}
+    db::Sample before;db::read_sample(n,c.object_id,f.base.kind,before);
+    Strike s;bool fault=false;
+    const int r=strike(n.pid,c.object_id,n.area,0,true,s,fault); // rolled: K2's own d20 (director: "rolled bash hits")
+    if(r<0){if(fault)++stats.faults;else ++stats.rejected;
+        BASHLIVE_LOG("SHOOTBASH53 hit obj=%08x action=%s result=%d",c.object_id,fault?"fault":"rejected",s.result);return;}
+    db::Sample after=before;{kja_int03::Native m;if(kja_int03::native_safe(m))db::read_sample(m,c.object_id,f.base.kind,after);}
+    const Outcome o=classify(before,after,r==1);
+    ++stats.hits;stats.last=c.object_id;stats.last_damage=s.total;
+    mark_damage=o==Outcome::destroyed||o==Outcome::opened||o==Outcome::damaged;++mark_serial; // HITMARK53
+    BASHLIVE_LOG("SHOOTBASH53 hit obj=%08x kind=%s weapon=%u hp %d->%d state=%d->%d dmg=%d roll=%d result=%d outcome=%s",c.object_id,
+        kja_int03::kind_name(f.base.kind),c.weapon_class,before.hp,after.hp,before.state,after.state,s.total,s.natural,s.result,outcome_name(o));
+    if(o==Outcome::no_damage)show_no_damage(c.object_id,now);
+}
 // One ring contact (the frame loop body; tests call it directly). DOORBASH01's gate decides, with one difference: the per-target
 // cooldown runs from the last swing that reached the object and is never restarted by a cooldown refusal (DOORBASH01 notes every
 // refusal; with one hit per swing, a director swinging faster than door_bash_cooldown_ms would otherwise never hit again).
@@ -268,7 +298,7 @@ inline Why on_contact(const db::Contact& c,db::Context x,uint64_t now){
     hit_object(c,now);return g;
 }
 // Replaces kja_bash03::doorbash_frame in the bridge. bash_live=0: that frame itself (candidate009 v003).
-inline void doorbash_frame(const db::Frame& fr,unsigned clicks){
+inline void melee_frame(const db::Frame& fr,unsigned clicks){
     if(!cfg.enabled){kja_bash03::doorbash_frame(fr,clicks);return;}
     const uint64_t now=fr.x.now_ms;
     kja_bash03::track(now,fr.x.scene); // a native Bash still pending from before (never started by a swing while bash_live=1)
@@ -294,6 +324,32 @@ inline void doorbash_frame(const db::Frame& fr,unsigned clicks){
         c.age_ms=fr.qpc_now>=rc.qpc?(fr.qpc_now-rc.qpc)*1000/(fr.qpc_freq?fr.qpc_freq:1):0;
         on_contact(c,fr.x,now);
     }
+}
+inline void doorbash_frame(const db::Frame& fr,unsigned clicks){
+    const bool was_pending=db::pending.active;
+    melee_frame(fr,clicks);
+
+    const auto receipt=kja_shootbash53::relay.take();
+    if(!receipt.hit.object||was_pending||db::pending.active||!kja_vfx::fresh(receipt.hit.qpc))return;
+    const uint64_t now=fr.x.now_ms;
+    if(db::last_shot_start&&now-db::last_shot_start<250)return;
+
+    db::Contact contact{};
+    contact.seq=receipt.sequence;
+    contact.object_id=receipt.hit.object;
+    contact.player_id=receipt.player;
+    contact.weapon_class=receipt.weapon;
+    if(cfg.shot){ // SHOOTBASH53 v005: the bolt itself hurts the lock; no Bash action, no hold
+        db::Config gc=db::cfg;gc.lease=true;
+        if(db::gate(contact,fr.x,gc,db::limiter,true)!=Why::ok)return;
+        db::last_shot_start=now;
+        shot_object(contact,now);
+        return;
+    }
+    if(db::gate(contact,fr.x,db::cfg,db::limiter,true)!=Why::ok)return;
+    const Kind kind=receipt.hit.kind==kja_vfx_hit::door?Kind::door:Kind::placeable;
+    db::handle(contact,now,kind,receipt.area);
+    if(db::pending.active&&db::pending.shot){db::last_shot_start=now;db::last_shot_target=contact.object_id;}
 }
 inline void status(){
     BASHLIVE_LOG("BASHLIVE01 v001 status enabled=%d roll=%d contacts=%u hits=%u destroyed=%u opened=%u damaged=%u no_damage=%u missed=%u "

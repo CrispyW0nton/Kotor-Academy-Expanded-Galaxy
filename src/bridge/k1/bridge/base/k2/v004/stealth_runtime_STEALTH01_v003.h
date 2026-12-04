@@ -9,6 +9,18 @@ inline uint32_t session=0,peer_session=0,torn=0,releases=0,refused=0;
 struct Loss {uint32_t id=0,gen=0,owner=0,frame=0;bool pending=false;};
 inline Loss loss[7]{};inline uint32_t waiting=0;
 inline void loss_reset(unsigned slot){if(slot<7)loss[slot]={};}
+// STEALTHHOLD53 (Dec 3 2026): a live enemy was handed back to the game's round AI the moment the game's own perception list
+// dropped the player (about 20 m), mid-fight. An owned enemy now keeps its live controller for [kja] stealth_hold_ms after its
+// last native knowledge, with that knowledge remembered for the peer, unless the player is in stealth mode (then the old rule
+// applies at once). The window does not run in pause / menus. 0 = old behaviour.
+inline uint32_t hold_ms=8000,holds=0,hold_expired=0;
+struct Hold {uint32_t id=0,owner=0,frame=0;uint64_t known=0,seen=0;bool told=false;};
+inline Hold held[7]{};
+inline void hold_known(unsigned slot,const kja_npc_grant& g){if(slot>=7)return;const uint64_t now=GetTickCount64();
+    Hold& h=held[slot];h.id=g.object_id;h.owner=g.owner_epoch;h.known=h.seen=now;h.frame=0;h.told=false;}
+inline bool hold(const kja_cb_k2& cb,unsigned slot,const kja_npc_grant& g);
+inline bool holding(unsigned slot,const kja_npc_grant& g){return slot<7&&hold_ms&&held[slot].id==g.object_id&&
+    held[slot].owner==g.owner_epoch&&held[slot].frame&&out.frame-held[slot].frame<=2;}
 // c007 review fix H1 (Claude 2026-10-06): an ownership-loss verdict exists only on a live frame with a fresh, settled JA
 // peer. Pause/menu/focus loss (context_live=false), a stale ack (>250 ms, e.g. the first live frames after a long pause),
 // an epoch/area/player mismatch and the one-frame reconnect handshake (ready=false) are NOT "no knowledge": the owned slot
@@ -27,13 +39,32 @@ inline bool release_ready(const kja_cb_k2& cb,unsigned slot,const kja_npc_grant&
 // true = release the slot now (live, fresh peer, no native knowledge, flights drained).
 template<class CanOwn> inline bool upkeep_release(const kja_cb_k2& cb,unsigned slot,const kja_npc_grant& g,CanOwn can){
     if(!evaluable())return false;
-    if(can()){loss_reset(slot);return false;}
+    if(can()){loss_reset(slot);hold_known(slot,g);return false;}
+    if(hold(cb,slot,g))return false; // STEALTHHOLD53
     return release_ready(cb,slot,g);
 }
 inline uint64_t freq=1;inline void(*log)(const char*,...)=nullptr;
+inline bool hold(const kja_cb_k2& cb,unsigned slot,const kja_npc_grant& g){
+    if(!hold_ms||slot>=7)return false;
+    Hold& h=held[slot];const uint64_t now=GetTickCount64();
+    if(h.id!=g.object_id||h.owner!=g.owner_epoch){h={};h.id=g.object_id;h.owner=g.owner_epoch;h.known=h.seen=now;} // a new owner: its own window
+    if(now-h.seen>500)h.known+=now-h.seen; // pause, menu, focus loss: the window does not run
+    h.seen=now;
+    kja_stealth_native::Cache pc;
+    if(!kja_stealth_native::snapshot(cb.player_id,cb.area_id,pc)||pc.mode)return false; // a stealthed player: the old rule
+    if(now-h.known>=hold_ms){
+        if(h.told){h.told=false;++hold_expired;
+            if(log&&hold_expired<=48)log("STEALTHHOLD53 expired observer=%08x slot=%u owner=%u hold_ms=%u",g.object_id,slot,g.owner_epoch,hold_ms);}
+        return false;}
+    h.frame=out.frame?out.frame:1;
+    if(!h.told){h.told=true;++holds;
+        if(log&&holds<=48)log("STEALTHHOLD53 keep observer=%08x slot=%u owner=%u hold_ms=%u",g.object_id,slot,g.owner_epoch,hold_ms);}
+    return true;
+}
 inline void configure(const wchar_t* ini,DWORD thread,void(*logger)(const char*,...)){
     // Invoked only after bridge exact_exe() acceptance; no standalone injection path.
     log=logger;enabled=GetPrivateProfileIntW(L"kja",L"stealth01",0,ini)!=0;
+    hold_ms=GetPrivateProfileIntW(L"kja",L"stealth_hold_ms",8000,ini); // STEALTHHOLD53
     kja_stealth_native::thread=thread;kja_stealth_native::qualified=true;freq=kja_stealth::frequency();
     session=uint32_t(kja_stealth::clock())^(GetCurrentProcessId()<<16)^kja_stealth::Capability;if(!session)session=1;
 }
@@ -84,7 +115,11 @@ inline void publish(const kja_cb_k2& cb,const kja_npc_k2& npc){
             if(!kja_stealth_native::motion(g.object_id,g.generation,g.owner_epoch,out.motion[i+1])||out.motion[i+1].area!=cb.area_id){
                 out.motion[i+1].valid=0;c.valid=false;
             }
-            targets(cb,g.object_id,[&](uint32_t target,uint32_t gen){kja_stealth::append(out,kja_stealth_native::pair(c,g.generation,g.owner_epoch,target,gen));});
+            const bool remembered=holding(i,g)&&c.valid; // STEALTHHOLD53: the peer keeps the knowledge the hold keeps
+            targets(cb,g.object_id,[&](uint32_t target,uint32_t gen){auto p=kja_stealth_native::pair(c,g.generation,g.owner_epoch,target,gen);
+                if(remembered&&target==cb.player_id&&p.sample!=kja_stealth::Unknown&&!kja_stealth::detected(p.sample,p.native_bits)){
+                    p.sample=kja_stealth::Cached;p.native_bits|=kja_stealth::Seen;}
+                kja_stealth::append(out,p);});
         }
     }
     kja_stealth::write(mapping.data->k2,out);

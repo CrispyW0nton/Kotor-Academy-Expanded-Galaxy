@@ -2,15 +2,19 @@
 
 
 a = Analysis(
-    ['kja_setup_app_v025.py'],
+    ['kja_setup_app_v027e.py'],   # Setup v28 (v0.2.6)
     pathex=['.'],
     binaries=[],
-    datas=[('kja-dl.exe', '.'), ('LICENSE-GPL-3.0.txt', '.'), ('THIRD_PARTY_NOTICES.md', '.'), ('GoldIcon_v004.ico', '.'), ('setup_lockup_440.png', '.')],
-    hiddenimports=[],
+    # builtin_provenance_v001.json: the built-in mods catalog of the release Setup serves (generated from that release's manifest;
+    # kja_usermods_v002.py pins its SHA-256 in CATALOG_SHA256). It is not in this repository (24 MB); without it the Mods page
+    # reports built-in mods as unavailable and everything else works.
+    datas=[('k1_selection_v002.json', '.'), ('kja-dl.exe', '.'), ('LICENSE-GPL-3.0.txt', '.'), ('THIRD_PARTY_NOTICES.md', '.'), ('GoldIcon_v004.ico', '.'),
+           ('setup_lockup_440.png', '.'), ('PYKOTOR_LICENSE_LGPL-3.0.txt', '.'), ('builtin_provenance_v001.json', '.')],
+    hiddenimports=__import__('PyInstaller.utils.hooks', fromlist=['collect_submodules']).collect_submodules('pykotor'),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['PyQt5', 'PyQt6', 'PySide2', 'PySide6', 'qtpy', 'OpenGL', 'OpenGL_accelerate', 'glm'],   # Setup is Tk
     noarchive=False,
     optimize=0,
 )

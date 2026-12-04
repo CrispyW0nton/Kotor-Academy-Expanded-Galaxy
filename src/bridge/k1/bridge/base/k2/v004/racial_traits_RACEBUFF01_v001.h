@@ -8,7 +8,7 @@ inline constexpr int effect_spell=300;
 // TRAITS v003 (Claude 2026-11-10): this is the sha256 of kja_rb_traits.tsv, not a catalog digest. It carried the name catalog_sha, so the bridge
 // driver's catalog re-seal overwrote it with the recipe catalog digest; configure_racial_catalog() then never matched and no racial
 // trait was granted or pulsed. The value now lives under a name the re-seal pattern does not match.
-inline constexpr const char* traits_file_sha256="5f70093789bb50787c7e6978c3c5f60c01caf435b441e14cddbf2f48c703b1b2";
+inline constexpr const char* traits_file_sha256="5bab4a6bce74b8f6256b8dd8a0df492bc7240966cd0e546f1c1a6eea3b30ddb4";
 inline constexpr const char* catalog_sha=traits_file_sha256;
 inline constexpr const char* recipe_catalog_file_sha="795a7bfa1561b6e20870760d85ba249e36a0de5dc4388ac5aa3d2657550c76c1";
 inline constexpr Trait traits[]={
@@ -31,7 +31,17 @@ inline constexpr Trait traits[]={
  {"devaronian",266,136578,136579,"Racial traits: immune to poison. Drawback: -2 Wisdom."},
  {"duros",267,136580,136581,"Racial traits: +2 Intelligence; Computer Use +2. Drawback: -2 Constitution."},
  {"keldor",268,136582,136583,"Racial traits: +2 Wisdom. Drawback: -2 Constitution."},
- {"trandoshan",269,136584,136585,"Racial traits: +2 Strength; regenerates 1 HP every 6 seconds. Drawback: -2 Dexterity."}
+ {"trandoshan",269,136584,136585,"Racial traits: +2 Strength; regenerates 1 HP every 6 seconds. Drawback: -2 Dexterity."},
+ // v004 (Dec 3 2026): the nine SWTOR species. The two strrefs are the KOTOR II ones; nothing reads them (feat.2da and the scripts carry each game's own).
+ {"sith",278,136790,136791,"Racial traits: +2 Charisma; all saving throws against Force powers +2. Drawback: -2 Wisdom."},
+ {"chagrian",279,136792,136793,"Racial traits: +2 Constitution; Fortitude +2. Drawback: -2 Dexterity."},
+ {"nikto",280,136794,136795,"Racial traits: +2 Strength; Fortitude +1. Drawback: -2 Intelligence."},
+ {"kaleesh",281,136796,136797,"Racial traits: +2 Strength; Awareness +2. Drawback: -2 Charisma."},
+ {"bothan",282,136798,136799,"Racial traits: +2 Dexterity; Stealth +4. Drawback: -2 Constitution."},
+ {"neimoidian",283,136800,136801,"Racial traits: +2 Intelligence; Persuade +2. Drawback: Will -2."},
+ {"advozse",284,136802,136803,"Racial traits: +2 Wisdom; Awareness +2. Drawback: -2 Charisma."},
+ {"arcona",285,136804,136805,"Racial traits: +2 Constitution; Treat Injury +2. Drawback: Awareness -2."},
+ {"evocii",286,136806,136807,"Racial traits: +2 Wisdom; Treat Injury +2. Drawback: -2 Intelligence."}
 };
 inline const Trait* find(const char* key){for(const auto& t:traits)if(!std::strcmp(t.key,key))return &t;return nullptr;}
 // -2 Dexterity corresponds to one point of attack modifier; never alter AC or saves.

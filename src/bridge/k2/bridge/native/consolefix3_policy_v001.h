@@ -23,12 +23,13 @@ inline const kja_e09::Row* identity_match(const std::vector<kja_e09::Row>& rows,
  for(const auto& r:rows)if(r.appearance==appearance&&r.model==model&&r.tag==tag)return &r;return nullptr;
 }
 inline std::string label(const kja_e09::Row& r){return r.model+" / "+r.tag+" ["+r.modules+"] census="+std::to_string(r.index);}
-struct RawArgs {std::string resref;int count=1;bool neutral=false;};
+struct RawArgs {std::string resref;int count=1;bool neutral=false,close53=false;}; // DROIDCLOSE53
 inline bool raw_args(const std::vector<std::string>& words,size_t first,RawArgs& out){
  if(first>=words.size()||!kja_devcon::resref(words[first])||words.size()>first+3)return false;
  out={};out.resref=kja_devcon::lower(words[first]);bool have_count=false;
  for(size_t n=first+1;n<words.size();++n){const auto token=kja_devcon::lower(words[n]);
   if(token=="neutral"&&!out.neutral)out.neutral=true;
+  else if(token=="close53"&&!out.close53)out.close53=true;
   else if(!have_count&&kja_devcon::integer(token,1,7,out.count))have_count=true;
   else return false;
  }

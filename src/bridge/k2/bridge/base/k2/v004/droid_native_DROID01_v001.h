@@ -56,7 +56,7 @@ inline bool stop(uintptr_t gob,Clip& lease){
     __try{stop_raw(gob,lease);return true;}
     __except(EXCEPTION_EXECUTE_HANDLER){lease=Clip{};return false;}
 }
-inline bool play(uintptr_t gob,const char* name,uint32_t duration_ms,uint64_t now,Clip& lease){
+inline bool play(uintptr_t gob,const char* name,uint32_t duration_ms,uint64_t now,Clip& lease,float rate=1.f){ // DROIDANIM53
     __try{
         if(!gob||!name||!*name)return false;
         const uintptr_t model=at<uintptr_t>(gob,0x84);if(!model)return false;
@@ -65,7 +65,7 @@ inline bool play(uintptr_t gob,const char* name,uint32_t duration_ms,uint64_t no
         if(!clip||_stricmp(reinterpret_cast<const char*>(clip+8),name))return false;
         const float length=at<float>(clip,0x50);if(!std::isfinite(length)||length<=.01f||length>60.f)return false;
         stop_raw(gob,lease);
-        if(!duration_ms)duration_ms=uint32_t(length*1000.f);
+        if(!duration_ms)duration_ms=uint32_t(length*1000.f/rate); // DROIDANIM53: retain the existing lease end calculation.
         const float speed=length/(float(duration_ms)*.001f);
         const uintptr_t vt=at<uintptr_t>(gob);
         reinterpret_cast<void(__thiscall*)(uintptr_t,const char*,float,unsigned,float)>(at<uintptr_t>(vt,0x18))

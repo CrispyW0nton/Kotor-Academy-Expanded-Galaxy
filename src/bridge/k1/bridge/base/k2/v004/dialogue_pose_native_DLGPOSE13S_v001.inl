@@ -1,6 +1,7 @@
 // Inside bridge anonymous namespace, after all presentation includes. No new
 // hook, no IPC-layout change. Captured values only; fresh actor/tree resolution
 // precedes every native read/write, including restoration of an outgoing fade.
+#include "posecut53_native_v001.inl"
 namespace dlgpose13s {
 using kja_pose::PartTRS;
 struct Fade {
@@ -55,8 +56,7 @@ void finish(){
     __try{for(auto& f:fades)finish_fade(f);}
     __except(EXCEPTION_EXECUTE_HANDLER){for(auto& f:fades)f={};log("DLGPOSE13S release owner=k2 weapon=unknown reason=fade_restore_fault");}
 }
-const char* reason(){
-    const auto s=kja_script::read();
+const char* reason(const kja_script::Sample& s){
     if(s.fault||s.loading||s.no_world||!host.player_valid)return "world_unavailable";
     if(s.movie)return "movie";
     if(s.stunt||s.cutscene)return "cutscene";
@@ -71,6 +71,7 @@ const char* reason(){
     if(!native_enabled||!control.active||!control.synced||control.resume_wait||output.player_owner!=KJA_OWNER_JA)return "await_gameplay";
     return nullptr;
 }
+const char* reason(){return reason(kja_script::read());}
 void capture(const kja_pose::Cache& cache,uint32_t actor,unsigned weapon,const char* why){
     if(!kja_dlgpose13s::enabled||!actor||!safe_world()||!cache.map||!cache.identity())return;
     if(current_body(actor)!=cache.gob)return;
@@ -98,9 +99,12 @@ void release_player(){
     was_live=false;
 }
 bool poll(){
+    if(!kja_dlgpose13s::enabled&&!posecut53::enabled)return false;
+    const auto s=kja_script::read();
+    posecut53::poll(s);
     if(!kja_dlgpose13s::enabled)return false;
     kja_dlgpose13s::now_s=clock_s();
-    kja_dlgpose13s::native_control=reason()!=nullptr;
+    kja_dlgpose13s::native_control=reason(s)!=nullptr;
     if(kja_dlgpose13s::native_control){
         release_visuals(); // existing qualified run retirement + selective byte restoration
         return true;
@@ -147,15 +151,16 @@ void render(){
     }__except(EXCEPTION_EXECUTE_HANDLER){for(auto& f:fades)f={};log("DLGPOSE13S release owner=k2 weapon=unknown reason=fade_render_fault");}
 }
 } // namespace dlgpose13s
-void dlgpose13s_finish(){dlgpose13s::finish();}
+void dlgpose13s_finish(){posecut53::finish();dlgpose13s::finish();}
 bool dlgpose13s_poll(){return dlgpose13s::poll();}
 void dlgpose13s_release_player(){dlgpose13s::release_player();}
 void dlgpose13s_restored(){dlgpose13s::restored();}
-void dlgpose13s_render(){dlgpose13s::render();}
+void dlgpose13s_render(){dlgpose13s::render();posecut53::draw(0);posecut53::diag();} // POSECUT53 v003: diag
 void dlgpose13s_npc_restored(uint32_t actor,unsigned weapon){
     if(kja_dlgpose13s::enabled)log("DLGPOSE13S restore owner=ja weapon=%u reason=fresh_companion_pose actor=%08x blend_ms=80",weapon,actor);
 }
 void dlgpose13s_configure(const wchar_t* ini){
+    posecut53::configure(ini);
     kja_dlgpose13s::enabled=GetPrivateProfileIntW(L"kja",L"dlgpose13s",1,ini)!=0;
     kja_dlgpose13s::capture=dlgpose13s::capture;
     kja_dlgpose13s::restored=dlgpose13s_npc_restored;

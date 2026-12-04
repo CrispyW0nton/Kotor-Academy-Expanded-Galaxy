@@ -12,6 +12,7 @@
 #include "head_attachment_native_v019.h"
 #include "chargen_wholebody_native_CHARGEN08_v001.h"
 #include "hairswap_HAIRSWAP01_v002.h" // HAIRSWAP01 v002: per-family styles (KJA_HS1) + creator record
+#include <cstdio>
 namespace kja_c4_native {
 namespace cg=kja_chargen5;
 namespace hs=kja_hairsys_stub;
@@ -50,7 +51,35 @@ inline void duplicate_identity(uintptr_t who,unsigned& row,unsigned& sex){
         if(r.head==head&&r.headmode==1&&b&&b->ready){row=r.row;sex=r.sex;return;}
     }
 }
-struct Capture {unsigned row=0,sex=2;char native[17]{};uintptr_t who=0;};
+struct Capture {unsigned row=0,sex=2;char native[17]{};uintptr_t who=0;
+    const char* why=nullptr;unsigned seen=~0u,byte=0;}; // C4DIAG53: the refusing check, the appearance row seen, its head byte
+// C4DIAG53 (Dec 3 2026, hotfix53/patch_v022; GitHub issue 6 "Occasionally during cutscenes turn into default female human
+// head"): one log line whenever a head update of a creator appearance row is NOT given its creator head, naming the check that
+// refused it. Logging only: no decision changes. Capped; the same refusal is not repeated within 1.5 s.
+inline unsigned diag53_lines=0,diag53_oks=0;
+inline bool diag53_pending=false,diag53_fault_told=false;
+struct Diag53Seen {uint32_t key=0;DWORD at=0;};
+inline Diag53Seen diag53_seen[4];
+inline void diag53(const Capture& q,const char* why,const char* text){
+    if(!report||!why||diag53_lines>=64||q.seen==~0u)return;
+    const auto* b=kja_c4::binding(q.seen);
+    if(!b||b->fullbody)return; // not a creator head row: the native head is the right one
+    const uint32_t key=(uint32_t(q.seen)<<16)^uint32_t(reinterpret_cast<uintptr_t>(why))^uint32_t(q.who);
+    const DWORD now=GetTickCount();
+    for(const auto& s:diag53_seen)if(s.key==key&&now-s.at<1500)return;
+    diag53_seen[diag53_lines%4]={key,now};++diag53_lines;diag53_pending=true;
+    char line[240];
+    _snprintf_s(line,sizeof line,_TRUNCATE,"C4DIAG53 head refused row=%u why=%s who=%08x head_byte=%02x sex=%u want=%s got=%.40s",
+        q.seen,why,unsigned(q.who),q.byte,q.sex,b->native?b->native:"",text?text:"");
+    report(line);
+}
+inline void diag53_ok(const Capture& q,const char* model){
+    if(!report||diag53_oks>=40||(diag53_oks>=3&&!diag53_pending))return;
+    ++diag53_oks;diag53_pending=false;
+    char line[160];
+    _snprintf_s(line,sizeof line,_TRUNCATE,"C4DIAG53 head ok row=%u who=%08x model=%.40s",q.row,unsigned(q.who),model?model:"");
+    report(line);
+}
 inline bool capture(hs::Frame* f,Capture& q){
     if(!on_thread()||!f)return false;
     __try {
@@ -58,12 +87,16 @@ inline bool capture(hs::Frame* f,Capture& q){
         const auto who=uintptr_t(f->ecx);
         const auto owner=*reinterpret_cast<uintptr_t*>(f->ebp-0x21c);
         const auto desired=*reinterpret_cast<uintptr_t*>(f->ebp+0x0c);
-        if(!who||!owner||!desired||*reinterpret_cast<uintptr_t*>(owner+0x3c)!=who||
-           *reinterpret_cast<uintptr_t*>(who+0x224)!=owner||
-           *reinterpret_cast<uint8_t*>(desired+0x34)!=0xff||
-           *reinterpret_cast<uint8_t*>(f->ebp+8)!=f->args[2])return false;
+        // C4DIAG53: the same checks in the same order, each one named for the log.
+        if(!who||!owner||!desired)return false;
+        if(*reinterpret_cast<uintptr_t*>(owner+0x3c)!=who)return false; // not this creature's record: not a head of ours
+        q.who=who;q.seen=*reinterpret_cast<uint16_t*>(owner+0x18); // the record read above: its appearance row
+        if(*reinterpret_cast<uintptr_t*>(who+0x224)!=owner){q.why="creature_owner";return false;}
+        q.seen=*reinterpret_cast<uint16_t*>(desired+0x18);q.byte=*reinterpret_cast<uint8_t*>(desired+0x34);
+        if(q.byte!=0xff){q.why="head_byte";return false;}
+        if(*reinterpret_cast<uint8_t*>(f->ebp+8)!=f->args[2]){q.why="arg_byte";return false;}
         const auto stats=*reinterpret_cast<uintptr_t*>(who+0x310);
-        if(!stats)return false;
+        if(!stats){q.why="stats";return false;}
         q.row=*reinterpret_cast<uint16_t*>(desired+0x18);q.who=who;
         q.sex=*reinterpret_cast<uint8_t*>(stats+0x31);
         duplicate_identity(who,q.row,q.sex);
@@ -73,15 +106,24 @@ inline bool capture(hs::Frame* f,Capture& q){
 }
 inline void __cdecl resolve(hs::Frame* f) noexcept {
     try {
-        Capture q;if(!capture(f,q))return;
+        Capture q;
+        if(!capture(f,q)){
+            if(q.why)diag53(q,q.why,nullptr);
+            else if(faulted&&!diag53_fault_told&&report){diag53_fault_told=true;report("C4DIAG53 fault: creator heads are OFF until the game restarts");}
+            return;
+        }
         const auto* b=kja_c4::binding(q.row);
-        if(!b||b->fullbody||!b->ready||q.sex!=b->sex||!kja_c4::catalog_matches(cg::recipes.digest)||_stricmp(q.native,b->native))return;
+        if(!b||b->fullbody||!b->ready||q.sex!=b->sex||!kja_c4::catalog_matches(cg::recipes.digest)||_stricmp(q.native,b->native)){
+            if(b&&!b->fullbody){q.seen=q.row;diag53(q,!b->ready?"binding_not_ready":q.sex!=b->sex?"sex":_stricmp(q.native,b->native)?"native_name":"catalog",q.native);}
+            return;
+        }
         const char* model=b->model;
         if(const char* v=kja_hairswap_native::head_variant(q.who,b->model))if(io.exists(v)){const auto* selected=kja_hairswap::find(b->model,kja_hairswap_native::value(q.who));
             if(selected&&(!*selected->attach||io.exists(selected->attach)))model=v;} // HAIRSWAP01: baked style / beard variant of this head
-        if(!io.exists(model))return;
+        if(!io.exists(model)){q.seen=q.row;diag53(q,"model_missing",model);return;}
         memset(f->replacement,0,16);memcpy(f->replacement,model,strlen(model));
         f->args[0]=uint32_t(reinterpret_cast<uintptr_t>(f->replacement));
+        diag53_ok(q,model);
     }catch(...){faulted=true;kja_c4::runtime_available=false;}
 }
 inline bool current(uintptr_t who,unsigned& row,unsigned& sex,uintptr_t& head){

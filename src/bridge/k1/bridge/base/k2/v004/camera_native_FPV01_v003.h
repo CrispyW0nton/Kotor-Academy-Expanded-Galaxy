@@ -36,6 +36,17 @@ void camera_restore_CAM01(){
     }__except(EXCEPTION_EXECUTE_HANDLER){}
     cam_saved={};
 }
+// FPPAD53: retain the eye offset of one coherent camera/feet sample.
+bool fppad53_interaction_eye(const kja_ja_block& j,kja_vec3& eye){
+    kja_vec3 feet{};
+    if(!fpv01_body||!kja_pose::copy_read(fpv01_body+0xa4,&feet,sizeof(feet))||!kja::finite(feet))return false;
+    const float dx=j.cam_pos_k2.x-j.feet_k2.x;
+    const float dy=j.cam_pos_k2.y-j.feet_k2.y;
+    const float dz=j.cam_pos_k2.z-j.feet_k2.z;
+    if(!(dx*dx+dy*dy<=1.f&&dz>0.f&&dz<=3.f))return false;
+    eye={feet.x+dx,feet.y+dy,feet.z+dz};
+    return kja::finite(eye);
+}
 bool camera_begin_CAM01(uintptr_t mod,uintptr_t camera,const kja_ja_block& j){
     if(mod!=cam_module())return false;
     int w=*reinterpret_cast<int*>(camera+0x220),h=*reinterpret_cast<int*>(camera+0x224);
@@ -85,6 +96,13 @@ bool camera_begin_CAM01(uintptr_t mod,uintptr_t camera,const kja_ja_block& j){
         }
     }
     if(first&&!fp327::timed(fp327::body_hide, [&]{ return fpv01_hide_body(cam_player_body()); })){fpc_fail("body");return false;}
+    kja_vec3 eye=j.cam_pos_k2;
+    if(first&&fpclip53_pass&&fppad53_eye_enabled){
+        if(!fppad53_interaction_eye(j,eye)){
+            fpv01_restore_body();fpc_fail("fppad53_eye");return false;
+        }
+        fppad53_eye_pass=true;
+    }
     static unsigned old_hidden=0,old_kept=0;static bool old_body_masked=false;
     if(fpv01_render&&(!fpv01_logged||old_hidden!=fpv01_roots.count||old_kept!=fpv01_weapons||old_body_masked!=fp356_body_masked)){
         log("FPV01 first_person on body_hidden=%u weapons_kept=%u hud=%s shadow=per_pass faults=%u deferred=%d hooks=%x body_root_masked=%d",
@@ -120,7 +138,7 @@ bool camera_begin_CAM01(uintptr_t mod,uintptr_t camera,const kja_ja_block& j){
     memcpy(cam_saved.old_pose,reinterpret_cast<void*>(camera+0xa8),28);
     cam_saved.fov=*reinterpret_cast<float*>(camera+0x204);cam_saved.near_z=k2_near;
     float q[4];bool kicked=false;{kja_ja_block view=j;if(first)kicked=fpweap02_view(view);camera_quat(view,q);} // FPWEAP02 QW4: visual kick only (identity unless presenting)
-    {kja_vec3 pos=j.cam_pos_k2;if(!first)pos.z+=kja_mobfx::bob_z_free(j); // MOBFX13M v002: 1 cm 3P sprint bob at the live third-person writer (own boom + ground gate, QPC)
+    {kja_vec3 pos=eye;if(!first)pos.z+=kja_mobfx::bob_z_free(j); // MOBFX13M v002: 1 cm 3P sprint bob at the live third-person writer (own boom + ground gate, QPC)
      *reinterpret_cast<kja_vec3*>(camera+0xa8)=pos;}memcpy(reinterpret_cast<void*>(camera+0xb4),q,16);
     cam_saved.wfov=fov;*reinterpret_cast<float*>(camera+0x204)=fov;*reinterpret_cast<float*>(camera+0x210)=near_m; // FPV09: first_person_near_cm (3P stays .05f)
     cam_saved.near_written=near_m;
