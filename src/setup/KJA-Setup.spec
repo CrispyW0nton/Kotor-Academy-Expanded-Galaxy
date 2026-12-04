@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['kja_setup_app_v027e.py'],   # Setup v28 (v0.2.6)
+    ['kja_setup_app_v027g.py'],   # Setup v29 (v0.2.6; GOG-ready engine, originals from KOTORModSync's backup)
     pathex=['.'],
     binaries=[],
     # builtin_provenance_v001.json: the built-in mods catalog of the release Setup serves (generated from that release's manifest;

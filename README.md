@@ -14,9 +14,10 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   - *Knights of the Old Republic II - The Sith Lords*
   - *Jedi Knight: Jedi Academy*
 - In Steam, unsubscribe from every Workshop mod for *Knights of the Old Republic II*.
-- Setup copies files from your own games, so they must be unmodified. If you installed mods into the game folders (for example with
-  KOTORModSync), first use Steam's **Verify integrity of game files** on each game (Properties > Installed Files). Setup tells you
-  which game it is if it finds changed files.
+- Setup copies files from your own games, so they must be unmodified. If you installed mods with KOTORModSync, Setup (v29 and
+  later) takes the original files from KOTORModSync's own backup of the game by itself. If other mods changed the game folders, first
+  use Steam's **Verify integrity of game files** on each game (Properties > Installed Files). Setup tells you which game it is if it
+  finds changed files. An install folder made with an older Setup: download the current `KJA-Setup.exe` and press **Install / Repair**.
 - GOG: Setup recognises the GOG versions of the games. KOTOR II from GOG is not supported yet; Setup tells you so, and you can choose
   a Steam copy of KOTOR II if you have one. GOG support is being finished, and Setup updates itself when it is ready.
 - Install *Star Wars: The Old Republic* (free to play). Setup needs it.
