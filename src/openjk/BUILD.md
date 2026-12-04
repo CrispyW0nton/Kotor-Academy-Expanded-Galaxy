@@ -1,20 +1,21 @@
-# Kotor Academy: Expanded Galaxy - Jedi Academy (OpenJK) source for beta v0.2.0 / v0.2.1 / v0.2.2
+# Kotor Academy: Expanded Galaxy - Jedi Academy (OpenJK) source for beta v0.2.5
 
 This package is the corresponding source code, licensed under the GNU General Public License version 2 (the OpenJK licence), for the
-Jedi Academy binaries shipped with Kotor Academy: Expanded Galaxy beta v0.2.0, v0.2.1 and v0.2.2. They are based on OpenJK
+Jedi Academy binaries shipped with Kotor Academy: Expanded Galaxy beta v0.2.5 (the engine programs are unchanged since v0.2.0). They are based on OpenJK
 (https://github.com/JACoders/OpenJK), commit `260c59c2907187af555a676fe0cc798893bf7757`, with the Kotor Academy changes in
 `code/kja` and in the OpenJK files they touch.
 
 | Shipped file | Built from | SHA256 of the shipped file |
 |---|---|---|
-| `ja_dist/jagamex86_64.dll` (KOTOR II side) | `jagame/k2` | `a6c9e8d4620cc7c80d301fe6015c901de9299ca23a5d5f333f110fc53e529aa4` (v0.2.2; v0.2.0/v0.2.1: `f59d6525...`) |
-| `ja_k1/base/jagamex86_64.dll` (KOTOR I side) | `jagame/k1` + `tools/postlink_k1.py` | `aa73a5bc410bece31d2eb8d78a0396e912a9b36ad6399f05d719264d453a5bfb` (v0.2.2; v0.2.0/v0.2.1: `a5bbbbea...`) |
+| `ja/base/jagamex86_64.dll` (KOTOR II side) | `jagame/k2` | `004c2789b1ce8ab276fdf87bd318baf4ae782a695a58e6ffab3809988741093c` (v0.2.5; v0.2.2: `a6c9e8d4...`) |
+| `ja_k1/base/jagamex86_64.dll` (KOTOR I side) | `jagame/k1` + `tools/postlink_k1.py` | `8802ac9fabb7a553088f7daae17a72ac53ce589ccfd580f1df0cff22b75439bb` (v0.2.5; v0.2.2: `aa73a5bc...`) |
 | `ja_dist/openjk_sp.x86_64.exe` (KOTOR II side) | `engine/k2` | `2706b0abc46b7dd7bf0fdce7248142a2aba0b57e98d31feba49589f01e978344` |
 | `ja_k1/bin/openjk_sp.x86_64.exe` (KOTOR I side) | `engine/k1` | `ff4f188ffc7034778a6fe9f484e063a8164facea212b78551a2b85961ad65afb` |
-| `ja_dist/rdsp-vanilla_x86_64.dll` and `ja_k1/bin/rdsp-vanilla_x86_64.dll` (renderer) | `renderer/main` (`python tools/build.py renderer main`; put OpenJK's unmodified bundled libjpeg / libpng / zlib / minizip Release libraries named in `renderer/main_link.json` into `renderer/upstream/` first) | `13e528612aa57351fef1e5ee518d5dbf56163d0b555601b8c92aff6cf4ba8884` |
 
 v0.2.2 adds `code/kja/kja_overlay_guard64_v001.h` (included by `kja_combat_impl_CB01_v001.cpp`): when the game library loads it
 declines Discord in-game overlay DLLs in the Jedi Academy process (they crashed the game at start).
+
+v0.2.5 changes four translation units in each game library (`g_missile.cpp`, `kja_combat_impl_CB01_v001.cpp`, `kja_game.cpp`, `kja_npc_ENEMY01_v002_STEALTH01_v005.cpp`); each one is a new `unit_set` folder with exactly the files it was compiled from. All other objects are the same as in the v0.2.2 package. `tools/build.py` now passes the forced include (`/FI`) as an absolute path: the compiler looks for a relative forced include next to the source file, so the v0.2.2 script could not find it. The linker writes the current time into each image (PE header `TimeDateStamp` and its copy in the debug directory); `<game>_link.json` records the shipped value under `link_timestamp`, and with it written back the v0.2.5 link of the shipped objects is byte-identical to the shipped library (KOTOR I after `tools/postlink_k1.py`).
 
 Other OpenJK-based files of the same release (the renderer, the space combat runtime and two unused folders) are covered by the
 written offer in `SOURCE_OFFER.md`.
@@ -55,7 +56,7 @@ The engine link also uses unmodified OpenJK inputs, listed per game in `engine/<
 ## Reproducibility
 
 Every object was recompiled from this package with the toolchain above and compared with the object that was linked into the shipped
-file: per binary, all but seven objects are byte-identical, and those seven have identical code sections (they differ only in
+file: per binary, all but 8 objects are byte-identical, and those 8 have identical code sections (they differ only in
 non-code sections such as build-time data). The KOTOR I post-link step reproduces the shipped KOTOR I library exactly from its link output.
 
 ## Licence and credits

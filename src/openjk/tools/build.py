@@ -14,7 +14,10 @@ link = json.loads((root / (g + "_link.json")).read_text())
 (root / "obj" / g).mkdir(parents=True, exist_ok=True); (root / "out" / g).mkdir(parents=True, exist_ok=True)
 for c in cmds:
     rsp = root / "obj" / g / ("%d.rsp" % c["slot"])
-    rsp.write_text(" ".join(c["options"] + ["/c", '"%s"' % c["source"], '/Fo"%s"' % c["object"]]))
+    # /FI paths are relative to this part folder, but the compiler looks for a relative forced include next to the source
+    # file: pass it as an absolute path.
+    opts = [('/FI"%s"' % (root / o[3:].strip('"'))) if o.startswith("/FI") else o for o in c["options"]]
+    rsp.write_text(" ".join(opts + ["/c", '"%s"' % c["source"], '/Fo"%s"' % c["object"]]))
     if subprocess.run(["cl.exe", "@" + str(rsp)], cwd=root).returncode:
         sys.exit("compile failed: slot %d %s" % (c["slot"], c["source"]))
 if "import_stub" in link:
