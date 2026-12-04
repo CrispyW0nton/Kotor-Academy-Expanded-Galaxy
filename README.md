@@ -63,7 +63,6 @@ The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR
 
 ## Known issues
 - Companions can stand in your path in doorways (fix planned for v0.2.6).
-- Taris Upper City: an invisible block under the arch near Kebla's shop (fix planned for v0.2.6).
 - Discord's in-game overlay used to close the game at start with a "Runtime Error" box; since v0.2.2 the game guards against it. If you still see that box, turn the overlay off for Kotor Academy (Discord: User Settings > Game Overlay) and tell us on Discord.
 
 ## Reporting a bug
