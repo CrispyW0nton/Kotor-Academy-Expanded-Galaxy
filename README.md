@@ -4,7 +4,7 @@
 choices, companions, world and dice rolls of both games, and runs the fight on a hidden Jedi Academy runtime: lightsaber duels
 with real exchanges, acrobatics, Force powers you control, first-person blasters and a rebuilt character creator.
 
-> Status: beta (v0.2.4). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
+> Status: beta (v0.2.5). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
 
 ## How to install
 
@@ -14,6 +14,11 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   - *Knights of the Old Republic II - The Sith Lords*
   - *Jedi Knight: Jedi Academy*
 - In Steam, unsubscribe from every Workshop mod for *Knights of the Old Republic II*.
+- Setup copies files from your own games, so they must be unmodified. If you installed mods into the game folders (for example with
+  KOTORModSync), first use Steam's **Verify integrity of game files** on each game (Properties > Installed Files). Setup tells you
+  which game it is if it finds changed files.
+- GOG: Setup recognises the GOG versions of the games. KOTOR II from GOG is not supported yet; Setup tells you so, and you can choose
+  a Steam copy of KOTOR II if you have one. GOG support is being finished, and Setup updates itself when it is ready.
 - Install *Star Wars: The Old Republic* (free to play). Setup needs it.
 - Install the [Microsoft .NET 9 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/9.0).
 - Free space: about **185 GB** on a normal Windows (NTFS) drive while installing, plus about **51 GB** for the downloads (about **29 GB** without the upscaled cutscenes).
@@ -25,6 +30,8 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 - **Upscaled cutscenes** is ticked: Setup downloads the 1080p HD cutscenes (about 22 GB more). Untick it to keep the game's original
   cutscenes. If that one download does not finish, Setup installs with the original cutscenes; to add the upscaled ones later, put
   `k2rs_30fps_1920x1080.7z` in the **Downloaded mod archives** folder and press **Install / Repair**.
+- **KOTOR I mods...** lists the KOTOR I community mods. Untick the ones you don't want; a mod that needs another one goes off with it.
+  They are not installed automatically yet; your choice is kept with the install for when they are.
 - Press **Download and install**. Setup downloads the Kotor Academy files and every mod archive from its author's own page and checks
   each file. A download window opens as soon as the first file needs a click, while the other downloads carry on: sign in to Nexus Mods
   there (a free account is fine) and press **Slow download** for each Nexus file (22 files); one more file needs one click. Interrupted? Run Setup again; it continues. **Install / Repair** uses only the files already next to Setup: if one is from an earlier release, Setup says so; press **Download and install** to replace it.
@@ -35,10 +42,28 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 
 Need help? Join our [Discord](https://discord.gg/zyU7su59Hd) and send `KJA_SETUP_LOG.txt` from your install folder.
 
+## Adding your own mods
+- Open the launcher and choose **Mods**. Add a mod archive (.zip, .7z or .rar), switch mods on and off, and change their order. Each mod
+  shows its size and the free space on your drive.
+- Kotor Academy keeps a copy of every file a mod changes and puts it back when you remove the mod, so your install stays as it was.
+- TSLPatcher / HoloPatcher mods are applied with PyKotor's patcher. Mods that change the same tables or dialogue as Kotor Academy are
+  combined with ours automatically; a real clash (the same entry changed two ways) is held, and the exact entries are shown.
+- A mod that would overwrite one of Kotor Academy's own tables or scripts with a loose file is held, and the reason is shown. Use the
+  mod's TSLPatcher version if it has one.
+- Files in your game folders that Kotor Academy did not install (left from earlier mods) are listed: move them aside (kept, with a list
+  of what moved) or keep them as a mod.
+- Updates take your mods off first and put them back afterwards.
+- **Built-in mods** tab: switch off (and back on) the mods Kotor Academy ships that can be removed safely. The others are greyed out,
+  with the reason (for example, built into Kotor Academy's combined tables).
+- The Mods page uses KJA-Setup. Run the current KJA-Setup.exe once (**Install / Repair** on your install folder) and it keeps a copy,
+  with 7-Zip, for the launcher. You do not need to install 7-Zip yourself.
+
 ### Why about 185 GB
 The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR II engine), each with the HD textures and HD movies, plus models including the character creator heads: 152.5 GB right after Setup, which wants 30 GB of working room on top while it installs. Your Steam games are only read. The first time the launcher opens, it cleans up in the background: it shares the identical movies between the two campaigns and uses Windows file compression. Measured on a clean install: 152.5 GB after Setup, **75.6 GB** after the clean-up. Explorer's folder size can show more, because it counts the shared movies twice. We are working on a Setup that does this while it installs, so it needs far less free space.
 
 ## Known issues
+- Companions can stand in your path in doorways (fix planned for v0.2.6).
+- Taris Upper City: an invisible block under the arch near Kebla's shop (fix planned for v0.2.6).
 - Discord's in-game overlay used to close the game at start with a "Runtime Error" box; since v0.2.2 the game guards against it. If you still see that box, turn the overlay off for Kotor Academy (Discord: User Settings > Game Overlay) and tell us on Discord.
 
 ## Reporting a bug
