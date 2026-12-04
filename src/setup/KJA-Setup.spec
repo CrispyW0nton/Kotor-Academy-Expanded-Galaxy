@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['kja_setup_app_v024.py'],
+    ['kja_setup_app_v025.py'],
     pathex=['.'],
     binaries=[],
     datas=[('kja-dl.exe', '.'), ('LICENSE-GPL-3.0.txt', '.'), ('THIRD_PARTY_NOTICES.md', '.'), ('GoldIcon_v004.ico', '.'), ('setup_lockup_440.png', '.')],

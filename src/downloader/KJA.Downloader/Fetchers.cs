@@ -167,13 +167,21 @@ public sealed class DeadlyStreamFetcher(HttpClient http, HttpFetcher fetcher)
 
     public async Task<string?> FetchAsync(ArchiveItem a, string dir, IProgress<ItemStatus>? progress, CancellationToken ct)
     {
-        var page = a.Page.TrimEnd('/') + "/";
+        // "<page>?changelog=<id>" names the build's own version (release data): try that version before the current one.
+        var pm = VersionId.Match(a.Page);
+        var pinned = pm.Success && pm.Groups["v"].Value != "0" ? pm.Groups["v"].Value : null;
+        var page = (a.Page.Contains('?') ? a.Page[..a.Page.IndexOf('?')] : a.Page).TrimEnd('/') + "/";
         string html;
         try { html = await http.GetStringAsync(page, ct); }
         catch (HttpRequestException e) { return "page: " + e.Message; }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return "page: the site did not answer in 100 seconds"; }
         var k = Csrf.Match(html);
         if (!k.Success) return "no download key on the page";
+        if (pinned != null)
+        {
+            var p = await FetchVersionAsync(a, page, k.Groups["k"].Value, pinned, dir, progress, ct);
+            if (p == null || !Changed(p)) return p;
+        }
         var why = await FetchVersionAsync(a, page, k.Groups["k"].Value, null, dir, progress, ct);
         if (why == null || !Changed(why)) return why;
         // The author has updated the mod since the build was made. The page keeps its earlier versions ("See changelog for

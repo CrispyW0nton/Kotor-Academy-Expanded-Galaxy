@@ -20,7 +20,7 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   The first time you open the launcher it shrinks the install to about **76 GB** in the background (about an hour; you can play meanwhile).
 
 **2. Install**
-- Download **`KJA-Setup.exe`** from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.4) into an empty folder, for example `D:\KJA_Setup`, and run it.
+- Download **`KJA-Setup.exe`** from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.4) into an empty folder, for example `D:\KJA_Setup`, and run it. Setup keeps itself current: each time it starts, it checks the release and replaces itself with a newer Setup if there is one. A Setup downloaded before December 4, 2026 (v024 or older) cannot do this: download it once more.
 - Check the folders it found. Set **Install Kotor Academy to** to a short path without spaces, for example `D:\KotorAcademy`.
 - **Upscaled cutscenes** is ticked: Setup downloads the 1080p HD cutscenes (about 22 GB more). Untick it to keep the game's original
   cutscenes. If that one download does not finish, Setup installs with the original cutscenes; to add the upscaled ones later, put
