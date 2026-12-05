@@ -13,7 +13,8 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   - *Knights of the Old Republic*
   - *Knights of the Old Republic II - The Sith Lords*
   - *Jedi Knight: Jedi Academy*
-- In Steam, unsubscribe from every Workshop mod for *Knights of the Old Republic II*.
+- In Steam, unsubscribe from every Workshop mod for *Knights of the Old Republic II*. Setup (v36 and newer) checks this and does not
+  install while any are still there: press **Open my subscriptions**, unsubscribe, start Steam once so it removes them, then press **Check again**.
 - Setup copies files from your own games, so they must be unmodified. If you installed mods with KOTORModSync, Setup (v29 and
   later) takes the original files from KOTORModSync's own backup of the game by itself. If other mods changed the game folders, first
   use Steam's **Verify integrity of game files** on each game (Properties > Installed Files). Setup tells you which game it is if it
@@ -26,6 +27,8 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   The first time you open the launcher it shrinks the install to about **76 GB** in the background (about an hour). Leave the launcher open
   without pressing Play until the line at the bottom says **Storage optimized**: pressing Play stops the clean-up, and it starts over the
   next time you open the launcher.
+  Setup v36 and newer compress the files while they install on an NTFS drive, so the install needs much less free room than this;
+  Setup checks the drive and says how much it needs. New measured figures will be posted here.
   On a drive formatted **exFAT** or FAT32 (many external USB drives) it needs far more: every file takes whole storage blocks, and with
   1 MB blocks the install's 169,000 files measured about **380 GB at the peak** with the downloads, about **335 GB** when finished, and the
   launcher cannot shrink it there. Setup (v33 and newer) checks the drive's block size and says how much room it needs. An NTFS drive is best.
@@ -34,6 +37,7 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 - Download **`KJA-Setup.exe`** (41.7 MB) from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.4) into an empty folder, not the `KJA-Setup.exe` attached to a game release (beta-v0.2.x): that one is only the launcher's update helper and cannot install the game. A folder such as `D:\KJA_Setup` works; run it there. Setup keeps itself current: each time it starts, it checks the release and replaces itself with a newer Setup if there is one. A Setup downloaded before December 4, 2026 (v024 or older) cannot do this: download it once more.
 - Check the folders it found. Set **Install Kotor Academy to** to a short path without spaces, for example `D:\KotorAcademy`.
   If an install stopped part-way, just run Setup again: it opens the same install folder and places only the files still missing.
+- **Install: Full / Lite** (Setup v36 and newer): **Lite** leaves out the HD cutscenes (it unticks **Upscaled cutscenes**); **Full** ticks it again.
 - **Upscaled cutscenes** is ticked: Setup downloads the 1080p HD cutscenes (about 22 GB more). Untick it to keep the game's original
   cutscenes. If that one download does not finish, Setup installs with the original cutscenes; to add the upscaled ones later, put
   `k2rs_30fps_1920x1080.7z` in the **Downloaded mod archives** folder, start KJA-Setup.exe (it updates itself to v34 or newer) and press
@@ -74,7 +78,7 @@ Need help? Join our [Discord](https://discord.gg/zyU7su59Hd) and send `KJA_SETUP
   until it says it is the current Setup (v34 or newer). That refreshes the copy the launcher uses. Nothing is installed again.
 
 ### Why about 185 GB
-The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR II engine), each with the HD textures and HD movies, plus models including the character creator heads: 152.5 GB right after Setup, which wants 30 GB of working room on top while it installs. Your Steam games are only read. The first time the launcher opens, it cleans up in the background: it shares the identical movies between the two campaigns and uses Windows file compression. Measured on a clean install: 152.5 GB after Setup, **75.6 GB** after the clean-up. Explorer's folder size can show more, because it counts the shared movies twice. We are working on a Setup that does this while it installs, so it needs far less free space.
+The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR II engine), each with the HD textures and HD movies, plus models including the character creator heads: 152.5 GB right after Setup, which wants 30 GB of working room on top while it installs. Your Steam games are only read. The first time the launcher opens, it cleans up in the background: it shares the identical movies between the two campaigns and uses Windows file compression. Measured on a clean install: 152.5 GB after Setup, **75.6 GB** after the clean-up. Explorer's folder size can show more, because it counts the shared movies twice. Setup v36 and newer do this while they install (NTFS drives), so the install needs far less free space; measured figures will follow.
 
 ## Known issues
 - **Launch check: `game/BasiliskLauncher.exe` missing** (Play refused), or Setup reports that `Basilisk_War_Droid_1.0.3.zip` has the wrong size.
