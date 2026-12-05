@@ -35,7 +35,7 @@ inline uintptr_t owned_run(uintptr_t gob,const Clip& lease){
     if(!gob||!lease.active)return 0;const uintptr_t model=at<uintptr_t>(gob,0x84);
     if(!model||_strnicmp(reinterpret_cast<const char*>(model+8),lease.model,32))return 0;
     const unsigned count=at<unsigned>(gob,0xe0);const uintptr_t list=at<uintptr_t>(gob,0xdc);
-    if(count>64||(!list&&count))return 0;
+    if(count>512||(!list&&count))return 0;
     for(unsigned i=0;i<count;++i){const uintptr_t run=at<uintptr_t>(list,4*i),clip=run?at<uintptr_t>(run):0;
         if(clip&&at<unsigned>(run,8)==0x4b&&!_stricmp(reinterpret_cast<const char*>(clip+8),lease.name))return run;}
     return 0;

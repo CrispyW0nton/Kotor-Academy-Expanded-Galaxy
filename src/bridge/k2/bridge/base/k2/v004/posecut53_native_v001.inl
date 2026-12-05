@@ -268,7 +268,7 @@ bool collect_tracks(uintptr_t node,const int (&ids)[2][4],unsigned mask,float ti
 }
 float phase(uintptr_t gob){
     const auto count=field<uint32_t>(gob,0xe0),list=field<uintptr_t>(gob,0xdc);
-    if(count>64||!list)return 0;
+    if(count>512||!list)return 0;
     for(uint32_t i=0;i<count;++i){
         const auto run=field<uintptr_t>(list,i*4);
         if(!run||(field<unsigned>(run,8)&0x28))continue;
@@ -376,7 +376,7 @@ void draw(uintptr_t skin_gob){
 void run_names(uintptr_t gob,char* out,size_t cap){
     out[0]=0;if(!gob)return;
     const auto count=field<uint32_t>(gob,0xe0),list=field<uintptr_t>(gob,0xdc);
-    if(count>64||!list)return;
+    if(count>512||!list)return;
     size_t used=0;
     for(uint32_t i=0;i<count&&i<4;++i){
         const auto run=field<uintptr_t>(list,i*4);const auto clip=run?field<uintptr_t>(run,0):0;

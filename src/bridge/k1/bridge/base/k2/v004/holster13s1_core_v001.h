@@ -79,6 +79,8 @@ struct State {
     Sheath sheath=Sheath::Fight;
     Choice choice=Choice::Automatic;
     uint64_t until=0,transition=0,last=0;
+    uint64_t away_at=0; // HOLSTERWAIT53: game-clock ms of the last holster key
+    static constexpr uint64_t busy_wait_ms=1000; // HOLSTERWAIT53: longest wait for a running move before the weapon goes away
     bool initialized=false,drawn=false,controlled=false;
     const char* reason="init";
     kja_fpcut01::DrawContinuity cinematic_draw;
@@ -113,6 +115,7 @@ struct State {
                 const bool put_away_now=choice==Choice::Away||(choice==Choice::Automatic&&!i.combat&&until<=i.now);
                 choice=(i.draw||put_away_now)?Choice::Drawn:Choice::Away;
                 reason=choice==Choice::Drawn?"draw_key":"holster_key";
+                if(choice==Choice::Away)away_at=i.now; // HOLSTERWAIT53
             } else if(gear)reason="weapon_change";
         }
         const bool back=cinematic_draw.step(i.cinematic,continuing,i.resume_ranged,was,choice==Choice::Drawn,free&&!i.resume_wait,
@@ -121,7 +124,9 @@ struct State {
         if(blocked){want=false;reason=i.scene?"scene":"restrict";}
         else if(fresh||free||i.incoming||!i.paused)want=back||initial_draw(choice,(free&&i.combat)||until>i.now);
         if(back)reason="scene_resume";
-        if(!blocked&&was&&i.busy&&choice==Choice::Away)want=true;                    // let the running move finish
+        // HOLSTERWAIT53 (Dec 4 2026, director in first person: "I can't press 1 to holster and unholster anymore"): a busy source
+        // that never cleared held Holstering for good (4 of 4 presses). Let a running move finish, but for at most busy_wait_ms.
+        if(!blocked&&was&&i.busy&&choice==Choice::Away){if(i.now<away_at+busy_wait_ms)want=true;else if(want!=was)reason="busy_timeout";}
         if(cinematic_draw.pending!=kja_fpcut01::Scene::none)want=false;
         switch(choice){
         case Choice::Drawn:sheath=Sheath::Drawn;break;

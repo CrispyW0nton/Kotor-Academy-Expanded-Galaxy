@@ -145,7 +145,7 @@ inline bool has_clip357(uintptr_t gob,const char* name){
 }
 inline uintptr_t run357(uintptr_t gob,const char* name){
  const unsigned count=kja_droid_native::at<unsigned>(gob,0xe0);const uintptr_t list=kja_droid_native::at<uintptr_t>(gob,0xdc);
- if(count>64||(!list&&count))return 0;
+ if(count>512||(!list&&count))return 0;
  for(unsigned j=0;j<count;++j){const uintptr_t run=kja_droid_native::at<uintptr_t>(list,j*4),clip=run?kja_droid_native::at<uintptr_t>(run):0;
   if(clip&&!_stricmp(reinterpret_cast<const char*>(clip+8),name))return run;}
  return 0;
@@ -192,7 +192,7 @@ inline void prepare_raw(int i,uintptr_t gob){
  // If K2 already plays the real victim clip, observe it without owning or deleting it.
  // Multiple matching runs are ambiguous. A new run is needed only when none exists.
  const unsigned count=kja_droid_native::at<unsigned>(gob,0xe0);const uintptr_t list=kja_droid_native::at<uintptr_t>(gob,0xdc);
- if(count>64||(!list&&count))return;
+ if(count>512||(!list&&count))return;
  uintptr_t existing=0;
  for(unsigned j=0;j<count;++j){const uintptr_t run=kja_droid_native::at<uintptr_t>(list,j*4),clip=run?kja_droid_native::at<uintptr_t>(run):0;
   if(clip&&!_stricmp(reinterpret_cast<const char*>(clip+8),victim_clip)){if(existing)return;existing=run;}}
@@ -236,7 +236,7 @@ inline float mix(kja_npc_pose::Slot& pose){
    auto& s=bodies[i].session;const Key k=key(i);if(!s.live(k,authorization(i),GetTickCount64()))return 0;
    // Require exact live run identity and no later effective priority writer.
    const unsigned count=kja_droid_native::at<unsigned>(pose.gob,0xe0);const uintptr_t list=kja_droid_native::at<uintptr_t>(pose.gob,0xdc);
-   if(count>64||(!list&&count))return 0;
+   if(count>512||(!list&&count))return 0;
    for(unsigned j=0;j<count;++j){const uintptr_t run=kja_droid_native::at<uintptr_t>(list,j*4);if(!run)return 0;
     const unsigned flags=kja_droid_native::at<unsigned>(run,8);const float w=kja_droid_native::at<float>(run,0x14);
     if(run==s.run){if(flags!=s.flags)return 0;

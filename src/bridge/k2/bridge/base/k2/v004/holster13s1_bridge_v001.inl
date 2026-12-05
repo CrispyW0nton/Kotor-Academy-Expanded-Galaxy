@@ -569,7 +569,9 @@ void tick(const kja_ja_block* j,bool loading,bool no_world) {
             facts.combat_state!=0&&kja_classic::combat_action(facts.head);
         // Native KOTOR attacks remain K2's. The native combat state draws for
         // its round; never consume a native click or mutate an action queue.
-        in.busy=n==0&&(kja_throw::yielding()||kja_item_runtime::animation.live()||flourish.phase!=kja_flourish::idle||blaster02_arms.firing);
+        const unsigned busy53=n==0?((kja_throw::yielding()?1u:0u)|(kja_item_runtime::animation.live()?2u:0u)|
+            (flourish.phase!=kja_flourish::idle?4u:0u)|(blaster02_arms.firing?8u:0u)):0u; // HOLSTERWAIT53: the busy sources, kept for the log
+        in.busy=busy53!=0;
         if(n==0) {
             kja_input_state ack{};
             if(input02_channel.read(ack)&&ack.signature==input01.signature&&
@@ -595,6 +597,11 @@ void tick(const kja_ja_block* j,bool loading,bool no_world) {
             }
             a.state.last=in.now;
         }else a.state.step(in);
+        if(n==0&&a.state.choice==kja_h13::Choice::Away&&a.state.drawn&&in.busy){ // HOLSTERWAIT53: which move keeps the weapon out
+            static uint64_t last53=0;
+            if(in.now<last53||in.now-last53>=500){last53=in.now;
+                log("HOLSTERWAIT53 busy actor=%08x throw=%u item=%u flourish=%u arms=%u ja=%u waited_ms=%llu",ids[n],busy53&1u,(busy53>>1)&1u,
+                    (busy53>>2)&1u,(busy53>>3)&1u,unsigned(busy53==0),(unsigned long long)(in.now-a.state.away_at));}}
         a.fp=n==0&&(fpv08_fp_on()||fpv01_render);
         if(n==0&&pad_toggle){
             static uint64_t last_pad_y=0;

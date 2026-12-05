@@ -23,7 +23,7 @@ struct Runtime {
   const auto original=at<uintptr_t>(super,0x64);return original&&!_stricmp(reinterpret_cast<const char*>(original+8),male?"s_female02":"s_female03");
  }
  unsigned matches(uintptr_t g,uintptr_t& run,uintptr_t& clip)const{
-  unsigned count=at<unsigned>(g,0xe0);const auto list=at<uintptr_t>(g,0xdc);if(count>64||(!list&&count))return 0;
+  unsigned count=at<unsigned>(g,0xe0);const auto list=at<uintptr_t>(g,0xdc);if(count>512||(!list&&count))return 0;
   unsigned found=0;for(unsigned i=0;i<count;++i){auto r=at<uintptr_t>(list,i*4);auto c=r?at<uintptr_t>(r):0;
    if(c&&at<unsigned>(r,8)==native.flags&&!_stricmp(reinterpret_cast<const char*>(c+8),native.name)){++found;run=r;clip=c;}}
   return found;

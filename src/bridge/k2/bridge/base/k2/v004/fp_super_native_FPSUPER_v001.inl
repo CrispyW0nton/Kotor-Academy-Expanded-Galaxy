@@ -36,7 +36,9 @@ bool fpsuper01_resolve(uintptr_t& gob,const char** why=nullptr){
 }
 uintptr_t fpsuper01_run(uintptr_t gob,const char* name,unsigned flags,const char** why=nullptr){
  const unsigned count=*reinterpret_cast<unsigned*>(gob+0xe0);const uintptr_t list=*reinterpret_cast<uintptr_t*>(gob+0xdc);
- if(count>64){fpsuper01_no("run.count",why);return 0;}
+ if(count>64){static uint64_t fpclean53_t=0;const uint64_t t=GetTickCount64(); // FPCLEAN53: 64 refused every clip (overheat 3/3)
+  if(t-fpclean53_t>=10000){fpclean53_t=t;log("FPCLEAN53 body runs=%u (above 64; bound 512)",count);}}
+ if(count>512){fpsuper01_no("run.count",why);return 0;}
  if(!list&&count){fpsuper01_no("run.list",why);return 0;}
  for(unsigned k=0;k<count;++k){const uintptr_t run=*reinterpret_cast<uintptr_t*>(list+4*k);if(!run||*reinterpret_cast<unsigned*>(run+8)!=flags)continue;
   const uintptr_t clip=*reinterpret_cast<uintptr_t*>(run);if(clip&&!strncmp(reinterpret_cast<const char*>(clip+8),name,32)){if(why)*why=nullptr;return run;}}
@@ -68,7 +70,65 @@ void fpsuper01_stop_reason(const char* reason){
  fpsuper01_lease={};
 }
 void fpsuper01_stop(){fpsuper01_stop_reason("lifecycle");}
-void fpsuper01_off(){fpsuper01_stop_reason("off");fpsuper01_motion.reset();fpsuper01_owner={};fpsuper01_frame_id=0;fpsuper01_shot=0;}
+// FPRESET53 (Dec 4 2026, round v044; director on the K1 t355fo round, a third-person frame after first person and the overheat clip:
+// "This is the pose, you can see the shoulder is deformed"). A first-person clip (kfp_*) that stops leaves its last local transform on
+// every body node no other writer sets each frame. Once per first-person exit, on the first frame the sweep finds no kfp_* clip left,
+// every body node off its rest transform (node+0x10, as NECKLOCK364) goes back to rest: nodes outside the JA pose map fully, mapped
+// nodes only their position (the pose writer owns their rotation). Root, pelvis and fpj_ leaves are skipped. [kja] fpreset53=0 = log only.
+bool fpreset53_enabled=true,fpreset53_due=false;
+void fpreset53_body(uintptr_t gob){
+ using Name=const char*(__thiscall*)(uintptr_t);const Name node_name=reinterpret_cast<Name>(0x44b350);
+ const uintptr_t root=*reinterpret_cast<uintptr_t*>(gob+0x98);
+ if(!root||*reinterpret_cast<uintptr_t*>(root+0x40)!=gob)return;
+ const auto* m=pose_stream.cache.map;
+ uintptr_t pending[64]{root};int todo=1;unsigned visited=0,off=0,full=0,pos=0;float worst_cm=0.f,worst_deg=0.f;char worst[33]="-";char names[160]{};size_t used=0;
+ while(todo>0&&visited<256){const uintptr_t part=pending[--todo];++visited;
+  if(!part||*reinterpret_cast<uintptr_t*>(part+0x40)!=gob)continue;
+  const unsigned kids_n=*reinterpret_cast<unsigned*>(part+0x34);const uintptr_t kids=*reinterpret_cast<uintptr_t*>(part+0x30);
+  if(kids_n<=64&&kids)for(unsigned k=0;k<kids_n&&todo<64;++k)pending[todo++]=*reinterpret_cast<uintptr_t*>(kids+4*k);
+  if(part==root)continue;
+  const uintptr_t node=*reinterpret_cast<uintptr_t*>(part+4);if(!node)continue;
+  const char* nm=node_name(node);if(!nm)continue;
+  if(!_stricmp(nm,"rootdummy")||!_stricmp(nm,"cutscenedummy")||!_stricmp(nm,"pelvis_g")||kja_fpj::reserved(nm))continue;
+  float r[7]{};kja_pose::PartTRS cur{};
+  if(!kja_pose::copy_read(node+0x10,r,sizeof r)||!kja_pose::copy_read(part+8,&cur,sizeof cur)||!kja_pose::unit_trs(cur))continue;
+  kja_pose::PartTRS rest=cur;memcpy(rest.p,r,3*sizeof(float));memcpy(rest.q,r+3,4*sizeof(float));if(!kja_pose::unit_trs(rest))continue;
+  double dot=0;for(int c=0;c<4;++c)dot+=double(rest.q[c])*double(cur.q[c]);
+  const float deg=float(2.0*std::acos((std::min)(1.0,std::fabs(dot)))*57.29577951308232);
+  float cm=0.f;for(int c=0;c<3;++c)cm=(std::max)(cm,100.f*std::fabs(rest.p[c]-cur.p[c]));
+  bool mapped=false;if(m)for(int k=0;k<m->count;++k)if(m->entries[k].name&&!_stricmp(m->entries[k].name,nm)){mapped=true;break;}
+  const bool move=cm>.3f,turn=!mapped&&deg>.5f;if(!move&&!turn)continue;
+  ++off;if(cm>worst_cm||(cm==worst_cm&&deg>worst_deg)){worst_cm=cm;worst_deg=deg;strncpy_s(worst,nm,_TRUNCATE);}
+  if(used+1<sizeof(names)){const int w=_snprintf_s(names+used,sizeof(names)-used,_TRUNCATE," %.12s/%.1fcm/%.0fdeg%s",nm,double(cm),double(deg),mapped?"":"*");used=w<0?sizeof(names)-1:used+size_t(w);}
+  kja_pose::PartTRS out=cur;memcpy(out.p,rest.p,sizeof(out.p));if(turn)memcpy(out.q,rest.q,sizeof(out.q));
+  if(fpreset53_enabled&&kja_pose::writable(part+8,sizeof(out))&&kja_pose::copy_write(part+8,&out,sizeof(out))){if(turn)++full;else ++pos;}
+ }
+ if(full||pos){const unsigned char dirty=1;kja_pose::copy_write(gob+0x13,&dirty,1);}
+ log("FPRESET53 body=%s visited=%u off_rest=%u reset_full=%u reset_pos=%u enabled=%d worst=%s cm=%.1f deg=%.1f%s",m?m->name:"-",visited,off,full,pos,int(fpreset53_enabled),worst,double(worst_cm),double(worst_deg),names);
+}
+// FPCLEAN53 (Dec 4 2026): first-person clips (kfp_*) belong to first person only. When the FPSUPER owner turns off, stop every one
+// still playing on the body (weight > 0), whoever started it, so none keeps posing the body in pause, menus or KOTOR mode.
+void fpsuper01_sweep(const char* why){
+ if(GetCurrentThreadId()!=game_thread||!pose_stream.cache.identity())return;
+ __try{
+  const uintptr_t gob=pose_stream.cache.gob;if(!gob||!*reinterpret_cast<uintptr_t*>(gob))return;
+  const unsigned count=*reinterpret_cast<unsigned*>(gob+0xe0);const uintptr_t list=*reinterpret_cast<uintptr_t*>(gob+0xdc);
+  if(!list||count>1024)return;
+  char names[16][33]{};unsigned n=0;
+  for(unsigned k=0;k<count&&n<16;++k){
+   const uintptr_t run=*reinterpret_cast<uintptr_t*>(list+4*k);if(!run)continue;
+   const uintptr_t clip=*reinterpret_cast<uintptr_t*>(run);if(!clip)continue;
+   const float w=*reinterpret_cast<float*>(run+0x14);if(!(w>.001f))continue;
+   const char* nm=reinterpret_cast<const char*>(clip+8);if(strncmp(nm,"kfp_",4))continue;
+   bool dup=false;for(unsigned m=0;m<n;++m)if(!strncmp(names[m],nm,32)){dup=true;break;}
+   if(!dup){memcpy(names[n],nm,32);names[n][32]=0;++n;}
+  }
+  for(unsigned m=0;m<n;++m)kja_flourish::play_named(gob,names[m],0x80u,0.f);
+  if(n)log("FPCLEAN53 stopped %u first-person clips on the body why=%s runs=%u first=%s",n,why,count,names[0]);
+  if(!n&&fpreset53_due){fpreset53_due=false;fpreset53_body(gob);} // FPRESET53: the clips are gone; nodes they left off rest go back
+ }__except(EXCEPTION_EXECUTE_HANDLER){}
+}
+void fpsuper01_off(){fpsuper01_stop_reason("off");fpsuper01_sweep("off");fpsuper01_motion.reset();fpsuper01_owner={};fpsuper01_frame_id=0;fpsuper01_shot=0;}
 const char* fpsuper01_scope_reason(){
  if(!kja_fpsuper::enabled)return "scope.disabled";
  if(!kja_fpsuper::resources)return "scope.resources";
@@ -94,7 +154,9 @@ kja_fpsuper::Probe fpsuper01_submit(void* context,const char* name){
  auto& s=*static_cast<FpsuperStart*>(context);
  if(!kja_flourish::play_named(s.gob,name,s.flags,.001f)){s.why="start.play_named";return kja_fpsuper::Probe::refused;}
  const uintptr_t run=fpsuper01_run(s.gob,name,s.flags,&s.why);
- if(!run)return !strcmp(s.why,"run.missing")?kja_fpsuper::Probe::missing:kja_fpsuper::Probe::refused;
+ if(!run){kja_flourish::play_named(s.gob,name,0x80u,0.f); // FPCLEAN53: never leave a started clip (a loop) that nobody owns
+  return !strcmp(s.why,"run.missing")?kja_fpsuper::Probe::missing:kja_fpsuper::Probe::refused;}
+ fpreset53_due=true; // FPRESET53: a first-person clip runs on this body
  s.cursor=*reinterpret_cast<float*>(run+0x10);s.weight=*reinterpret_cast<float*>(run+0x14);
  const uintptr_t clip=*reinterpret_cast<uintptr_t*>(run);s.seconds=*reinterpret_cast<float*>(clip+80);s.want=fpsuper01_pinned.expected(name,s.seconds,s.want);
  if(!std::isfinite(s.cursor))s.why="start.cursor_finite";
@@ -217,6 +279,7 @@ void fpsuper01_configure(const wchar_t*ini){
  kja_fpsuper::x_moving=GetPrivateProfileIntW(L"kja",L"fp_super_x_moving",1,ini)!=0;kja_fpsuper::vent_proc=GetPrivateProfileIntW(L"kja",L"fp_super_vent_proc",1,ini)!=0; // CLAUDEFIX16
  kja_fpsuper::delta_frame=int((std::min)(1u,UINT(GetPrivateProfileIntW(L"kja",L"fp_super_delta_frame",1,ini))));kja_fpsuper::delta_gain=(std::min)(300u,UINT(GetPrivateProfileIntW(L"kja",L"fp_super_delta_gain",100,ini)))/100.;
  log("FPSUPER config v009 x_moving=%d vent_proc=%d delta_frame=%s delta_gain=%.2f fade_keeps_x=1 (CLAUDEFIX16)",int(kja_fpsuper::x_moving),int(kja_fpsuper::vent_proc),kja_fpsuper::delta_frame?"pelvis":"chest",kja_fpsuper::delta_gain);
+ fpreset53_enabled=GetPrivateProfileIntW(L"kja",L"fpreset53",1,ini)!=0;log("FPRESET53 config enabled=%d (once per first-person exit: body nodes off rest go back to rest)",int(fpreset53_enabled));
  {const UINT a=GetPrivateProfileIntW(L"kja",L"fp_super_pin_motion_loop",25,ini),b=GetPrivateProfileIntW(L"kja",L"fp_super_pin_motion_action",100,ini);
   kja_fpsuper::motion_loop=float((std::min)(100u,a))/100.f;kja_fpsuper::motion_action=float((std::min)(100u,b))/100.f;} // CLAUDEFIX13C
  kja_fpsuper::resources=false;fpsuper01_pinned.count=0;fpsuper01_trace_gate={};

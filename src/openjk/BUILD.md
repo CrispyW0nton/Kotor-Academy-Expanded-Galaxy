@@ -1,14 +1,14 @@
-# Kotor Academy: Expanded Galaxy - Jedi Academy (OpenJK) source for beta v0.2.6
+# Kotor Academy: Expanded Galaxy - Jedi Academy (OpenJK) source for beta v0.2.9
 
 This package is the corresponding source code, licensed under the GNU General Public License version 2 (the OpenJK licence), for the
-Jedi Academy binaries shipped with Kotor Academy: Expanded Galaxy beta v0.2.6 (the engine programs are unchanged since v0.2.0). They are based on OpenJK
+Jedi Academy binaries shipped with Kotor Academy: Expanded Galaxy beta v0.2.9 (the engine programs are unchanged since v0.2.0). They are based on OpenJK
 (https://github.com/JACoders/OpenJK), commit `260c59c2907187af555a676fe0cc798893bf7757`, with the Kotor Academy changes in
 `code/kja` and in the OpenJK files they touch.
 
 | Shipped file | Built from | SHA256 of the shipped file |
 |---|---|---|
-| `ja/base/jagamex86_64.dll` (KOTOR II side) | `jagame/k2` | `6cb72f743fb53225c31ace54668162836ed7315686ad0997f6a574850b5ea793` (v0.2.6; v0.2.5: `004c2789...`) |
-| `ja_k1/base/jagamex86_64.dll` (KOTOR I side) | `jagame/k1` + `tools/postlink_k1.py` | `4bb361d74b1e5b27c07473c12aee3d50cbd18a05d3a293a4270ace3737d87a74` (v0.2.6; v0.2.5: `8802ac9f...`) |
+| `ja/base/jagamex86_64.dll` (KOTOR II side) | `jagame/k2` | `69ffd2845bffba4dcd89bf73ba0bae8af5ca30ba6b7d93050fa4952374b1d5bc` (v0.2.9; v0.2.6 - v0.2.8: `6cb72f74...`) |
+| `ja_k1/base/jagamex86_64.dll` (KOTOR I side) | `jagame/k1` + `tools/postlink_k1.py` | `e2e9eab77348f296cb95321f2eb42007b446a3e2d85ffb4782ad1d415ed21359` (v0.2.9; v0.2.6 - v0.2.8: `4bb361d7...`) |
 | `ja_dist/openjk_sp.x86_64.exe` (KOTOR II side) | `engine/k2` | `2706b0abc46b7dd7bf0fdce7248142a2aba0b57e98d31feba49589f01e978344` |
 | `ja_k1/bin/openjk_sp.x86_64.exe` (KOTOR I side) | `engine/k1` | `ff4f188ffc7034778a6fe9f484e063a8164facea212b78551a2b85961ad65afb` |
 
@@ -18,6 +18,8 @@ declines Discord in-game overlay DLLs in the Jedi Academy process (they crashed 
 v0.2.5 changes four translation units in each game library (`g_missile.cpp`, `kja_combat_impl_CB01_v001.cpp`, `kja_game.cpp`, `kja_npc_ENEMY01_v002_STEALTH01_v005.cpp`); each one is a new `unit_set` folder with exactly the files it was compiled from. All other objects are the same as in the v0.2.2 package. `tools/build.py` now passes the forced include (`/FI`) as an absolute path: the compiler looks for a relative forced include next to the source file, so the v0.2.2 script could not find it. The linker writes the current time into each image (PE header `TimeDateStamp` and its copy in the debug directory); `<game>_link.json` records the shipped value under `link_timestamp`, and with it written back the v0.2.5 link of the shipped objects is byte-identical to the shipped library (KOTOR I after `tools/postlink_k1.py`).
 
 v0.2.6 changes one translation unit in each game library (`kja_follow_FOLLOW02_v001.cpp`, companion follow: companions step aside for the player in doorways and after turns); it is a new `unit_set` folder with exactly the files it was compiled from. All other objects are the same as in the v0.2.5 package. With the shipped `link_timestamp` written back, the v0.2.6 link of the shipped objects is byte-identical to the shipped library (KOTOR I after `tools/postlink_k1.py`).
+
+v0.2.9 changes two translation units in each game library (v0.2.7 and v0.2.8 shipped the v0.2.6 libraries): `g_weapon.cpp` (point-blank blaster shots: a bolt fired at a target in contact no longer spawns past it) and `kja_game.cpp` (close-range blaster aim: shots at a target up close follow the aimed line instead of the camera pitch). Each is a new `unit_set` folder with exactly the files it was compiled from. All other objects are the same as in the v0.2.6 package. With the shipped `link_timestamp` written back, the v0.2.9 link of the shipped objects is byte-identical to the shipped library (KOTOR I after `tools/postlink_k1.py`).
 
 Other OpenJK-based files of the same release (the renderer, the space combat runtime and two unused folders) are covered by the
 written offer in `SOURCE_OFFER.md`.
@@ -58,7 +60,7 @@ The engine link also uses unmodified OpenJK inputs, listed per game in `engine/<
 ## Reproducibility
 
 Every object was recompiled from this package with the toolchain above and compared with the object that was linked into the shipped
-file: per binary, all but 8 objects are byte-identical, and those 8 have identical code sections (they differ only in
+file: per binary, all but 9 objects are byte-identical, and those 9 have identical code sections (they differ only in
 non-code sections such as build-time data). The KOTOR I post-link step reproduces the shipped KOTOR I library exactly from its link output.
 
 ## Licence and credits

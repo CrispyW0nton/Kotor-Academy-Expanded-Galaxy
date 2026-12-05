@@ -4,10 +4,10 @@ The bridge is Kotor Academy's own code (GPL-2.0-or-later with the exception in `
 engine (`swkotor2.exe`, 32-bit) of each campaign and connects it to the Jedi Academy runtime: real-time combat, the launcher hand-off,
 first person, space combat, the in-game console and the rest of the gameplay systems.
 
-| Shipped file | Built from | SHA256 of the shipped file (v0.2.7) |
+| Shipped file | Built from | SHA256 of the shipped file (v0.2.9) |
 |---|---|---|
-| `game/patches/kja-bridge-k2.dll` (KOTOR II campaign) | `k2/` | `6f415cda15179ca754f4c544c3aa29e1eebb4f07e732d88c6a80e9d8357f987a` |
-| `k1game/patches/kja-bridge-k2.dll` (KOTOR I campaign) | `k1/` | `1d3ba79f91495197c74bb4b855135d1e6f49862192d6510eec9ee3f517773475` |
+| `game/patches/kja-bridge-k2.dll` (KOTOR II campaign) | `k2/` | `eaf499a83bdff8ceefa4996c6ffb38dfe0c630cd9b7ee6a30be2e34fcdd76b08` |
+| `k1game/patches/kja-bridge-k2.dll` (KOTOR I campaign) | `k1/` | `fad08346cbdd93272153ff6194d7514a625ab4322703adcb9bdb9014a870ee18` |
 
 ## Layout
 
@@ -38,4 +38,4 @@ differ only in that order). Comments that referred to private notes were shorten
 The bridge calls functions inside `swkotor2.exe` by address; it contains no game code and no game data. It needs your own copies of the
 games, installed through Kotor Academy's Setup.
 
-Note: the shipped v0.2.7 bridges were also compiled with `/d1trimfile:<tree root>\` so that embedded source file names are tree-relative (for example `BRIDGE\base\k2\v004\...`). It changes no code; it is left out of `<game>_build.json` because it needs an absolute local path.
+Note: the shipped bridges (v0.2.7 and newer) were also compiled with `/d1trimfile:<tree root>\` so that embedded source file names are tree-relative (for example `BRIDGE\base\k2\v004\...`). It changes no code; it is left out of `<game>_build.json` because it needs an absolute local path.

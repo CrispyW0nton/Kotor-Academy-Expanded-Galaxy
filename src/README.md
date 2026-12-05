@@ -14,7 +14,7 @@ Artwork, audio and game-derived files are not covered (see the main README).
 
 The same OpenJK source also comes as `KJA_OpenJK_source_*.zip` with each release.
 
-This folder matches v0.2.8 (bridge and OpenJK unchanged since v0.2.7): the bridge builds `kja-bridge-k2.dll` 6f415cda… (KOTOR II) and 1d3ba79f… (KOTOR I); OpenJK builds the two `jagamex86_64.dll` that v0.2.6 and v0.2.7 ship (unchanged in v0.2.7; hashes in `openjk/BUILD.md`).
+This folder matches v0.2.9: the bridge builds `kja-bridge-k2.dll` eaf499a8… (KOTOR II) and fad08346… (KOTOR I); OpenJK builds the two `jagamex86_64.dll` that v0.2.9 ships, 69ffd284… (KOTOR II campaign) and e2e9eab7… (KOTOR I campaign); details in `bridge/BUILD.md` and `openjk/BUILD.md`.
 
 ## Building
 

@@ -1485,6 +1485,25 @@ static bool droidsnd_describe(uintptr_t cc,kja_droidsnd2_native::Info& out){
         return true;
     }__except(EXCEPTION_EXECUTE_HANDLER){return false;}
 }
+// SCRIPTJUMP53 (Dec 4 2026, ticket case-a81cb14736, KOTOR I Taris duel ring: "no teleport back to Ajuur after a win" in JKA mode).
+// The duel-end script queues ActionJumpToObject on the player about 1 s AFTER its dialogue closed; JA owns the player again by then
+// and takeover() wrote JA's feet over K2's +0x94 the next frame, undoing the jump. The bridge's own K2 commits move the player at
+// most ~5 m (B2HANDZ / INT04 repairs, FindNearbyValidPosition 5 m), so a K2 position more than min_m from takeover()'s own last
+// write (same player, same area, write fresh) is a game / script move: keep it and re-sync JA onto it (the party-switch re-sync,
+// need_sync -> TELEPORT). [kja] scriptjump53=1, scriptjump53_m=8, scriptjump53_fresh_ms=400, scriptjump53_cooldown_ms=1500.
+struct ScriptJump53{bool enabled=true,valid=false,pending=false,waiting_logged=false;uint32_t id=0,area=0,count=0;
+    kja_vec3 feet{},to{};uint64_t at=0,pending_at=0,last_resync=0;float min_m=8.f;uint32_t fresh_ms=400,cooldown_ms=1500;};
+static ScriptJump53 sj53;
+// ROLLARMS53 (Dec 4 2026, director after the K1 Taris duel: "the roll animations are messed up while holding a blaster"): the gate
+// of the BLASTER02 ready-arms clip and the head aim had no JA body-move test, so both kept their arm / head pose on top of JA's rolls,
+// flips, dodges, cartwheels, wall runs, knockdowns and get-ups (with a saber that layer is off, so rolls looked right). While JA's
+// legs or torso anim is one of those, both stand down; the arm clip is stopped and swept as on any other gate drop.
+// [kja] rollarms53=1. Log: "ROLLARMS53 config", "ROLLARMS53 stand down legs_anim=.. torso_anim=..", "ROLLARMS53 resume".
+struct RollArms53{bool enabled=true,down=false;uint32_t count=0,told=0;};
+static RollArms53 ra53;
+static bool rollarms53_body_move(int a){ // kja_fp4_anim ids (fp_live_anim_FP4_v001.h)
+    return a==856||a==914||(a>=1163&&a<=1170)||(a>=1175&&a<=1186)||(a>=1201&&a<=1253);
+}
 // DROIDSND01 v001: the client player creature (CClientExoApp 0x0073F450), the body takeover() writes; 0 when none.
 static uintptr_t droidsnd_client_player(){
     __try{const uintptr_t app=*reinterpret_cast<uintptr_t*>(0xa1b4a4);void* client=app?*reinterpret_cast<void**>(app+4):nullptr;
@@ -1670,6 +1689,13 @@ void initialize() {
     if (kja_intfix02::enabled) kja_int04_flow::observe_dispatch = kja_intfix02::arm;
     if (kja_intfix02::run_observer) kja_classic_native::gate::observe = intfix02_run_actions;
     handoff.enabled=GetPrivateProfileIntW(L"kja",L"safe_handoff",0,ini)!=0;
+    sj53.enabled=GetPrivateProfileIntW(L"kja",L"scriptjump53",1,ini)!=0; // SCRIPTJUMP53
+    {const int m=int(GetPrivateProfileIntW(L"kja",L"scriptjump53_m",8,ini));sj53.min_m=float(m<4?4:m>200?200:m);}
+    sj53.fresh_ms=GetPrivateProfileIntW(L"kja",L"scriptjump53_fresh_ms",400,ini);
+    sj53.cooldown_ms=GetPrivateProfileIntW(L"kja",L"scriptjump53_cooldown_ms",1500,ini);
+    log("SCRIPTJUMP53 config enabled=%d min_m=%.0f fresh_ms=%u cooldown_ms=%u",int(sj53.enabled),double(sj53.min_m),sj53.fresh_ms,sj53.cooldown_ms);
+    ra53.enabled=GetPrivateProfileIntW(L"kja",L"rollarms53",1,ini)!=0; // ROLLARMS53
+    log("ROLLARMS53 config enabled=%d (blaster ready arms + head aim stand down during JA rolls / flips / dodges / knockdowns / get-ups)",int(ra53.enabled));
     handoff.health.stale_ms=std::clamp(int(GetPrivateProfileIntW(L"kja",L"handoff_stale_ms",250,ini)),1,10000);
     handoff.health.retake_ms=std::clamp(int(GetPrivateProfileIntW(L"kja",L"handoff_retake_ms",500,ini)),500,10000);
     log("VERT peer hysteresis handoff_stale_ms=%u handoff_retake_ms=%u",handoff.health.stale_ms,handoff.health.retake_ms);
@@ -3921,6 +3947,19 @@ static void KjaFrameBody() {
     if (scene352_passive()) return;
     crash354::mark(frame,crash354::authority);
     livekeep01_prepare(scripted.loading,scripted.no_world);
+    if(sj53.pending){ // SCRIPTJUMP53: JA follows the game's own move of the player (party-switch re-sync -> TELEPORT onto K2's pose)
+        const uint64_t sj_t=GetTickCount64();
+        const char* drop=sj_t-sj53.pending_at>30000?"stale":!host.player_valid?"no_player":!control.requested?"jka_off":nullptr;
+        const char* wait=host.gui||host.paused||host.scripted_reason?"scene":nullptr;
+        if(drop){sj53.pending=false;log("SCRIPTJUMP53 re-sync %s why=%s","skipped",drop);}
+        else if(wait){if(!sj53.waiting_logged){sj53.waiting_logged=true;log("SCRIPTJUMP53 re-sync %s why=%s","waits",wait);}}
+        else{
+            sj53.pending=false;sj53.last_resync=sj_t;
+            control.active=false;control.need_sync=true;control.synced=false;control.motion.off();
+            log("SCRIPTJUMP53 re-sync #%u: JA moves to the game's position (%.2f,%.2f,%.2f) after %llu ms",sj53.count,
+                double(sj53.to.x),double(sj53.to.y),double(sj53.to.z),sj_t-sj53.pending_at);
+        }
+    }
     if(scene352_passive()) return;
     kja::Pose pose;peer05_step(host,h,have?&j:nullptr,output.qpc,kja::frequency(),output,pose);
     if(scene352_passive()) return;
@@ -5018,9 +5057,16 @@ static void KjaFrameBody() {
     if(GetCurrentThreadId()==game_thread){
         gunsl01_sample(stun_player_held); // before any dual-ready tick/ownership handoff
         if(!md13s1_emote.active)tpaction01_tick(stun_player_held);else third_person_actions.stop(); // MDUI13S1 emote owns cosmetic body only
+        // ROLLARMS53: JA body moves (rolls, flips, dodges, knockdowns, get-ups) own the arms and the head.
+        bool rollarms53_now=false;
+        if(ra53.enabled&&have){const int la=j.legs_anim,ta=j.torso_anim;rollarms53_now=rollarms53_body_move(la)||rollarms53_body_move(ta);
+            if(rollarms53_now!=ra53.down){ra53.down=rollarms53_now;
+                if(rollarms53_now){++ra53.count;if(ra53.told<24){++ra53.told;log("ROLLARMS53 stand down legs_anim=%d torso_anim=%d n=%u drawn=%d right_class=%d",
+                    la,ta,ra53.count,int(input02_drawn),int(polled_equipment.right.weapon_class));}}
+                else if(ra53.told<24){++ra53.told;log("ROLLARMS53 resume n=%u",ra53.count);}}}
         const bool allowed=native_enabled&&control.active&&have&&!(j.flags&KJA_JA_DEAD)&&!kja_throw::yielding()&&!host.paused&&!stun_player_held&&
             output.player_owner==KJA_OWNER_JA&&!kja_script_blocked(&output)&&control.combat_mode==KJA_COMBAT_ACTION&&
-            flourish.phase==kja_flourish::idle&&!kja_force02::yielding()&&vfx01.wasActive&&pose_stream.enabled&&input02_drawn&&!third_person_actions.holding_ready();
+            flourish.phase==kja_flourish::idle&&!kja_force02::yielding()&&vfx01.wasActive&&pose_stream.enabled&&input02_drawn&&!third_person_actions.holding_ready()&&!rollarms53_now; // ROLLARMS53
         // Use the same native rig ownership/scene/Force/stun/flourish gates;
         // single ranged weapons do not depend on the dual-arm run being active.
         pose_stream.head_aim_frame.allowed=allowed&&!c009_fp_mode&&!fpvm01_exclusive();
@@ -5811,6 +5857,25 @@ void takeover(const kja_ja_block& live_j) {
     using Id=uint32_t(__thiscall*)(void*);using Creature=uintptr_t(__thiscall*)(void*,uint32_t);using Client=uintptr_t(__thiscall*)(void*);
     uint32_t id=reinterpret_cast<Id>(0x51c8f0)(server);if(id==0x7f000000)return;
     uintptr_t creature=reinterpret_cast<Creature>(0x51c100)(server,id);if(!creature)return;
+    if(sj53.enabled){ // SCRIPTJUMP53: a K2 position far from our own last write is the game's (a script jump): keep it
+        if(sj53.pending)return;
+        const kja_vec3 sj_k2=*reinterpret_cast<const kja_vec3*>(creature+0x94);const uint64_t sj_t=GetTickCount64();
+        if(sj53.valid&&sj53.id==id&&sj53.area==party01_area&&sj_t-sj53.at<=sj53.fresh_ms){
+            const float sx=sj_k2.x-sj53.feet.x,sy=sj_k2.y-sj53.feet.y,sz=sj_k2.z-sj53.feet.z;
+            const float sd=std::sqrt(sx*sx+sy*sy+sz*sz);
+            if(std::isfinite(sd)&&sd>sj53.min_m){
+                sj53.valid=false;
+                if(sj_t-sj53.last_resync>=sj53.cooldown_ms){
+                    sj53.pending=true;sj53.waiting_logged=false;sj53.pending_at=sj_t;sj53.to=sj_k2;++sj53.count;
+                    log("SCRIPTJUMP53 game moved the player id=%08x area=%08x from=(%.2f,%.2f,%.2f) to=(%.2f,%.2f,%.2f) dist=%.1f #%u",
+                        id,party01_area,double(sj53.feet.x),double(sj53.feet.y),double(sj53.feet.z),
+                        double(sj_k2.x),double(sj_k2.y),double(sj_k2.z),double(sd),sj53.count);
+                    return; // keep K2's new position; never write JA's old feet over it
+                }
+                log("SCRIPTJUMP53 skip why=cooldown dist=%.1f",double(sd));
+            }
+        }
+    }
     if(kja_appear::active()&&!appear01_player(creature,kja_enemy_native::gob_of(kja_enemy_native::client_creature(creature))))return;
     const kja_vec3 k2_facing=*reinterpret_cast<kja_vec3*>(creature+0xa0); // v004z (FLOURISH): K2's own facing, before JA's is written
     flourish_ja_yaw=j.body_yaw_k2;flourish_k2_yaw=std::atan2(k2_facing.y,k2_facing.x);
@@ -5824,6 +5889,7 @@ void takeover(const kja_ja_block& live_j) {
     void* client=*reinterpret_cast<void**>(app+4);
     uintptr_t cc=client?reinterpret_cast<Client>(0x73f450)(client):0;
     if(cc&&cc!=gob_cc){gob_searched=false;gob_retry_at=0;}
+    sj53.valid=true;sj53.id=id;sj53.area=party01_area;sj53.feet=j.feet_k2;sj53.at=GetTickCount64(); // SCRIPTJUMP53: our own write
     b2z_live(id,creature,j); // B2HANDZ v002: JA's last (grounded) feet of this creature + its K2-valid anchor, as written to +0x94 above
     // Discover against K2's own client position before publishing JA's newer/older feet.
     // A missed discovery is retried, so one moving handback cannot latch a bodyless camera.
@@ -8218,7 +8284,7 @@ inline void __fastcall observe_seed(uintptr_t stats,uintptr_t,unsigned slot,unsi
 }
 inline uintptr_t __fastcall observe_creator(uintptr_t p,uintptr_t,uintptr_t manager,uintptr_t layout) {
     if(capture_ui()&&creator_ready())kja_chargen5::chargen_entry_observed();
-    // Native CSWGuiClassSelection has RET 8, not the disassembly zero-arg prototype.
+    // Native CSWGuiClassSelection has RET 8, not the decompiler's zero-arg prototype.
     return reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t,uintptr_t,uintptr_t)>(0x8f92b0)(p,manager,layout);
 }
 inline Site creator_sites[]={

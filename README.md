@@ -4,7 +4,7 @@
 choices, companions, world and dice rolls of both games, and runs the fight on a hidden Jedi Academy runtime: lightsaber duels
 with real exchanges, acrobatics, Force powers you control, first-person blasters and a rebuilt character creator.
 
-> Status: beta (v0.2.8). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
+> Status: beta (v0.2.9). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
 
 ## How to install
 
@@ -80,7 +80,7 @@ Kotor Academy builds on the work of many others. See [CREDITS.md](CREDITS.md) an
 - Our own source code is free software under the **GNU General Public License, version 2 or (at your option) any later
   version** ([LICENSE](LICENSE), `GPL-2.0-or-later`), with the permission in [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
 - The Jedi Academy runtime is a modified [OpenJK](https://github.com/JACoders/OpenJK) (GPL version 2 only, based on commit
-  260c59c2907187af555a676fe0cc798893bf7757). Its source and build files are in [src/openjk](src/openjk) and come with the releases that change them (`KJA_OpenJK_source_v0.2.6.zip` on v0.2.6). The renderer is in
+  260c59c2907187af555a676fe0cc798893bf7757). Its source and build files are in [src/openjk](src/openjk) and come with the releases that change them (`KJA_OpenJK_source_v0.2.6.zip` on v0.2.6, `KJA_OpenJK_source_v0.2.9.zip` on v0.2.9). The renderer is in
   `src/openjk/renderer`; the space combat runtime is under the written offer in `src/openjk/SOURCE_OFFER.md`.
 - Parts by others keep their own licences and notices.
 - Artwork, audio, models, maps and anything made from the games or from other mods are **not** covered by the GPL. They belong

@@ -74,7 +74,7 @@ inline bool cadence_and_proof(uint32_t id,DWORD thread,kja_loco::Band band,float
             l.proof={};return false;
         }
         const unsigned count=at<unsigned>(g,0xe0);const auto list=at<uintptr_t>(g,0xdc);
-        if(count>64||(!list&&count)){l.proof={};return false;}
+        if(count>512||(!list&&count)){l.proof={};return false;}
         // 004E3270 orders priority (08) / layered (20) runs above the base. A moving
         // base cursor plus reposed from that other owner cannot prove our body clip.
         for(unsigned n=0;n<count;++n){const auto run=at<uintptr_t>(list,n*4);
@@ -101,7 +101,7 @@ inline bool cadence_and_proof(uint32_t id,DWORD thread,kja_loco::Band band,float
         }
         // Dispatch may reorder or resize the run list. Re-read it after the virtual call.
         const unsigned live_count=at<unsigned>(g,0xe0);const auto live_list=at<uintptr_t>(g,0xdc);
-        if(live_count>64||(!live_list&&live_count)){l.proof={};return false;}
+        if(live_count>512||(!live_list&&live_count)){l.proof={};return false;}
         for(unsigned n=0;n<live_count;++n){const auto run=at<uintptr_t>(live_list,n*4);
             if(run&&(at<unsigned>(run,8)&(0x8u|0x20u))){l.proof={};return false;}}
         // Match the same lookup order as 004E3270, honoring the loaded Override/supermodel chain.
@@ -136,7 +136,7 @@ inline void release(uint32_t id,DWORD thread,bool alive,Loco& l){
             using Classify=bool(__thiscall*)(uintptr_t,uint16_t);
             if(!reinterpret_cast<Classify>(KJA_LOCO01_ADDRESS(l.state.band==kja_loco::WALK?0x7ef3e0:0x7ef470))(cc,current))return;
             const auto count=at<unsigned>(g,0xe0);const auto list=at<uintptr_t>(g,0xdc);
-            if(count>64||(!list&&count))return;
+            if(count>512||(!list&&count))return;
             for(unsigned n=0;n<count;++n){auto r=at<uintptr_t>(list,n*4);
                 if(r&&(at<unsigned>(r,8)&(8u|32u)))return;}
             const uint32_t idle=reinterpret_cast<uint32_t(__thiscall*)(uintptr_t)>(KJA_LOCO01_ADDRESS(0x56d6a0))(c);

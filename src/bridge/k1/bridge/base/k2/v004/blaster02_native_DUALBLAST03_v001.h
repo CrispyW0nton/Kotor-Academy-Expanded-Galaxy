@@ -128,7 +128,7 @@ struct Runtime {
         unsigned removed=0;if(!g)return 0;
         for(int pass=0;pass<8;++pass){
             const unsigned n=at<unsigned>(g,0xe0);const uintptr_t list=at<uintptr_t>(g,0xdc);
-            if(n>64||(!list&&n))break;
+            if(n>512||(!list&&n))break;
             uintptr_t hit=0;
             for(unsigned i=0;i<n&&!hit;++i){
                 const uintptr_t r=at<uintptr_t>(list,4*i);if(!r)return removed;
@@ -137,7 +137,7 @@ struct Runtime {
             }
             if(!hit)break;
             NativeRuns op;op.detach_transition(g,hit);op.remove(g,hit);
-            const unsigned n2=at<unsigned>(g,0xe0);const uintptr_t list2=at<uintptr_t>(g,0xdc);bool still=n2>64;
+            const unsigned n2=at<unsigned>(g,0xe0);const uintptr_t list2=at<uintptr_t>(g,0xdc);bool still=n2>512;
             for(unsigned i=0;!still&&i<n2;++i)if(at<uintptr_t>(list2,4*i)==hit)still=true;
             if(still)break; // not acknowledged: never free a run the game still lists
             op.destroy(hit);++removed;

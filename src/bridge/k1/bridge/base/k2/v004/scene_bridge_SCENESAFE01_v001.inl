@@ -437,6 +437,19 @@ void scene_safe_sample(const kja_script::Sample& script,bool pre_consumer){
 // cleared with the engine's own SetUIMode(0) (007ceb80), which also brings the picture back.
 struct Talk355Request { uint32_t caller=0x7f000000u,target=0x7f000000u; int priv=0; char conv[33]{}; };
 Talk355Request talkRequest355;
+// TALK53 (#10, Dec 4 2026): a conversation a script queued on the PLAYER is watched until a dialogue opens (see talk53Tick).
+struct Talk53Watch { Talk355Request q; uint64_t armed_at=0,calm_ms=0; bool armed=false,bound=false,ja_seen=false,seen_q=false; char module[64]{}; };
+// TALK53 guard: IsDead of a server creature (vtable +0x94, as K2's animator calls it); a fault counts as dead (no start).
+bool talk53Dead(uintptr_t c){
+    __try{return reinterpret_cast<int(__thiscall*)(uintptr_t)>(*reinterpret_cast<uintptr_t*>(*reinterpret_cast<uintptr_t*>(c)+0x94))(c)!=0;}
+    __except(EXCEPTION_EXECUTE_HANDLER){return true;}
+}
+Talk53Watch talk53Watch;
+uint32_t talk53Player=0x7f000000u; // the player's server id, refreshed every talk355 frame
+void talk53Arm(const Talk355Request& q){
+    if(q.caller!=talk53Player||q.caller==0x7f000000u)return;
+    talk53Watch={};talk53Watch.q=q;talk53Watch.armed_at=GetTickCount64();talk53Watch.armed=true;
+}
 
 uintptr_t talkObject355(uint32_t id){
     __try{
@@ -463,7 +476,7 @@ void talkRemember355(uintptr_t cmds){
         q.priv=int(r[0x40/4]);
         if(q.caller!=talkRequest355.caller||q.target!=talkRequest355.target||strcmp(q.conv,talkRequest355.conv))
             log("TALK355 asked caller=%08x target=%08x conv=%s private=%d",q.caller,q.target,q.conv,q.priv);
-        talkRequest355=q;
+        talkRequest355=q;talk53Arm(q); // TALK53 (#10)
     }__except(EXCEPTION_EXECUTE_HANDLER){}
 }
 int __fastcall talkCommand355(uintptr_t cmds,void*,int id,int argc){
@@ -528,6 +541,49 @@ void talkClear355(){
         log("TALK355 pending mark cleared module=%s",scene_safe_module());
     }__except(EXCEPTION_EXECUTE_HANDLER){log("TALK355 clear fault");}
 }
+// TALK53 (#10, Dec 4 2026; issue #10 "When getting arrested by the CSF it transported us into the force cage but the cutscene did not
+// launch", v0.2.0 k2 202tel; director: a universal fix in both games). tr_gren_prison runs once when the PC enters it and queues
+// ActionStartConversation(202_Gren) on the PLAYER; JKA mode took the player at that moment and the conversation never started. A request
+// a script queued on the player is started once by the engine's own path (talkStart355) when the world is calm and no dialogue / bark
+// opened: 1.5 s after it is gone, 4 s while it still sits queued, 15 s behind a move. TALK355 keeps a pending mark.
+void talk53Tick(const kja_script::Sample& s,uint64_t now,uint64_t step){
+    talk53Player=s.player_id;
+    auto& w=talk53Watch;
+    if(!w.armed)return;
+    if(s.loading||s.no_world){
+        if(w.bound){log("TALK53 dropped caller=%08x target=%08x conv=%s why=area_change module=%s",w.q.caller,w.q.target,w.q.conv,w.module);w={};}
+        return;
+    }
+    if(w.q.caller!=s.player_id){w={};return;}
+    // Only the live dialogue flags count: the owner's +0x34 keeps its LAST conversation (TALK355), e.g. Grenn's finished arrest talk.
+    if(s.server_dialogue||s.client_dialogue){
+        log("TALK53 opened caller=%08x target=%08x conv=%s",w.q.caller,w.q.target,w.q.conv);w={};return;
+    }
+    if(now-w.armed_at>120000){log("TALK53 dropped caller=%08x target=%08x conv=%s why=timeout",w.q.caller,w.q.target,w.q.conv);w={};return;}
+    // Guard: only a request JKA mode held up is ours. One that left the queue while K2 owned the player was cancelled on purpose.
+    const bool ja_now=control.active;if(ja_now)w.ja_seen=true;
+    const uintptr_t pc=talkObject355(s.player_id);
+    const bool q18=talkQueued355(pc,0x18)!=nullptr;
+    if(q18)w.seen_q=true;
+    else if(w.seen_q&&!ja_now){log("TALK53 stood down caller=%08x target=%08x conv=%s why=cancelled_while_k2_owned",w.q.caller,w.q.target,w.q.conv);w={};return;}
+    if(s.pause||s.gui||s.party||s.cutscene||s.movie||s.stunt||s.fault||host.paused||!*scene_safe_module()||talkServerWaits355())return;
+    if(!w.bound){w.bound=true;strncpy_s(w.module,scene_safe_module(),_TRUNCATE);}
+    if(s.approach){w.calm_ms=0;return;} // a pending mark: TALK355's own watch restarts it
+    const bool mv=q18&&talkQueued355(pc,1)!=nullptr;
+    w.calm_ms+=step;
+    if(w.calm_ms<(mv?15000u:q18?4000u:1500u))return;
+    {const char* down=nullptr;const uintptr_t tc=kja_enemy_native::creature(w.q.target);
+     if(!w.ja_seen)down="never_ja_owned";
+     else if(!talkObject355(w.q.target))down="target_gone";
+     else if(tc&&talk53Dead(tc))down="target_dead";
+     else if(tc&&(kja_enemy_native::is_enemy(w.q.target,s.player_id)||kja_enemy_native::is_enemy(s.player_id,w.q.target)))down="target_hostile";
+     if(down){log("TALK53 stood down caller=%08x target=%08x conv=%s why=%s",w.q.caller,w.q.target,w.q.conv,down);w={};return;}}
+    const char* why=q18?(mv?"queued_behind_move":"queued_not_started"):"lost";
+    talkRequest355=w.q;talkNote355(why,s);
+    const bool ok=talkStart355(s);
+    log("TALK53 started caller=%08x target=%08x conv=%s why=%s ok=%d module=%s",w.q.caller,w.q.target,w.q.conv,why,int(ok),w.module);
+    talkRequest355={};w={};
+}
 void talk355(const kja_script::Sample& s){
     static uint64_t last,hookAt,alone;
     static unsigned frames;
@@ -536,6 +592,7 @@ void talk355(const kja_script::Sample& s){
     if(now>=hookAt){hookAt=now+1000;talkHook355();}
     const auto step=last&&now>last?(now-last<50?now-last:50):0;
     last=now;
+    talk53Tick(s,now,step); // TALK53 (#10)
     if(s.loading||s.no_world){talkRequest355={};alone=0;frames=0;tries=0;return;}
     if(!s.approach||s.server_dialogue){alone=0;frames=0;tries=0;if(!s.approach)talkRequest355={};return;}
     if(s.client_dialogue||s.pause||s.gui||s.party||s.cutscene||s.movie||s.stunt||s.fault||host.paused||!*scene_safe_module()||talkServerWaits355())return;

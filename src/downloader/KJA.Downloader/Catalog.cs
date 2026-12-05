@@ -116,5 +116,15 @@ public static class Catalog
 
     /// <summary>The page the player sees in the browser window for a Browser / DeadlyStream item. For Nexus this is the file's own
     /// page (one click from the download) once <see cref="Nexus.ResolveAsync"/> has found the file id.</summary>
-    public static string BrowserPage(ArchiveItem a) => Nexus.Lookup(a)?.Page ?? a.Page;
+    /// <summary>0.1.11: the click page for a GitHub commit archive ("&lt;repo&gt;-&lt;commit&gt;.zip" given with the repo's page) is the tree at
+    /// that commit, whose "Download ZIP" gives exactly that file; the repo's front page gives "&lt;repo&gt;-main.zip" (other bytes).</summary>
+    static string? GitHubCommitPage(ArchiveItem a)
+    {
+        var m = GhRepo.Match(a.Page);
+        if (!m.Success) return null;
+        var n = RepoArchiveName.Match(a.FileName);
+        return n.Success ? $"https://github.com/{m.Groups["o"]}/{m.Groups["r"]}/tree/{n.Groups["c"]}" : null;
+    }
+
+    public static string BrowserPage(ArchiveItem a) => Nexus.Lookup(a)?.Page ?? GitHubCommitPage(a) ?? a.Page;
 }
