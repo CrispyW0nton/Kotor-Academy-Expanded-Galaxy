@@ -23,7 +23,9 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 - Install *Star Wars: The Old Republic* (free to play). Setup needs it.
 - Install the [Microsoft .NET 9 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/9.0).
 - Free space: about **185 GB** on a normal Windows (NTFS) drive while installing, plus about **51 GB** for the downloads (about **29 GB** without the upscaled cutscenes).
-  The first time you open the launcher it shrinks the install to about **76 GB** in the background (about an hour; you can play meanwhile).
+  The first time you open the launcher it shrinks the install to about **76 GB** in the background (about an hour). Leave the launcher open
+  without pressing Play until the line at the bottom says **Storage optimized**: pressing Play stops the clean-up, and it starts over the
+  next time you open the launcher.
   On a drive formatted **exFAT** or FAT32 (many external USB drives) it needs far more: every file takes whole storage blocks, and with
   1 MB blocks the install's 169,000 files measured about **380 GB at the peak** with the downloads, about **335 GB** when finished, and the
   launcher cannot shrink it there. Setup (v33 and newer) checks the drive's block size and says how much room it needs. An NTFS drive is best.
@@ -34,7 +36,8 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   If an install stopped part-way, just run Setup again: it opens the same install folder and places only the files still missing.
 - **Upscaled cutscenes** is ticked: Setup downloads the 1080p HD cutscenes (about 22 GB more). Untick it to keep the game's original
   cutscenes. If that one download does not finish, Setup installs with the original cutscenes; to add the upscaled ones later, put
-  `k2rs_30fps_1920x1080.7z` in the **Downloaded mod archives** folder and press **Install / Repair**.
+  `k2rs_30fps_1920x1080.7z` in the **Downloaded mod archives** folder, start KJA-Setup.exe (it updates itself to v34 or newer) and press
+  **Install / Repair**.
 - **KOTOR I mods...** lists the KOTOR I community mods. Untick the ones you don't want; a mod that needs another one goes off with it.
   They are not installed automatically yet; your choice is kept with the install for when they are.
 - Press **Download and install**. Setup downloads the Kotor Academy files and every mod archive from its author's own page and checks
@@ -44,6 +47,11 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 
 **3. Updates**
 - In the launcher, press **Check for Updates**. Updates install the next time you press **Play**.
+- After a new install the launcher installs one update each time you open it (a Setup window shows it). Close the launcher and open
+  it again until **Check for Updates** says "No newer update on this channel"; then you have the current release. Then leave the
+  launcher open, without pressing **Play**, until the bottom line says **Storage optimized** (NTFS drives; about an hour).
+- Setup's **Install / Repair** on an updated install: Setup v34 and newer repair it with that install's own file list, so no older
+  files are put back. An older Setup does not: start KJA-Setup.exe so it updates itself before you press Install / Repair.
 
 Need help? Join our [Discord](https://discord.gg/zyU7su59Hd) and send `KJA_SETUP_LOG.txt` from your install folder.
 
@@ -60,8 +68,10 @@ Need help? Join our [Discord](https://discord.gg/zyU7su59Hd) and send `KJA_SETUP
 - Updates take your mods off first and put them back afterwards.
 - **Built-in mods** tab: switch off (and back on) the mods Kotor Academy ships that can be removed safely. The others are greyed out,
   with the reason (for example, built into Kotor Academy's combined tables).
-- The Mods page uses KJA-Setup. Run the current KJA-Setup.exe once (**Install / Repair** on your install folder) and it keeps a copy,
-  with 7-Zip, for the launcher. You do not need to install 7-Zip yourself.
+- The Mods page uses a copy of KJA-Setup kept in your install folder, with 7-Zip. You do not need to install 7-Zip yourself.
+  Setup (v34 and newer) keeps that copy current: start KJA-Setup.exe once (it updates itself) and it refreshes the copy.
+- If the **Built-in mods** tab says "Verified built-in provenance is unavailable for this release", start KJA-Setup.exe once and wait
+  until it says it is the current Setup (v34 or newer). That refreshes the copy the launcher uses. Nothing is installed again.
 
 ### Why about 185 GB
 The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR II engine), each with the HD textures and HD movies, plus models including the character creator heads: 152.5 GB right after Setup, which wants 30 GB of working room on top while it installs. Your Steam games are only read. The first time the launcher opens, it cleans up in the background: it shares the identical movies between the two campaigns and uses Windows file compression. Measured on a clean install: 152.5 GB after Setup, **75.6 GB** after the clean-up. Explorer's folder size can show more, because it counts the shared movies twice. We are working on a Setup that does this while it installs, so it needs far less free space.
@@ -70,7 +80,10 @@ The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR
 - **Launch check: `game/BasiliskLauncher.exe` missing** (Play refused), or Setup reports that `Basilisk_War_Droid_1.0.3.zip` has the wrong size.
   - Cause seen so far: a security program removed or changed the file after Setup placed it. Reported with Kaspersky, which also changed the zip.
   - What the file is: `BasiliskLauncher.exe` is the Basilisk War Droid mod's own launcher, unmodified from the author's release. Setup checks it byte for byte (SHA-256). The launcher starts both games through it.
-  - Steps: look in your security program's quarantine or protection history. If you choose to allow the file, make sure the zip in your download folder is the author's original again (download it again if it was changed). Then run Setup and press **Install / Repair**, not only the finish step: Repair puts back the missing file and runs the launch check again.
+  - Steps: look in your security program's quarantine or protection history. If you choose to allow the file, make sure the zip in your download folder is the author's original again (download it again if it was changed). Then start KJA-Setup.exe (it updates itself to v34 or newer) and press **Install / Repair**, not only the finish step: Repair puts back the missing file and runs the launch check again. On an updated install, Setup v34 and newer repair with that install's own file list, so no older files are put back.
+- **Launcher update refused: "This update is for a different installed build."**
+  - Cause: Setup was closed during its launch check (its last step, a few minutes) after an install or repair, so the install's two records name different releases.
+  - Steps: start KJA-Setup.exe, press **Install / Repair** and leave the window open until it says **READY TO PLAY**. Then open the launcher: it installs the updates again, one each time you open it (see How to install).
 - Discord's in-game overlay used to close the game at start with a "Runtime Error" box; since v0.2.2 the game guards against it. If you still see that box, turn the overlay off for Kotor Academy (Discord: User Settings > Game Overlay) and tell us on Discord.
 
 ## Reporting a bug
