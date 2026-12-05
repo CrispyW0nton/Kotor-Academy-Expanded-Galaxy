@@ -73,6 +73,18 @@ inline void diag53(const Capture& q,const char* why,const char* text){
         q.seen,why,unsigned(q.who),q.byte,q.sex,b->native?b->native:"",text?text:"");
     report(line);
 }
+// HEADSEX53 (Dec 4 2026): a creator appearance row is single-sex and bound to its own body, so the ROW decides the head. The client
+// gender (stats+0x31) still reads 0 at the first head build of a module that opens with a cutscene, which refused every female row
+// (C4DIAG53 why=sex) and left the native heads.2da head on until the appearance was rebuilt. It is no longer a gate; this line
+// tells when the old gate would have refused.
+inline unsigned sex53_lines=0;
+inline void sex53(const Capture& q,unsigned row_sex){
+    if(!report||sex53_lines>=8)return;
+    ++sex53_lines;
+    char line[160];
+    _snprintf_s(line,sizeof line,_TRUNCATE,"C4SEX53 head kept row=%u who=%08x stats_sex=%u row_sex=%u",q.row,unsigned(q.who),q.sex,row_sex);
+    report(line);
+}
 inline void diag53_ok(const Capture& q,const char* model){
     if(!report||diag53_oks>=40||(diag53_oks>=3&&!diag53_pending))return;
     ++diag53_oks;diag53_pending=false;
@@ -113,10 +125,11 @@ inline void __cdecl resolve(hs::Frame* f) noexcept {
             return;
         }
         const auto* b=kja_c4::binding(q.row);
-        if(!b||b->fullbody||!b->ready||q.sex!=b->sex||!kja_c4::catalog_matches(cg::recipes.digest)||_stricmp(q.native,b->native)){
-            if(b&&!b->fullbody){q.seen=q.row;diag53(q,!b->ready?"binding_not_ready":q.sex!=b->sex?"sex":_stricmp(q.native,b->native)?"native_name":"catalog",q.native);}
+        if(!b||b->fullbody||!b->ready||!kja_c4::catalog_matches(cg::recipes.digest)||_stricmp(q.native,b->native)){ // HEADSEX53: no gender gate
+            if(b&&!b->fullbody){q.seen=q.row;diag53(q,!b->ready?"binding_not_ready":_stricmp(q.native,b->native)?"native_name":"catalog",q.native);}
             return;
         }
+        if(q.sex!=b->sex)sex53(q,b->sex);
         const char* model=b->model;
         if(const char* v=kja_hairswap_native::head_variant(q.who,b->model))if(io.exists(v)){const auto* selected=kja_hairswap::find(b->model,kja_hairswap_native::value(q.who));
             if(selected&&(!*selected->attach||io.exists(selected->attach)))model=v;} // HAIRSWAP01: baked style / beard variant of this head
@@ -142,7 +155,8 @@ inline void after_update(uintptr_t who){
     try {
         unsigned row=0,sex=2;uintptr_t head=0;if(!current(who,row,sex,head))return;
         const auto* b=kja_c4::binding(row);
-        if(!b||!b->ready||b->sex!=sex||!kja_c4::catalog_matches(cg::recipes.digest))return;
+        if(!b||!b->ready||!kja_c4::catalog_matches(cg::recipes.digest))return; // HEADSEX53: the hair follows the row too (sex unused)
+        (void)sex;
         const char* hair=b->hair;const char* hook=b->hook&&*b->hook?b->hook:"kja_hairhook";
         const int style=kja_hairswap_native::value(who);const bool swapped=kja_hairswap::find(b->model,style)!=nullptr; // v004: read once
         if(swapped){

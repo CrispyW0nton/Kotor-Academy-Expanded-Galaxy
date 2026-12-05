@@ -23,7 +23,7 @@
     "/I\"bridge/native\""
    ],
    "object": "obj/k1/bridge.obj",
-   "reference_object_sha256": "4b26e05382b5594fc1b5c94640986a4508af748858268888b4d178951cd20a8b",
+   "reference_object_sha256": "7d7bff3a89eea4e9fedc1bcb813d9b20b5e4d89b08e15ce63d4f04c9aee4bcda",
    "files": 1254
   },
   {
@@ -82,5 +82,5 @@
   "output": "out/k1/kja-bridge-k2.dll",
   "import_stub": "imports.asm -> ml /nologo /c /coff /Fo obj/k1/imports.obj"
  },
- "shipped_sha256": "d2065c5fb658bcbff936d090d3bc0813f5b77c4e3aa0f17a545c9c4b57fc7714"
+ "shipped_sha256": "1d3ba79f91495197c74bb4b855135d1e6f49862192d6510eec9ee3f517773475"
 }
