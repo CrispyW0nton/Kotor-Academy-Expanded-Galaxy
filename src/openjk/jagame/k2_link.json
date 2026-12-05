@@ -211,10 +211,10 @@
  "upstream_inputs": {},
  "slot_hash_mismatch": [],
  "output": "out/k2/jagamex86_64.dll",
- "reference_link_output_sha256": "69ffd2845bffba4dcd89bf73ba0bae8af5ca30ba6b7d93050fa4952374b1d5bc",
- "shipped_sha256": "69ffd2845bffba4dcd89bf73ba0bae8af5ca30ba6b7d93050fa4952374b1d5bc",
+ "reference_link_output_sha256": "bb55ca4f3b227bd6199a6fe501cd5eae58701fe9ed58a1d451e0ec4f2509157a",
+ "shipped_sha256": "bb55ca4f3b227bd6199a6fe501cd5eae58701fe9ed58a1d451e0ec4f2509157a",
  "link_timestamp": {
-  "TimeDateStamp": 1796446402,
+  "TimeDateStamp": 1796461734,
   "fields": 2,
   "note": "link.exe writes the current time into the image (header and debug directory); with this value written there the link output has reference_link_output_sha256"
  }

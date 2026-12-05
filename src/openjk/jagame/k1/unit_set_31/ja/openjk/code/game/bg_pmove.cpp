@@ -7383,14 +7383,24 @@ void PM_FootSlopeTrace( float *pDiff, float *pInterval )
 	}
 
 	pm->trace( &trace, footLOrg, footMins, footMaxs, footLBot, pm->ps->clientNum, pm->tracemask, (EG2_Collision)0, 0 );
+	const bool kneel53_l_ok = trace.fraction < 1.0f && !trace.startsolid && !trace.allsolid; // KNEEL53
 	VectorCopy( trace.endpos, footLBot );
 	VectorCopy( trace.plane.normal, footLSlope );
 
 	pm->trace( &trace, footROrg, footMins, footMaxs, footRBot, pm->ps->clientNum, pm->tracemask, (EG2_Collision)0, 0 );
+	const bool kneel53_r_ok = trace.fraction < 1.0f && !trace.startsolid && !trace.allsolid; // KNEEL53
 	VectorCopy( trace.endpos, footRBot );
 	VectorCopy( trace.plane.normal, footRSlope );
 
 	diff = footLBot[2] - footRBot[2];
+	// KNEEL53 (Dec 5 2026, v0.2.11): on KJA's converted collision maps a foot over an edge, gap or door-frame brush gave a
+	// 16-40 unit difference on flat floor -> LEGS_S1_LUP4/5 / RUP4/5, a kneel. No slope legs for a humanoid when a foot trace
+	// missed or started in solid, or when the ground under the body is flat (normal z >= 0.97). Real ramps keep them.
+	if ( pm->gent->client->NPC_class != CLASS_ATST
+		&& ( !kneel53_l_ok || !kneel53_r_ok || ( pml.groundPlane && pml.groundTrace.plane.normal[2] >= 0.97f ) ) )
+	{
+		diff = 0;
+	}
 
 	//optional step: for atst, tilt the footpads to match the slopes under it...
 	if ( pm->gent->client->NPC_class == CLASS_ATST )

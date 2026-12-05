@@ -216,11 +216,11 @@
   "assemble": "ml64 /nologo /c /Fo obj/k1/imports350.obj link/k1/imports350.asm"
  },
  "output": "out/k1/jagamex86_64.dll",
- "reference_link_output_sha256": "d624d1bdc1bd525bae260afffaefe54d1fe8b8d8ba5eeb5648ff294841a10770",
- "shipped_sha256": "e2e9eab77348f296cb95321f2eb42007b446a3e2d85ffb4782ad1d415ed21359",
+ "reference_link_output_sha256": "e173069f7d30e4112b8ded71df252dcb7a3dfd61d3849959197c0c57d0091eee",
+ "shipped_sha256": "2f6ce608c4dac3c2ebcf5df42c8468d7144559c9c5033d9c3d1511fe3a26ebd5",
  "post_link": "python tools/postlink_k1.py out/k1/jagamex86_64.dll (two model paths: reborn -> ajunta, same length)",
  "link_timestamp": {
-  "TimeDateStamp": 1796446417,
+  "TimeDateStamp": 1796461744,
   "fields": 2,
   "note": "link.exe writes the current time into the image (header and debug directory); with this value written there the link output has reference_link_output_sha256"
  }
