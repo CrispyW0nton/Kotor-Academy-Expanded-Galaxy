@@ -82,7 +82,7 @@ The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR
   - What the file is: `BasiliskLauncher.exe` is the Basilisk War Droid mod's own launcher, unmodified from the author's release. Setup checks it byte for byte (SHA-256). The launcher starts both games through it.
   - Steps: look in your security program's quarantine or protection history. If you choose to allow the file, make sure the zip in your download folder is the author's original again (download it again if it was changed). Then start KJA-Setup.exe (it updates itself to v34 or newer) and press **Install / Repair**, not only the finish step: Repair puts back the missing file and runs the launch check again. On an updated install, Setup v34 and newer repair with that install's own file list, so no older files are put back.
 - **Launcher update refused: "This update is for a different installed build."**
-  - Cause: Setup was closed during its launch check (its last step, a few minutes) after an install or repair, so the install's two records name different releases.
+  - Cause: Setup, or a launcher update, was stopped during its launch check (its last step, a few minutes: closing Setup, shutting down or restarting the PC), so the install's two records name different releases.
   - Steps: start KJA-Setup.exe, press **Install / Repair** and leave the window open until it says **READY TO PLAY**. Then open the launcher: it installs the updates again, one each time you open it (see How to install).
 - Discord's in-game overlay used to close the game at start with a "Runtime Error" box; since v0.2.2 the game guards against it. If you still see that box, turn the overlay off for Kotor Academy (Discord: User Settings > Game Overlay) and tell us on Discord.
 
