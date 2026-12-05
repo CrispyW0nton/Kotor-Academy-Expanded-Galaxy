@@ -29,7 +29,7 @@ cd setup
 pyinstaller KJA-Setup.spec
 ```
 Put `kja-dl.exe` (built from `downloader/`), its `LICENSE-GPL-3.0.txt` and `THIRD_PARTY_NOTICES.md` next to the spec first; Setup bundles them.
-The spec builds the current Setup (v31, `kja_setup_app_v027i.py`). The built-in mods catalog (`builtin_provenance_v001.json`) is made per release and is not in this repository; see the comment in the spec.
+The spec builds the current Setup (v32, `kja_setup_app_v027j.py`). The built-in mods catalog (`builtin_provenance_v001.json`) is made per release and is not in this repository; see the comment in the spec.
 Setup also needs `7z.exe` / `7z.dll` (7-Zip, LGPL) and `innoextract.exe` (zlib licence) next to it. They come in `KJA-tools.zip` on each release, with their licences.
 
 **Backend**
