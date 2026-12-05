@@ -171,21 +171,29 @@ public partial class MainWindow
                 if (preview is not null) args.AddRange(["--expected-index", pending.Index]);
                 if (pending.Swtor is { } swtor) args.AddRange(["--swtor", swtor]);
                 var plan = new LaunchPlan(Path.Combine(options.Game, LaunchPlan.BackendRelativePath), options.Game, args);
-                var applied = await BackendRunner.RunAsync(plan, DeltaProgress);
-                if (applied.ExitCode != 0)
+                await RunModAwareMaintenance(await HasPlayerMods(), async () =>
                 {
+                    var applied = await BackendRunner.RunAsync(plan, DeltaProgress);
+                    if (applied.ExitCode != 0)
+                    {
+                        if (preview is null) feed.ClearReady();
+                        string retry = preview is null
+                            ? "The update is no longer queued. Press Play again, or check for updates to retry." :
+                            "The update is still queued. Close any active session and press Play to retry, or skip it in Check for Updates.";
+                        throw new IOException(new PrivacyScrubber().Scrub(applied.Output) + "\n\n" + retry);
+                    }
                     if (preview is null) feed.ClearReady();
-                    string retry = preview is null
-                        ? "The update is no longer queued. Press Play again, or check for updates to retry." :
-                        "The update is still queued. Close any active session and press Play to retry, or skip it in Check for Updates.";
-                    throw new IOException(new PrivacyScrubber().Scrub(applied.Output) + "\n\n" + retry);
-                }
-                if (preview is null) feed.ClearReady();
-                if (InstalledRelease.Read(options.Game).IndexSha256 != pending.Index)
-                    throw new IOException(preview is null
-                        ? "The interrupted update was recovered. Press Play to start the restored release."
-                        : "The interrupted update was recovered. Press Play again to retry the queued private update.");
-                if (preview is not null) feed.ClearReady();
+                    if (InstalledRelease.Read(options.Game).IndexSha256 != pending.Index)
+                        throw new IOException(preview is null
+                            ? "The interrupted update was recovered. Press Play to start the restored release."
+                            : "The interrupted update was recovered. Press Play again to retry the queued private update.");
+                    if (preview is not null) feed.ClearReady();
+                }, () =>
+                {
+                    if (!NativeUpdateIdle()) return false;
+                    string current = InstalledRelease.Read(options.Game).IndexSha256;
+                    return current == installed.IndexSha256 || current == pending.Index;
+                });
             }
         }
     }

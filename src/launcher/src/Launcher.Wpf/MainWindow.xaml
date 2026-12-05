@@ -2,14 +2,14 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
- Title="Kotor Academy: Expanded Galaxy" Width="600" Height="690" MinWidth="420" MinHeight="483"
+ Title="Kotor Academy: Expanded Galaxy" Width="600" Height="736" MinWidth="420" MinHeight="515"
  WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
  Background="#0E1715" UseLayoutRounding="True" SnapsToDevicePixels="True"
  Icon="Assets/Launcher.ico">
  <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="0" CornerRadius="0" ResizeBorderThickness="5" GlassFrameThickness="0" UseAeroCaptionButtons="False" /></shell:WindowChrome.WindowChrome>
  <Viewbox Stretch="Uniform">
-  <Grid x:Name="ReviewRoot" Width="600" Height="690" Background="#0E1715">
-   <Grid.RowDefinitions><RowDefinition Height="34" /><RowDefinition Height="52" /><RowDefinition Height="560" /><RowDefinition Height="44" /></Grid.RowDefinitions>
+  <Grid x:Name="ReviewRoot" Width="600" Height="736" Background="#0E1715">
+   <Grid.RowDefinitions><RowDefinition Height="34" /><RowDefinition Height="52" /><RowDefinition Height="606" /><RowDefinition Height="44" /></Grid.RowDefinitions>
    <Grid Background="#111C18" MouseLeftButtonDown="DragHeader">
     <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="42" /><ColumnDefinition Width="42" /></Grid.ColumnDefinitions>
     <TextBlock Text="KOTOR ACADEMY · EXPANDED GALAXY" FontSize="11" Foreground="#EFCE85" Margin="14,0" VerticalAlignment="Center" />
@@ -21,22 +21,34 @@
      <Button x:Name="K2Button" Content="KOTOR II · selected" Width="172" Click="SelectK2" TabIndex="0" />
      <Button x:Name="K1Button" Content="KOTOR I · unavailable" Width="216" Margin="8,4,0,4" Click="SelectK1" TabIndex="1" IsEnabled="False" ToolTipService.ShowOnDisabled="True" />
    </StackPanel>
-   <Canvas Grid.Row="2" x:Name="ArtCanvas" Width="600" Height="560">
-    <Image Source="Assets/Title/launcher_stage_v001.jpg" Width="600" Height="560" Stretch="Fill" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality" />
-    <Button x:Name="PlayButton" Canvas.Left="209" Canvas.Top="205" Content="Play" Style="{StaticResource ThorButton}" Click="Play" TabIndex="2" AutomationProperties.Name="Play selected campaign" />
-    <Button Canvas.Left="209" Canvas.Top="248" Content="Configure" Style="{StaticResource ThorButton}" Click="Configure" TabIndex="3" />
-    <Button Canvas.Left="209" Canvas.Top="290" Content="Verify / Repair" Style="{StaticResource ThorButton}" Click="Verify" TabIndex="4" />
-    <Button Canvas.Left="209" Canvas.Top="332" Content="Links / Credits" Style="{StaticResource ThorButton}" Click="Credits" TabIndex="5" />
-    <Button Canvas.Left="209" Canvas.Top="374" Content="Exit" Style="{StaticResource ThorButton}" Click="Exit" TabIndex="6" />
-    <Button Canvas.Left="108" Canvas.Top="438" Content="Check for Updates" Width="182" Height="38" Click="CheckUpdates" TabIndex="7" />
-    <Button Canvas.Left="310" Canvas.Top="438" Content="Bug Report" Width="182" Height="38" Click="BugReport" TabIndex="8" />
+   <Canvas Grid.Row="2" x:Name="ArtCanvas" Width="600" Height="606">
+    <Image Source="Assets/Title/launcher_stage_v002.jpg" Width="600" Height="560" Stretch="Fill" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality" />
+    <!-- v021 (director, Dec 5 2026): six buttons in the stone panel's six slots (launcher_stage_v002: slots at 208.3 + 35 n, 31 high);
+         Check for Updates and Bug Report sit below the art, clear of the panel. -->
+    <Button x:Name="PlayButton" Canvas.Left="209" Canvas.Top="206" Height="35" Content="Play" Style="{StaticResource ThorButton}" Click="Play" TabIndex="2" AutomationProperties.Name="Play selected campaign" />
+    <Button Canvas.Left="209" Canvas.Top="241" Height="35" Content="Configure" Style="{StaticResource ThorButton}" Click="Configure" TabIndex="3" />
+    <Button Canvas.Left="209" Canvas.Top="276" Height="35" Content="Mods" Style="{StaticResource ThorButton}" Click="OpenMods" TabIndex="4" />
+    <Button x:Name="VerifyButton" Canvas.Left="209" Canvas.Top="311" Height="35" Content="Verify / Repair" Style="{StaticResource ThorButton}" Click="Verify" TabIndex="5" />
+    <Button Canvas.Left="209" Canvas.Top="346" Height="35" Content="Links / Credits" Style="{StaticResource ThorButton}" Click="Credits" TabIndex="6" />
+    <Button Canvas.Left="209" Canvas.Top="381" Height="35" Content="Exit" Style="{StaticResource ThorButton}" Click="Exit" TabIndex="7" />
+    <Button Canvas.Left="108" Canvas.Top="567" Content="Check for Updates" Width="182" Height="34" Click="CheckUpdates" TabIndex="8" />
+    <Button Canvas.Left="310" Canvas.Top="567" Content="Bug Report" Width="182" Height="34" Click="BugReport" TabIndex="9" />
+    <Border x:Name="WorkshopBanner" Canvas.Left="40" Canvas.Top="482" Width="520" Padding="10,6" Background="#EE1E1410" BorderBrush="#C9822F"
+     BorderThickness="1" CornerRadius="4" Visibility="Collapsed">
+     <DockPanel>
+      <Button DockPanel.Dock="Right" Content="Open my subscriptions" Margin="10,0,0,0" Padding="8,2" VerticalAlignment="Center" Click="OpenWorkshop"
+       TabIndex="10" AutomationProperties.Name="Open my KOTOR II Steam Workshop subscriptions" />
+      <TextBlock x:Name="WorkshopText" FontSize="11" Foreground="#EFCE85" TextWrapping="Wrap" VerticalAlignment="Center"
+       AutomationProperties.LiveSetting="Polite" />
+     </DockPanel>
+    </Border>
    </Canvas>
    <Grid Grid.Row="3" Margin="14,4">
     <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
     <TextBlock x:Name="StatusText" Text="Ready · KOTOR II" FontSize="11" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
     <DockPanel Grid.Row="1">
      <TextBlock Text="Tab / arrows · Enter     Controller: D-pad · A / B" FontSize="10" Foreground="#B7C4B8" />
-     <TextBlock x:Name="BuildText" Text="beta" FontSize="10" Foreground="#B7C4B8" HorizontalAlignment="Right" />
+     <TextBlock x:Name="BuildText" Text="Kotor Academy (beta)" FontSize="12" FontWeight="SemiBold" Foreground="#EFCE85" HorizontalAlignment="Right" />
     </DockPanel>
    </Grid>
    <Border x:Name="Overlay" Grid.Row="1" Grid.RowSpan="3" Margin="18" Padding="20" Background="#F7101916" BorderBrush="#9F8D62" BorderThickness="1" CornerRadius="6" Visibility="Collapsed"

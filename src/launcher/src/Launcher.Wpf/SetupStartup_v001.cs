@@ -10,6 +10,18 @@ namespace KotorAcademy.Launcher;
 
 internal static class SetupStartup
 {
+    /// <summary>v017: true when the start-up loop stopped at its cap with updates still listed (the storage job waits).</summary>
+    internal static bool HoldStorage { get; private set; }
+    /// <summary>v020: newest release tag on the list (for "update available"), and the update helper still running from an earlier start.</summary>
+    internal static string? Newest { get; private set; }
+    internal static int? RunningHelper { get; private set; }
+    private const int MaxSteps = 12;
+
+    private sealed class StepNote { public int Step = 1, Total, More; public bool Applied; }
+
+    private static string Label(StepNote? note, string version, string message) =>
+        note is null || note.Total <= 1 ? message : $"Update {note.Step} of {note.Total} · {version}: {message}";
+
     internal static (string[] Args, string? Draft) ReadArguments(string[] args)
     {
         int marker = Array.IndexOf(args, "--setup-draft");
@@ -27,7 +39,7 @@ internal static class SetupStartup
         if (fixture is not null)
         {
             using var replay = fixture.Client;
-            return await Check(options, draft, replay, fixture.Cache, () => true, fixture.Progress);
+            return await Check(options, draft, replay, fixture.Cache, () => true, fixture.Progress, null);
         }
 #endif
         if (options.Ja is null || options.Swtor is null)
@@ -36,16 +48,46 @@ internal static class SetupStartup
         if (string.IsNullOrWhiteSpace(local)) return null;
         string cache = Path.Combine(local, "KotorAcademy", "Launcher", "SetupUpdates",
             InstallationLease.Identity(options.Game));
+        if (UpdateGuard.Running(cache) is int helper)   // v020: second-update guard
+        {
+            RunningHelper = helper;
+            return "An update is still finishing in the background. Play and Verify are off until it ends; the launcher says when.";
+        }
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
         {
             Timeout = TimeSpan.FromSeconds(20)
         };
-        return await Check(options, draft, http, cache, () => SessionHandoff.ActiveSessionMessage(options.Game) is null,
-            () => new SetupProgressWindow());
+        Func<bool> idle = () => SessionHandoff.ActiveSessionMessage(options.Game) is null;
+        if (draft is not null) return await Check(options, draft, http, cache, idle, () => new SetupProgressWindow(), null);
+        // v017: keep stepping until current; every step is exactly the one-step path below
+        var note = new StepNote();
+        string? last = null;
+        for (int step = 1; step <= MaxSteps; step++)
+        {
+            note.Step = step; note.Applied = false;
+            string? status = await Check(options, null, http, cache, idle, () => new SetupProgressWindow(), note);
+            if (!note.Applied) return last is null ? status : status is null ? last : last + " " + status;
+            last = status;
+            if (note.More == 0) return status;
+        }
+        HoldStorage = true;
+        return last;
+    }
+
+    internal static bool Newer(string tag, string version)
+    {
+        static int[]? Parse(string s)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(s, @"(\d+)\.(\d+)\.(\d+)");
+            return m.Success ? [int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)] : null;
+        }
+        if (!tag.StartsWith("beta-v", StringComparison.OrdinalIgnoreCase) || Parse(tag) is not { } a || Parse(version) is not { } b) return false;
+        for (int i = 0; i < 3; i++) if (a[i] != b[i]) return a[i] > b[i];
+        return false;
     }
 
     private static async Task<string?> Check(LauncherOptions options, string? draft, HttpClient http, string cache,
-        Func<bool> idle, Func<SetupProgress> progress)
+        Func<bool> idle, Func<SetupProgress> progress, StepNote? note)
     {
         if (options.Mode != "player" || options.Verify ||
             !Path.GetFullPath(Path.Combine(options.Game, LaunchPlan.LauncherRelativePath)).Equals(Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) ||
@@ -67,9 +109,12 @@ internal static class SetupStartup
             var feed = new SetupFeed(trust, cache);
             using var check = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             SetupOffer? offer;
+            ServiceCatalog[] choices = [];
             if (draft is null)
             {
-                var choices = await github.DeltaCandidates(check.Token, publicOnly: true);
+                choices = await github.DeltaCandidates(check.Token, publicOnly: true);
+                foreach (var choice in choices)   // v020: newest listed release, for the version line
+                    if (Newer(choice.Tag, installed.Version ?? "") && (Newest is null || Newer(choice.Tag, Newest))) Newest = choice.Tag;
                 offer = await feed.Check(installed, choices.Select(c =>
                     (c, (IReleaseSource)new GitHubReleaseSource(http, trust, new ReleaseCache(cache), c))), false, check.Token);
             }
@@ -79,22 +124,33 @@ internal static class SetupStartup
                 offer = await feed.Check(installed, [(await source.Catalog(check.Token), source)], true, check.Token);
             }
             if (offer is null) return draft is null ? null : "No newer tester offer matches the installed release.";
+            if (note is not null && note.Step == 1) note.Total = Math.Max(1, choices.Count(c => Newer(c.Tag, installed.Version ?? "")));
             string rejected = LocalFiles.Under(options.Game, ".kja/update-rejected-" + offer.Envelope.IndexSha256 + ".json");
             if (File.Exists(rejected)) return "The installed release was restored after this update failed its first session.";
 
             using var ui = progress();
-            var staged = await Task.Run(() => feed.Stage(offer, ui.Report, ui.Cancel), ui.Cancel);
+            var staged = await Task.Run(() => feed.Stage(offer, m => ui.Report(Label(note, offer.Envelope.Version, m)), ui.Cancel), ui.Cancel);
             ui.Cancel.ThrowIfCancellationRequested();
             if (InstalledRelease.Read(options.Game) != installed || !idle())
                 return "Setup was deferred because the installation or running session changed.";
             ui.Applying();
-            int exit = await SetupFeed.Run(staged, options.Game, options.Swtor, draft is not null);
+            int exit;
+            try { exit = await SetupFeed.Run(staged, options.Game, options.Swtor, draft is not null, helper => UpdateGuard.Mark(cache, helper)); }
+            finally { UpdateGuard.Clear(cache); }
             if (exit != 0)
                 return "Setup did not finish. Open the launcher again to retry, or recover the installed release through Setup.";
             var current = InstalledRelease.Read(options.Game);
             if (current.Version != offer.Envelope.Version || current.IndexSha256 != offer.Envelope.IndexSha256)
                 return "Setup recovered the installed release. Open the launcher again to retry the update.";
-            return $"Updated to {current.Version}.";
+            // v016: one update per launcher start; say when more are listed, so a player stepping up knows to open it again
+            int more = choices.Count(c => Newer(c.Tag, current.Version));
+            if (note is not null)
+            {
+                note.Applied = true; note.More = more;
+                if (more == 0 && note.Step > 1) return $"Updated to {current.Version} ({note.Step} updates).";
+            }
+            return more > 0 ? $"Updated to {current.Version} · {more} more update{(more == 1 ? "" : "s")}: open the launcher again to install the next one."
+                : $"Updated to {current.Version}.";
         }
         catch (Exception error) when (error is IOException or HttpRequestException or OperationCanceledException or
             UnauthorizedAccessException or ArgumentException or InvalidOperationException or KeyNotFoundException or

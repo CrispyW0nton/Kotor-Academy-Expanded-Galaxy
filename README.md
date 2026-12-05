@@ -4,7 +4,7 @@
 choices, companions, world and dice rolls of both games, and runs the fight on a hidden Jedi Academy runtime: lightsaber duels
 with real exchanges, acrobatics, Force powers you control, first-person blasters and a rebuilt character creator.
 
-> Status: beta (v0.2.12). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
+> Status: beta (v0.2.13). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
 
 ## How to install
 
@@ -23,12 +23,12 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   a Steam copy of KOTOR II if you have one. GOG support is being finished, and Setup updates itself when it is ready.
 - Install *Star Wars: The Old Republic* (free to play). Setup needs it.
 - Install the [Microsoft .NET 9 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/9.0).
-- Free space: about **185 GB** on a normal Windows (NTFS) drive while installing, plus about **51 GB** for the downloads (about **29 GB** without the upscaled cutscenes).
-  The first time you open the launcher it shrinks the install to about **76 GB** in the background (about an hour). Leave the launcher open
-  without pressing Play until the line at the bottom says **Storage optimized**: pressing Play stops the clean-up, and it starts over the
-  next time you open the launcher.
-  Setup v36 and newer compress the files while they install on an NTFS drive, so the install needs much less free room than this;
-  Setup checks the drive and says how much it needs. New measured figures will be posted here.
+- Free space with Setup v36 and newer on a normal Windows (NTFS) drive: about **83 GB** at the peak while installing and about **76 GB**
+  when finished (measured on a clean install; Setup compresses the files while they install), plus about **51 GB** for the downloads
+  (about **29 GB** without the upscaled cutscenes). Setup checks the drive and says how much it needs, with some room to spare.
+  Older Setup versions needed about **185 GB** while installing; the launcher then shrinks the install to about **76 GB** in the background.
+  Leave the launcher open until the line at the bottom says **Storage optimized**. From launcher v0.2.13, if you press Play first, the
+  clean-up carries on where it stopped the next time you open the launcher.
   On a drive formatted **exFAT** or FAT32 (many external USB drives) it needs far more: every file takes whole storage blocks, and with
   1 MB blocks the install's 169,000 files measured about **380 GB at the peak** with the downloads, about **335 GB** when finished, and the
   launcher cannot shrink it there. Setup (v33 and newer) checks the drive's block size and says how much room it needs. An NTFS drive is best.

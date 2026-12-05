@@ -13,12 +13,39 @@ public sealed record ReporterHostOptions(string GameRoot, CollectionPlan Collect
     public static ReporterHostOptions ForGame(string game, SessionContext? session = null, bool forceBrowser = false)
     {
         string local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KotorAcademy", "Reporter");
+        session ??= new();
         string manifest;
-        try { manifest = Path.GetRelativePath(game, InstalledManifest.Resolve(game)); }
-        catch (Exception e) when (Ui.Expected(e)) { manifest = ".kja/runtime/launcher/version_v001.json"; }
-        return new(game, new(game, manifest,
-            new Dictionary<string,string> { ["KJA"] = "kja.log", ["bridge"] = "patches/kja_bridge.log", ["JA"] = "base/ja.log" },
-            "saves"), session ?? new(), forceBrowser ? new ReporterSettings() : ReporterSettings.Load(LocalFiles.Under(game, ".kja/runtime/launcher/reporter-settings_v001.ini")),
+        CollectionPlan plan;
+        string? install = Path.GetDirectoryName(Path.GetFullPath(game).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        bool portable = install != null && Directory.Exists(Path.Combine(install, "k1game")) && Directory.Exists(Path.Combine(install, "game"));
+        if (portable)
+        {
+            // v014: portable layout - logs live under the install root, per campaign.
+            bool k1 = session.Campaign == "K1";
+            string campaignDir = k1 ? "k1game" : "game";
+            try { manifest = Path.GetRelativePath(install!, InstalledManifest.Resolve(game)); }
+            catch (Exception e) when (Ui.Expected(e)) { manifest = "game/.kja/runtime/launcher/version_v001.json"; }
+            string kja = "game/.kja/state/portable-sessions/none.log";
+            try
+            {
+                var newest = new DirectoryInfo(Path.Combine(install!, "game", ".kja", "state", "portable-sessions"))
+                    .EnumerateFiles("*.log").Take(5000).Where(f => (f.Attributes & FileAttributes.ReparsePoint) == 0)
+                    .OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
+                if (newest != null) kja = Path.GetRelativePath(install!, newest.FullName).Replace('\\', '/');
+            }
+            catch (Exception e) when (Ui.Expected(e)) { }
+            plan = new(install!, manifest, new Dictionary<string,string> {
+                ["KJA"] = kja, ["bridge"] = campaignDir + "/patches/kja_bridge.log",
+                ["JA"] = k1 ? "ja_k1/home/base/qconsole.log" : "ja_home/base/qconsole.log" }, campaignDir + "/saves");
+        }
+        else
+        {
+            try { manifest = Path.GetRelativePath(game, InstalledManifest.Resolve(game)); }
+            catch (Exception e) when (Ui.Expected(e)) { manifest = ".kja/runtime/launcher/version_v001.json"; }
+            plan = new(game, manifest,
+                new Dictionary<string,string> { ["KJA"] = "kja.log", ["bridge"] = "patches/kja_bridge.log", ["JA"] = "base/ja.log" }, "saves");
+        }
+        return new(game, plan, session, forceBrowser ? new ReporterSettings() : ReporterSettings.Load(LocalFiles.Under(game, ".kja/runtime/launcher/reporter-settings_v001.ini")),
             Path.Combine(local, "Reports"), Path.Combine(local, "UpdateCache"));
     }
 }

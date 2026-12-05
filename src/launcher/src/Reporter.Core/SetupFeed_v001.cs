@@ -116,7 +116,7 @@ public sealed class SetupFeed(ReleaseServiceConfig trust, string cache)
         return new(offer.Envelope, folder, LocalFiles.Under(folder, offer.Envelope.Setup.Name));
     }
 
-    public static async Task<int> Run(StagedSetup staged, string game, string? swtor, bool tester)
+    public static async Task<int> Run(StagedSetup staged, string game, string? swtor, bool tester, Action<Process>? started = null)
     {
         var start = new ProcessStartInfo(staged.Executable)
         {
@@ -137,6 +137,7 @@ public sealed class SetupFeed(ReleaseServiceConfig trust, string cache)
                 throw new IOException("The downloaded Setup changed before handoff.");
             process = Process.Start(start) ?? throw new IOException("Windows did not start verified Setup.");
         }
+        started?.Invoke(process);   // v020: the launcher records the running update helper (second-update guard)
         using (process)
         {
             await process.WaitForExitAsync().ConfigureAwait(false);

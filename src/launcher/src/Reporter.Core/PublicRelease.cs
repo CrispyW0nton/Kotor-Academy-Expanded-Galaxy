@@ -101,6 +101,9 @@ public sealed record ServiceManifest(int Schema, string Channel, string Version,
 
 public sealed record InstalledRelease(string Build, string ManifestSha256, string IndexSha256, string? Version, bool CanRollback)
 {
+    public bool DeltaTrial { get; init; }
+    public string? TransactionId { get; init; }
+
     public static InstalledRelease Read(string root)
     {
         using var pointer = JsonDocument.Parse(LocalFiles.ReadBounded(LocalFiles.Under(root, ".kja/current.json"), 8192));
@@ -126,7 +129,11 @@ public sealed record InstalledRelease(string Build, string ManifestSha256, strin
             throw new IOException("This install has no trusted release index. Use the beta installer to enroll it.");
         return new(r.GetProperty("build").GetString() ?? "Unknown", manifest, index,
             r.TryGetProperty("public_version", out var version) ? version.GetString() : null,
-            r.TryGetProperty("update_kind", out var action) && action.GetString() == "apply");
+            r.TryGetProperty("update_kind", out var action) && action.GetString() == "apply")
+        {
+            DeltaTrial = r.TryGetProperty("delta_trial", out var trial) && trial.ValueKind == JsonValueKind.True,
+            TransactionId = relative.Split('/')[1]
+        };
     }
 }
 

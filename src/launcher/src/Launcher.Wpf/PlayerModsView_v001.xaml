@@ -1,0 +1,39 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<UserControl x:Class="KotorAcademy.Launcher.PlayerModsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <StackPanel>
+  <TextBlock x:Name="Feedback" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,8" />
+  <Button x:Name="Download" Content="Open Setup releases" Click="OpenRelease" Visibility="Collapsed" HorizontalAlignment="Left" />
+  <StackPanel x:Name="Controls">
+   <TextBlock x:Name="Sizes" TextWrapping="Wrap" Margin="0,0,0,6" />
+   <ListBox x:Name="Entries" DisplayMemberPath="Label" SelectionChanged="SelectMod"
+            AutomationProperties.Name="Player mods in install order" KeyboardNavigation.DirectionalNavigation="Contained"
+            Background="#111A18" Foreground="#EEE9DD" BorderBrush="#718475" Height="164"
+            ScrollViewer.HorizontalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True" />
+   <WrapPanel>
+    <Button Content="Add archive…" Click="Add" Margin="0,4,5,4" />
+    <Button x:Name="RemoveButton" Content="Remove" Click="Remove" Margin="0,4,5,4" />
+    <Button x:Name="ToggleButton" Content="Enable" Click="Toggle" Margin="0,4,5,4" />
+    <Button x:Name="UpButton" Content="Up" AutomationProperties.Name="Move selected mod up" Click="MoveUp" Margin="0,4,5,4" />
+    <Button x:Name="DownButton" Content="Down" AutomationProperties.Name="Move selected mod down" Click="MoveDown" />
+   </WrapPanel>
+   <DockPanel x:Name="OptionPanel" Visibility="Collapsed">
+    <Button DockPanel.Dock="Right" x:Name="OptionButton" Content="Save option" Click="SaveOption" Margin="6,4,0,4" />
+    <ComboBox x:Name="Options" DisplayMemberPath="Name" AutomationProperties.Name="TSLPatcher install option"
+              VerticalAlignment="Center" MinHeight="32" />
+   </DockPanel>
+   <WrapPanel>
+    <Button Content="Check mod plan" Click="Plan" Margin="0,4,5,4" />
+    <Button Content="Apply" Click="Apply" Margin="0,4,5,4" />
+    <Button Content="Scan for foreign files" Click="Scan" />
+   </WrapPanel>
+   <WrapPanel x:Name="ForeignPanel" Visibility="Collapsed">
+    <Button Content="Move aside" Click="Aside" Margin="0,4,5,4" />
+    <Button Content="Adopt as a mod" Click="Adopt" />
+   </WrapPanel>
+   <TextBox x:Name="Details" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="160" VerticalScrollBarVisibility="Auto"
+            AutomationProperties.Name="Conflicts, blocked reasons and foreign files" Visibility="Collapsed" />
+  </StackPanel>
+ </StackPanel>
+</UserControl>

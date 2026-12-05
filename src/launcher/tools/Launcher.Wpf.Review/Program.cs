@@ -39,14 +39,14 @@ internal static class Program
             }
             else window.ReviewPage(page == "k1-enabled" ? "main" : page);
             var root = window.ReviewRoot;
-            root.Measure(new Size(600, 690)); root.Arrange(new Rect(0, 0, 600, 690)); root.UpdateLayout();
+            root.Measure(new Size(600, 736)); root.Arrange(new Rect(0, 0, 600, 736)); root.UpdateLayout();
             foreach (double scale in page == "main" ? new[] { 1.0, 1.5, 2.0 } : new[] { 1.0 })
             {
-                var frame = new RenderTargetBitmap((int)(600 * scale), (int)(690 * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+                var frame = new RenderTargetBitmap((int)(600 * scale), (int)(736 * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
                 frame.Render(root); var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(frame));
                 var name = page + "_" + (int)(100 * scale) + "_v001.png";
                 using var file = new FileStream(Path.Combine(output, name), FileMode.CreateNew); encoder.Save(file);
-                receipts.Add(new { name, width = frame.PixelWidth, height = frame.PixelHeight, logicalWidth = 600, logicalHeight = 690, dpi = 96 * scale });
+                receipts.Add(new { name, width = frame.PixelWidth, height = frame.PixelHeight, logicalWidth = 600, logicalHeight = 736, dpi = 96 * scale });
             }
             if (page == "main")
             {

@@ -105,31 +105,41 @@ public sealed class SettingsStore
         bridge = new IniSnapshot(Path.Combine(root, "patches", "kja_bridge.ini"));
     }
 
+    /// <summary>v018: the install's one record lives in the KOTOR II folder (game/.kja); KOTOR I (k1game) shares it.</summary>
+    private static string ManagedRoot(string root)
+    {
+        if (File.Exists(Path.Combine(root, ".kja", "current.json"))) return root;
+        string parent = Path.GetDirectoryName(root) ?? root, game = Path.Combine(parent, "game");
+        return string.Equals(Path.GetFileName(root), "k1game", StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(Path.Combine(game, ".kja", "current.json")) ? game : root;
+    }
+
     private void RequireIdle()
     {
         SafePath.NoLinks(root);
-        if (File.Exists(Path.Combine(root, ".kja", "update.json")))
+        string managed = ManagedRoot(root);
+        if (File.Exists(Path.Combine(managed, ".kja", "update.json")))
             throw new IOException("An installer transaction is unfinished. Run Recover before changing settings.");
         // This UI belongs to the managed beta, whose lease it shares. The older
         // director keeper has a different ownership protocol; do not edit its INIs.
         try
         {
-            using var pointer = ReadMetadata(Path.Combine(root, ".kja", "current.json"), 8192, out _);
+            using var pointer = ReadMetadata(Path.Combine(managed, ".kja", "current.json"), 8192, out _);
             var ptr = pointer.RootElement;
             string name = ptr.GetProperty("admission").GetString() ?? "";
             if (!Regex.IsMatch(name, "\\Atransactions/[0-9a-f]{32}/admission\\.json\\z") ||
                 ptr.GetProperty("receipt").GetString() != name.Replace("admission.json", "receipt.json", StringComparison.Ordinal))
                 throw new IOException("Invalid managed installation pointer.");
-            using var admission = ReadMetadata(Path.Combine(root, ".kja", name.Replace('/', Path.DirectorySeparatorChar)), 65536, out var bytes);
+            using var admission = ReadMetadata(Path.Combine(managed, ".kja", name.Replace('/', Path.DirectorySeparatorChar)), 65536, out var bytes);
             var rec = admission.RootElement;
             if (Convert.ToHexStringLower(SHA256.HashData(bytes)) != ptr.GetProperty("admission_sha256").GetString() ||
-                rec.GetProperty("root").GetString() != root || rec.GetProperty("transaction").GetString() != name.Split('/')[1] ||
+                rec.GetProperty("root").GetString() != managed || rec.GetProperty("transaction").GetString() != name.Split('/')[1] ||
                 rec.GetProperty("receipt_sha256").GetString() != ptr.GetProperty("sha256").GetString() ||
                 rec.GetProperty("status").GetString() != "COMMITTED")
                 throw new IOException("Managed installation is not committed or its admission record changed.");
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FileNotFoundException or DirectoryNotFoundException)
-        { throw new IOException("Install the reviewed beta package before configuring it. The existing director playtest keeper must manage its own settings.", e); }
+        { throw new IOException("This install's record could not be read, so Configure cannot change its settings. Ask on our Discord and send KJA_SETUP_LOG.txt from your install folder.", e); }
     }
 
     private static JsonDocument ReadMetadata(string path, int limit, out byte[] bytes)

@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using Kja.Reporter;
 using KotorAcademy.Launcher.Core;
 
 namespace KotorAcademy.Launcher;
@@ -32,12 +33,20 @@ public partial class MainWindow : Window
         selected = campaigns.Kotor2;
         InitializeComponent();
         var work = SystemParameters.WorkArea;
-        double scale = Math.Min(1, Math.Min((work.Width - 24) / 600, (work.Height - 24) / 690));
-        Width = Math.Max(MinWidth, 600 * scale); Height = Math.Max(MinHeight, 690 * scale);
+        double scale = Math.Min(1, Math.Min((work.Width - 24) / 600, (work.Height - 24) / 736));
+        Width = Math.Max(MinWidth, 600 * scale); Height = Math.Max(MinHeight, 736 * scale);
         RefreshCampaigns();
         if (!review)
         {
-            try { if (Kja.Reporter.InstalledRelease.Read(options.Game).Version is { Length: > 0 } version) BuildText.Text = version + " beta"; }
+            try
+            {
+                if (Kja.Reporter.InstalledRelease.Read(options.Game).Version is { Length: > 0 } version)
+                {
+                    BuildText.Text = "Kotor Academy " + version + " (beta)";   // v020: always on the main screen
+                    if (SetupStartup.Newest is { } newest && SetupStartup.Newer(newest, version))
+                        BuildText.Text += "  \u00b7  update available: " + newest.Replace("beta-", "");
+                }
+            }
             catch (Exception error) when (Expected(error) || error is System.Text.Json.JsonException or KeyNotFoundException or FormatException) { }
         }
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((_, _) => { if (!busy) audio?.Click(); }));
@@ -56,9 +65,15 @@ public partial class MainWindow : Window
         {
             if (review) return;
             K2Button.Focus();
+            _ = ShowWorkshopBanner();   // v019
+            if (SetupStartup.RunningHelper is int helper) { _ = WaitForUpdate(helper); return; }   // v020
             audio = new LauncherAudio();
             controller = new(() => IsActive && !busy, Navigate);
+            SetModsBusy(true);
+            try { await MarkModsAware(); }
+            finally { SetModsBusy(false); }
             if (options.Verify) await RunBackend("verify-files");
+            else if (!SetupStartup.HoldStorage && await UseStorageMaintenance() && !busy) StartStorageMaintenance();
         };
     }
 
@@ -76,9 +91,31 @@ public partial class MainWindow : Window
     }
     private void SelectK2(object sender, RoutedEventArgs e) { selected = campaigns.Kotor2; RefreshCampaigns(); }
     private void SelectK1(object sender, RoutedEventArgs e) { if (campaigns.Kotor1 != null) { selected = campaigns.Kotor1; RefreshCampaigns(); } }
+    private CancellationTokenSource? storageCancel;
+    private void StartStorageMaintenance()
+    {
+        string root;
+        try { root = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(options.Game))!; }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException) { return; }
+        if (options.Mode != "player" || !StorageMaintenance.Needed(root) || SessionHandoff.ActiveSessionMessage(options.Game) is not null) return;
+        var cancel = storageCancel = new CancellationTokenSource();
+        var progress = new Progress<string>(text => { if (!busy && !windowClosed) StatusText.Text = text; });
+        storageMaintenance = Task.Run(async () =>
+        {
+            try
+            {
+                string line = await StorageMaintenance.RunAsync(root, progress, cancel.Token);   // v016: the line carries its own wording
+                await Dispatcher.InvokeAsync(() => { if (!busy && !windowClosed) StatusText.Text = line; });
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException) { }
+        });
+    }
+
     private bool discordTipShown;
     private async void Play(object sender, RoutedEventArgs e)
     {
+        storageCancel?.Cancel();
         if (!review && !busy && !discordTipShown && DiscordTip.ShouldShow()) { discordTipShown = true; ShowDiscordTip(); return; }
         await RunBackend("launch");
     }
@@ -103,7 +140,7 @@ public partial class MainWindow : Window
         }
         catch (Exception error) when (Expected(error)) { ShowMessage("Configure", error.Message); }
     }
-    private void Verify(object sender, RoutedEventArgs e) => ShowVerify();
+    private async void Verify(object sender, RoutedEventArgs e) { if (!busy) await ShowVerify(); }
     private void Credits(object sender, RoutedEventArgs e) => ShowCredits();
     private void Exit(object sender, RoutedEventArgs e) { if (!review) Close(); }
     private void Minimize(object sender, RoutedEventArgs e) { if (!review) WindowState = WindowState.Minimized; }
@@ -148,15 +185,26 @@ public partial class MainWindow : Window
             BorderThickness = new Thickness(0), MinHeight = 80, MaxLength = 65536, AcceptsReturn = true };
         PageContent.Children.Add(box); return box;
     }
-    private void ShowVerify()
+    private async Task ShowVerify()
     {
         ShowPage("Verify / Repair");
         PageContent.Children.Add(Paragraph("Verify checks all installed files. It can take several minutes. Play uses the separate bounded launch check."));
         Action("Verify all installed files", async () => await RunBackend("verify-files"));
         Action("Check all mod files", async () => await RunBackend("verify-mods"));
-        Action("Repair KJA runtime files · keep backups", async () => await RunBackend("repair"));
+        bool hasMods = false;
+        if (!review)
+        {
+            SetModsBusy(true);
+            try { hasMods = await HasPlayerMods(); }
+            catch (Exception error) when (ModsError(error)) { PageContent.Children.Add(Paragraph(error.Message)); }
+            finally { SetModsBusy(false); }
+        }
+        Action(hasMods ? "Unapply mods, repair, reapply" : "Repair KJA runtime files · keep backups",
+            async () => await RunBackend("repair"));
         PageContent.Children.Add(Paragraph("Repair", 18));
-        PageContent.Children.Add(Paragraph("Repair restores only missing or changed KJA runtime files from the reviewed local package and retains displaced files in a versioned backup. It runs only when you choose Repair. Saves and settings are preserved. Other mod content stays in place."));
+        PageContent.Children.Add(Paragraph(hasMods
+            ? "The launcher unapplies your mods and opens Setup. Choose Install / Repair for this installation, then close Setup to reapply your mods."
+            : "Repair restores only missing or changed KJA runtime files from the reviewed local package and retains displaced files in a versioned backup. It runs only when you choose Repair. Saves and settings are preserved. Other mod content stays in place."));
         PageContent.Children.Add(Paragraph("This launcher does not download or replace game content. Verification does not clear missing runtime admission requirements.", 12));
     }
     private void ShowCredits()
@@ -260,7 +308,7 @@ public partial class MainWindow : Window
         string checkTitle = operation == "repair" ? "Repairing files" : "Verifying files";
         string title = launch ? "Starting " + selected.Name : checkTitle;
         string starting = launch ? "Preparing the session for " + selected.Name + "…" : "Checking " + selected.Name + "…";
-        busy = true;
+        SetModsBusy(true);
         audio?.Stop();
         var liveBox = ShowMessage(title, starting);
         SetCloseMessage(launch ? "Wait while the backend opens its session log."
@@ -274,8 +322,22 @@ public partial class MainWindow : Window
         {
             var profile = PortableProfile.Open();
             if (launch && selected.Id == "k2" && DeltaEnabled) await ApplyQueuedDelta();
+            bool hasMods = await HasPlayerMods();
+            if (operation == "repair")
+            {
+                if (!hasMods) throw new IOException("Use Setup to repair the paired installation.");
+                await RepairWithPlayerMods();
+                ShowMessage("Setup closed", "Player mods reapplied. Run Verify to check the repaired installation.");
+                return;
+            }
+            InstalledRelease? trial = launch && hasMods && selected.Id == "k2" ? PendingPlayerModTrial() : null;
+            if (trial is not null && NativeUpdateIdle())
+            {
+                await StopStorageForMods();
+                ModsProgress("Unapplying player mods for the updated game’s first launch…");
+                await ModMaintenance.SuspendAsync();
+            }
             string command = launch ? "portable-play" : "portable-verify";
-            if (operation == "repair") throw new IOException("Use Setup to repair the paired installation.");
             var plan = profile.Plan(command, selected.Id);
             var result = await BackendRunner.RunAsync(plan, line =>
             {
@@ -284,8 +346,12 @@ public partial class MainWindow : Window
                     if (windowClosed) return;
                     if (line == "@portable-window-ready")
                     {
-                        sessionDetached = true;
-                        Close();
+                        if (trial is not null) Hide();
+                        else
+                        {
+                            sessionDetached = true;
+                            Close();
+                        }
                         return;
                     }
                     if (liveBox.Text.Length > 24000) liveBox.Text = liveBox.Text[^16000..];
@@ -294,15 +360,28 @@ public partial class MainWindow : Window
                 });
             });
             if (windowClosed) return;
+            if (trial is not null)
+            {
+                await FinishPlayerModTrial(trial, result);
+                if (result.ExitCode == 0)
+                {
+                    sessionDetached = true;
+                    Close();
+                    return;
+                }
+                if (!IsVisible) Show();
+            }
             if (launch) { retry = ShowLaunchFailure(result.Output); return; }
+            if (hasMods) result = (await PlayerModState.VerifyAsync(ModsSetup.InstallRoot)).Annotate(result);
             ShowMessage(result.ExitCode == 0 ? "File operation complete" : "File operation needs attention",
                 string.IsNullOrWhiteSpace(result.Output) ? "Setup backend exit code " + result.ExitCode : result.Output);
         }
         catch (OperationCanceledException) when (windowClosed) { }
-        catch (Exception error) when (Expected(error))
+        catch (Exception error) when (ModsError(error))
         {
             if (!windowClosed)
             {
+                if (!IsVisible && launch) Show();
                 if (launch) retry = ShowLaunchFailure(error.Message + "\n\nSession log unavailable.");
                 else ShowMessage("Setup unavailable", error.Message);
             }
@@ -310,10 +389,10 @@ public partial class MainWindow : Window
         finally
         {
             launchObserver = null;
-            busy = sessionDetached = false;
+            sessionDetached = false;
             if (!windowClosed)
             {
-                BackButton.IsEnabled = true;
+                SetModsBusy(false);
                 (retry ?? BackButton).Focus();
             }
         }
@@ -324,12 +403,45 @@ public partial class MainWindow : Window
         CloseStatus.Text = message;
         CloseStatus.Visibility = message.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
+    /// <summary>v019 (director Dec 5): KOTOR II Steam Workshop items load into the game Kotor Academy runs through; say so at
+    /// every start. Play is never refused for them.</summary>
+    /// <summary>v020: an update from an earlier start is still running: Play and Verify wait for it.</summary>
+    private async Task WaitForUpdate(int pid)
+    {
+        PlayButton.IsEnabled = false; VerifyButton.IsEnabled = false;
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(pid);
+            await process.WaitForExitAsync();
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        if (windowClosed) return;
+        PlayButton.IsEnabled = true; VerifyButton.IsEnabled = true;
+        StatusText.Text = "The update finished. Close the launcher and open it again.";
+    }
+
+    private async Task ShowWorkshopBanner()
+    {
+        IReadOnlyList<string> items;
+        try { items = await Task.Run(WorkshopCheck.Items); }
+        catch (Exception error) when (Expected(error)) { return; }
+        if (windowClosed || items.Count == 0) return;
+        WorkshopText.Text = WorkshopCheck.Text(items.Count);
+        WorkshopBanner.Visibility = Visibility.Visible;
+    }
+
+    private void OpenWorkshop(object sender, RoutedEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(WorkshopCheck.Page) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception error) when (Expected(error)) { StatusText.Text = "Open Steam, then Workshop > Subscribed items for KOTOR II, and unsubscribe."; }
+    }
+
     private static bool Expected(Exception error) => error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or Win32Exception or InvalidOperationException;
 
     private void HandleKeys(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape) { GoBack(); e.Handled = true; return; }
-        if (Keyboard.Modifiers != ModifierKeys.None || Keyboard.FocusedElement is TextBox or Slider) return;
+        if (Keyboard.Modifiers != ModifierKeys.None || Keyboard.FocusedElement is TextBox or Slider or ListBoxItem or ComboBox or ComboBoxItem) return;
         var action = e.Key switch { Key.Up => NavigationAction.Previous, Key.Down => NavigationAction.Next,
             Key.Left => NavigationAction.Left, Key.Right => NavigationAction.Right, _ => (NavigationAction?)null };
         if (action != null) { Navigate(action.Value); e.Handled = true; }
@@ -359,7 +471,7 @@ public partial class MainWindow : Window
         else if (page == "updates") CheckUpdates(this, new RoutedEventArgs());
         else if (page == "credits") ShowCredits();
         else if (page == "delta") OpenDeltaWindow();
-        else if (page == "verify") ShowVerify();
+        else if (page == "verify") _ = ShowVerify();
         else if (page == "refusal") ShowMessage("Expanded Galaxy", "Campaign startup is blocked: bridge078 recognizes the selection, but its native resource, save and identity adapters are unqualified. No game was started.");
         else if (page != "main") throw new ArgumentException("Unknown review page.");
     }
