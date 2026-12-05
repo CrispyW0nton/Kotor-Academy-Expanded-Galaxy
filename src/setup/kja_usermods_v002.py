@@ -26,7 +26,7 @@ from kja_usermods_v001 import (
 
 CATALOG_NAME = "builtin_provenance_v001.json"
 BUNDLED_CATALOG = Path(__file__).with_name(CATALOG_NAME)
-CATALOG_SHA256 = "fefe1cea3ce3a870a00abb10f89678afd1bd34617685c91d2ef0bf06ee420ec4"
+CATALOG_SHA256 = "75397e74bd16a2d59b17f18a21a2b244f103e87571053dde98da9ecb9b31e60a"
 BUILTINS = "builtin-disabled.json"
 SCHEMA = "kja.builtin-provenance.v1"
 STRUCTURED = v1.GFF | v1.CAPSULES | {".2da", ".tlk"}
