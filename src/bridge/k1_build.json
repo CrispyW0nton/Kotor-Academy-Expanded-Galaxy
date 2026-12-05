@@ -82,5 +82,5 @@
   "output": "out/k1/kja-bridge-k2.dll",
   "import_stub": "imports.asm -> ml /nologo /c /coff /Fo obj/k1/imports.obj"
  },
- "shipped_sha256": "fad08346cbdd93272153ff6194d7514a625ab4322703adcb9bdb9014a870ee18"
+ "shipped_sha256": "6e50c33197ef72d309eb9c08021c1e88cdff65c2d5f1f457f2514b0b57753862"
 }

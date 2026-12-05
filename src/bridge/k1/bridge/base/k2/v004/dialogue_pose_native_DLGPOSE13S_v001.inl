@@ -148,8 +148,12 @@ void release_player(){
     if(!kja_dlgpose13s::enabled)return;
     const char* why=reason();if(!why)why="visual_release";
     {const auto c=kja_int04_flow::state.cls; // LOOT53 K2IDLE: use / open / talk hand-over, first or third person (before the capture)
-     if(!strcmp(why,"native_interaction")&&kja_int04_flow::held()&&(c==kja_int04::Cls::use||c==kja_int04::Cls::open||c==kja_int04::Cls::talk))
-        k2_idle53(polled_equipment.player_id,kja_int04::cls_name(c));}
+     // K2IDLE1 (Dec 5 2026, director: "the character slides on the ground without animation"): once per issued interaction, at
+     // the hand-over. release_player() runs on every repeated barrier; K2IDLE there reset K2's approach walk to stand idle each frame.
+     static unsigned k2idle_issued=~0u;
+     if(!strcmp(why,"native_interaction")&&kja_int04_flow::held()&&(c==kja_int04::Cls::use||c==kja_int04::Cls::open||c==kja_int04::Cls::talk)&&
+        kja_int04_flow::state.issued!=k2idle_issued){
+        k2idle_issued=kja_int04_flow::state.issued;k2_idle53(polled_equipment.player_id,kja_int04::cls_name(c));}}
     capture(pose_stream.cache,polled_equipment.player_id,polled_equipment.right.weapon_class,why);
     // FPWEAP02 normally suspends in a kept GUI. Native body ownership instead
     // retires presentation, procedural deltas, READY contacts and named FP runs.

@@ -4,10 +4,10 @@ The bridge is Kotor Academy's own code (GPL-2.0-or-later with the exception in `
 engine (`swkotor2.exe`, 32-bit) of each campaign and connects it to the Jedi Academy runtime: real-time combat, the launcher hand-off,
 first person, space combat, the in-game console and the rest of the gameplay systems.
 
-| Shipped file | Built from | SHA256 of the shipped file (v0.2.9) |
+| Shipped file | Built from | SHA256 of the shipped file (v0.2.10) |
 |---|---|---|
-| `game/patches/kja-bridge-k2.dll` (KOTOR II campaign) | `k2/` | `eaf499a83bdff8ceefa4996c6ffb38dfe0c630cd9b7ee6a30be2e34fcdd76b08` |
-| `k1game/patches/kja-bridge-k2.dll` (KOTOR I campaign) | `k1/` | `fad08346cbdd93272153ff6194d7514a625ab4322703adcb9bdb9014a870ee18` |
+| `game/patches/kja-bridge-k2.dll` (KOTOR II campaign) | `k2/` | `9ab4cfa9e52e2b4821a0acd13ef0cc47e14f89633aca6ebb699adc49794e28a0` |
+| `k1game/patches/kja-bridge-k2.dll` (KOTOR I campaign) | `k1/` | `6e50c33197ef72d309eb9c08021c1e88cdff65c2d5f1f457f2514b0b57753862` |
 
 ## Layout
 
