@@ -14,7 +14,22 @@ public partial class MainWindow
     private string? modsMarkerWarning;
     private Task? storageMaintenance;
     private SetupModsClient ModsSetup => modsSetup ??= new(Path.GetDirectoryName(LaunchPlan.Absolute(options.Game))
-        ?? throw new IOException("The paired install folder is missing."));
+        ?? throw new IOException("The paired install folder is missing."), null, ResolveModsSetup);
+    // v025m: the verified Setup of the installed release, resolved once per launcher start (Retry forgets it)
+    private readonly object modsHelperLock = new();
+    private Task<VerifiedSetup?>? modsHelper;
+    internal bool ModsSetupReady { get { lock (modsHelperLock) return modsHelper is { IsCompletedSuccessfully: true, Result: not null }; } }
+    internal void ForgetModsSetup() { lock (modsHelperLock) modsHelper = null; }
+    private Task<VerifiedSetup?> ResolveModsSetup()
+    {
+        string game = options.Game;
+        lock (modsHelperLock)
+        {
+            if (modsHelper is null || modsHelper.IsFaulted || modsHelper.IsCanceled || modsHelper is { IsCompletedSuccessfully: true, Result: null })
+                modsHelper = Task.Run(() => ModsSetupSource.Resolve(game));
+            return modsHelper;
+        }
+    }
     private ModsMaintenance ModMaintenance => new(ModsSetup);
     internal string ModsCampaign => selected.Id;
 
@@ -65,6 +80,7 @@ public partial class MainWindow
             setWorking(false);
             SetCloseMessage("");
             SetModsBusy(false);
+            if (StatusText.Text == progress) StatusText.Text = "";   // v025m: the status line ends with the action
         }
     }
 

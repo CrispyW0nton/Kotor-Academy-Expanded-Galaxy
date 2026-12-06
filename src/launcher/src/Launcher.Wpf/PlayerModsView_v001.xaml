@@ -4,13 +4,45 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <StackPanel>
   <TextBlock x:Name="Feedback" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,8" />
-  <Button x:Name="Download" Content="Open Setup releases" Click="OpenRelease" Visibility="Collapsed" HorizontalAlignment="Left" />
+  <Button x:Name="Download" Content="Retry" Click="Retry" Visibility="Collapsed" HorizontalAlignment="Left" />
   <StackPanel x:Name="Controls">
    <TextBlock x:Name="Sizes" TextWrapping="Wrap" Margin="0,0,0,6" />
+   <Grid>
    <ListBox x:Name="Entries" DisplayMemberPath="Label" SelectionChanged="SelectMod"
             AutomationProperties.Name="Player mods in install order" KeyboardNavigation.DirectionalNavigation="Contained"
             Background="#111A18" Foreground="#EEE9DD" BorderBrush="#718475" Height="164"
-            ScrollViewer.HorizontalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True" />
+            ScrollViewer.HorizontalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True">
+    <ListBox.Template>
+     <ControlTemplate TargetType="ListBox">
+      <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="2">
+       <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Auto"><ItemsPresenter /></ScrollViewer>
+      </Border>
+     </ControlTemplate>
+    </ListBox.Template>
+    <ListBox.ItemContainerStyle>
+     <Style TargetType="ListBoxItem">
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="Foreground" Value="#EEE9DD" />
+      <Setter Property="Template"><Setter.Value>
+       <ControlTemplate TargetType="ListBoxItem">
+        <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="{TemplateBinding Padding}">
+         <ContentPresenter />
+        </Border>
+        <ControlTemplate.Triggers>
+         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#1C2824" /></Trigger>
+         <Trigger Property="IsSelected" Value="True">
+          <Setter TargetName="Bd" Property="Background" Value="#26342D" /><Setter TargetName="Bd" Property="BorderBrush" Value="#C9A44C" />
+         </Trigger>
+        </ControlTemplate.Triggers>
+       </ControlTemplate>
+      </Setter.Value></Setter>
+     </Style>
+    </ListBox.ItemContainerStyle>
+   </ListBox>
+   <TextBlock x:Name="EmptyLine" Text="No mods added yet. Choose Add archive… to add a .zip, .7z or .rar mod."
+              Foreground="#B8C2B4" TextWrapping="Wrap" TextAlignment="Center" Margin="16"
+              HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" />
+   </Grid>
    <WrapPanel>
     <Button Content="Add archive…" Click="Add" Margin="0,4,5,4" />
     <Button x:Name="RemoveButton" Content="Remove" Click="Remove" Margin="0,4,5,4" />

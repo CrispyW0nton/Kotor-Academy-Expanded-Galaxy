@@ -24,7 +24,14 @@ public partial class PlayerModsView : UserControl
         RefreshSelection();
     }
 
-    internal Task LoadAsync() => Run("list", "Reading player mods…", "");
+    internal Task LoadAsync() => Run("list", owner.ModsSetupReady ? "Reading player mods…" :
+        "Getting the Setup helper for this release (first time only)…", "");
+
+    private async void Retry(object sender, RoutedEventArgs e)
+    {
+        owner.ForgetModsSetup();
+        await LoadAsync();
+    }
 
     private Task Run(string verb, string progress, string finished, params string[] operands) =>
         Work(progress, () => model.RunAsync(verb, finished, operands), verb is not ("list" or "plan" or "scan"));
@@ -42,11 +49,12 @@ public partial class PlayerModsView : UserControl
         Entries.SelectedItem = model.Rows.FirstOrDefault(row => row.Mod.Id == selected) ?? model.Rows.FirstOrDefault();
         RefreshSelection();
         Sizes.Text = model.Summary;
-        Feedback.Text = failure ?? (model.Status.Length > 0 ? model.Status :
-            model.Rows.Count == 0 ? "No player mods added." : "");
-        bool download = failure?.Contains(SetupModsClient.DownloadMessage, StringComparison.Ordinal) == true;
+        Feedback.Text = failure ?? model.Status;
+        bool download = SetupModsClient.Unavailable(failure);
         Download.Visibility = download ? Visibility.Visible : Visibility.Collapsed;
         Controls.IsEnabled = !download;
+        Controls.Visibility = download ? Visibility.Collapsed : Visibility.Visible;   // v025m: no grey page without Setup
+        EmptyLine.Visibility = !download && model.Reply is not null && model.Rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ForeignPanel.Visibility = model.Foreign.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var notes = (model.Reply?.Blocked ?? []).Select(reason => "Blocked — " + reason)
@@ -123,10 +131,4 @@ public partial class PlayerModsView : UserControl
     }
     private Task ScanAgain() => Run("scan", "Checking remaining foreign files…", "Adoption complete. Scan refreshed.");
 
-    private void OpenRelease(object sender, RoutedEventArgs e)
-    {
-        string url = $"https://github.com/{IssueUrl.Repository}/releases/latest";
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
-        catch (System.ComponentModel.Win32Exception) { Feedback.Text = SetupModsClient.DownloadMessage + ". " + url; }
-    }
 }

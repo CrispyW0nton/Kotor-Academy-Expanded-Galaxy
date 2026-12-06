@@ -90,6 +90,57 @@ public sealed class SetupFeed(ReleaseServiceConfig trust, string cache)
         return null;
     }
 
+    /// <summary>v025m (Mods page): the Setup an update already staged for the INSTALLED release, fully re-verified.</summary>
+    public StagedSetup? StagedFor(InstalledRelease installed)
+    {
+        if (!Directory.Exists(cache)) return null;
+        foreach (string folder in Directory.EnumerateDirectories(cache))
+        {
+            try
+            {
+                string name = LocalFiles.Under(folder, SetupEnvelope.Name), signature = LocalFiles.Under(folder, SetupEnvelope.Signature);
+                if (!File.Exists(name) || !File.Exists(signature)) continue;
+                var offer = SetupEnvelope.Read(LocalFiles.ReadBounded(name, SetupEnvelope.Limit), LocalFiles.ReadBounded(signature, 384), trust, "public");
+                if (offer.IndexSha256 != installed.IndexSha256) continue;
+                string exe = LocalFiles.Under(folder, offer.Setup.Name);
+                LocalFiles.NoLinks(exe);
+                if (File.Exists(exe) && new FileInfo(exe).Length == offer.Setup.Bytes && Checksums.HashFile(exe) == offer.Setup.Sha256)
+                    return new(offer, folder, exe);
+            }
+            catch (Exception error) when (error is IOException or FormatException or JsonException or CryptographicException or
+                UnauthorizedAccessException or ArgumentException or InvalidOperationException or KeyNotFoundException) { }
+        }
+        return null;
+    }
+
+    /// <summary>v025m (Mods page): download and verify the Setup of the release whose signed manifest names the INSTALLED index.</summary>
+    public async Task<StagedSetup?> FetchFor(InstalledRelease installed,
+        IEnumerable<(ServiceCatalog Catalog, IReleaseSource Source)> choices, CancellationToken cancel)
+    {
+        foreach (var (catalog, source) in choices)
+        {
+            if (!catalog.Assets.ContainsKey(SetupEnvelope.Name) || !catalog.Assets.ContainsKey(SetupEnvelope.Signature))
+                continue;
+            byte[] raw = await DeltaFeed.Metadata(source, catalog, SetupEnvelope.Name, SetupEnvelope.Limit, cancel).ConfigureAwait(false);
+            byte[] sig = await DeltaFeed.Metadata(source, catalog, SetupEnvelope.Signature, 384, cancel).ConfigureAwait(false);
+            var envelope = SetupEnvelope.Read(raw, sig, trust, "public");
+            if (catalog.Tag != envelope.Channel + "-" + envelope.Version)
+                throw new IOException("Feed tag and signed Setup version disagree.");
+            if (envelope.IndexSha256 != installed.IndexSha256) continue;
+            if (!catalog.Assets.TryGetValue(envelope.Setup.Name, out long length) || length != envelope.Setup.Bytes)
+                throw new IOException("The signed Setup is missing from its release or has the wrong size.");
+            string folder = LocalFiles.Under(cache, Checksums.Hash(raw));
+            Directory.CreateDirectory(folder);
+            string downloaded = await new PublicUpdateClient(source, trust, folder).Download(envelope.Setup, cancel).ConfigureAwait(false);
+            string destination = LocalFiles.Under(folder, envelope.Setup.Name);
+            File.Move(downloaded, destination, overwrite: true);
+            DeltaFeed.AtomicWrite(LocalFiles.Under(folder, SetupEnvelope.Name), raw);
+            DeltaFeed.AtomicWrite(LocalFiles.Under(folder, SetupEnvelope.Signature), sig);
+            return new(envelope, folder, destination);
+        }
+        return null;
+    }
+
     public async Task<StagedSetup> Stage(SetupOffer offer, Action<string> progress, CancellationToken cancel)
     {
         string folder = LocalFiles.Under(cache, Checksums.Hash(offer.Raw));

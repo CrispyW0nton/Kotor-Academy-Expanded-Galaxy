@@ -5,9 +5,18 @@ using System.Text.Json;
 
 namespace KotorAcademy.Launcher.Core;
 
-public sealed class SetupModsClient(string installRoot, Func<string?>? testInterpreter = null)
+/// <summary>v025m: a Setup whose size and SHA-256 the launcher verified against the signed manifest of the installed release.</summary>
+public sealed record VerifiedSetup(string Path, long Bytes, string Sha256);
+
+public sealed class SetupModsClient(string installRoot, Func<string?>? testInterpreter = null, Func<Task<VerifiedSetup?>>? verified = null)
 {
     public const string DownloadMessage = "Download the current KJA-Setup.exe into the install folder";
+    // v025m: the launcher gets the signed Setup of the installed release itself; these replace the download page
+    public const string OfflineMessage = "Mods could not get the Setup helper for this release. Check your internet connection, then choose Retry.";
+    public const string MissingMessage = "Mods could not find the Setup helper for this release. Update Kotor Academy, then choose Retry.";
+    public static bool Unavailable(string? message) => message is not null &&
+        (message.Contains(DownloadMessage, StringComparison.Ordinal) || message.Contains(OfflineMessage, StringComparison.Ordinal) ||
+         message.Contains(MissingMessage, StringComparison.Ordinal));
     public string InstallRoot { get; } = LaunchPlan.Absolute(installRoot);
 
     public string? FindSetup()
@@ -26,7 +35,14 @@ public sealed class SetupModsClient(string installRoot, Func<string?>? testInter
         var args = new List<string> { "mods", verb };
         args.AddRange(operands);
         args.Add("--json");
-        string executable = FindSetup() ?? throw new IOException(DownloadMessage);
+        VerifiedSetup? helper = null;
+        string? local = null;
+        if (verified is not null)
+        {
+            try { helper = await verified(); }
+            catch (IOException) when ((local = FindSetup()) is not null) { }
+        }
+        string executable = helper?.Path ?? local ?? FindSetup() ?? throw new IOException(verified is null ? DownloadMessage : MissingMessage);
         if (testInterpreter?.Invoke() is { } interpreter)
         {
             args.Insert(0, executable);
@@ -36,7 +52,16 @@ public sealed class SetupModsClient(string installRoot, Func<string?>? testInter
         var info = new LaunchPlan(executable, InstallRoot, args).StartInfo();
         info.Environment["KJA_INSTALL_ROOT"] = InstallRoot;
         info.StandardOutputEncoding = info.StandardErrorEncoding = Encoding.UTF8;
-        using var worker = Process.Start(info) ?? throw new IOException("Setup could not start.");
+        Process? started;
+        // v025m: hold the verified Setup read-only from its hash check through process creation
+        using (var image = helper is null ? null : new FileStream(helper.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            if (image is not null && (image.Length != helper!.Bytes ||
+                Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(image)) != helper.Sha256))
+                throw new IOException("The Setup helper changed after it was verified. " + MissingMessage);
+            started = Process.Start(info);
+        }
+        using var worker = started ?? throw new IOException("Setup could not start.");
         var stdout = ReadBounded(worker.StandardOutput, 32 * 1024 * 1024);
         var stderr = ReadBounded(worker.StandardError, 4096);
         await worker.WaitForExitAsync();
