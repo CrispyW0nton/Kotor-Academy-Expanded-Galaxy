@@ -11,6 +11,7 @@ Artwork, audio and game-derived files are not covered (see the main README).
 | `backend/` | The installed backend (`KotorAcademy.exe`): starts a session, applies signed updates (delta-update), verifies files. Since v0.2.8 it updates with `kja_direct_update_v010p.py` + `kja_direct_setup_v015p.py`, which leave file times alone. | Python 3.14 + PyInstaller 6.19 |
 | `bridge/` | The bridge (`kja-bridge-k2.dll`) loaded into each campaign: real-time combat, first person, space combat, the console and the other gameplay systems. See `bridge/BUILD.md`. | MSVC 14.44, x86 |
 | `openjk/` | The modified OpenJK (Jedi Academy) runtime: engine and game library (GPL version 2 only). See `openjk/BUILD.md`. The renderer is in `openjk/renderer/`; the space combat runtime is under the written offer in `openjk/SOURCE_OFFER.md`. | MSVC, x64 |
+| `scripts/` | Kotor Academy's own game scripts (NWScript), shipped as `.ncs` in the campaign `Override` folders. Since v0.2.20: the KOTOR I dueling ring fix. See `scripts/README.md`. | Any KOTOR NWScript compiler |
 
 The same OpenJK source also comes as `KJA_OpenJK_source_*.zip` with each release.
 
