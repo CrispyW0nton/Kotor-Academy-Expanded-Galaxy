@@ -201,20 +201,26 @@ public sealed class GitHubReleaseSource(HttpClient http, ReleaseServiceConfig co
     public async Task<ServiceCatalog[]> DeltaCandidates(CancellationToken cancel, bool publicOnly = true)
     {
         config.RequireRepository();
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{config.Repository}/releases?per_page=30");
+        string prefix = config.Channel + "-";
+        var releases = new List<ServiceCatalog>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        // v028: 100 per page and every next page (GitHub Link header), up to 10 pages; launchers before v028 read only the newest 30.
+        Uri? next = new($"https://api.github.com/repos/{config.Repository}/releases?per_page={PerPage()}");
+        for (int page = 0; next is not null && page < 10; page++)
+        {
+        using var request = new HttpRequestMessage(HttpMethod.Get, next);
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
         request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
         using var response = await Send(request, cancel).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
-        using var doc = JsonDocument.Parse(await HttpBytes.Read(response.Content, 4 * 1024 * 1024, cancel).ConfigureAwait(false));
-        string prefix = config.Channel + "-";
-        var releases = new List<ServiceCatalog>();
+        next = NextPage(response);
+        using var doc = JsonDocument.Parse(await HttpBytes.Read(response.Content, 16 * 1024 * 1024, cancel).ConfigureAwait(false));
         foreach (var item in doc.RootElement.EnumerateArray())
         {
             string name = item.GetProperty("tag_name").GetString() ?? "";
             if (item.GetProperty("draft").GetBoolean() || (publicOnly && item.GetProperty("prerelease").GetBoolean()) ||
                 !name.StartsWith(prefix, StringComparison.Ordinal) ||
-                !DeltaManifest.NumericVersion(name[prefix.Length..])) continue;
+                !DeltaManifest.NumericVersion(name[prefix.Length..]) || !seen.Add(name)) continue;
             var assets = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
             foreach (var asset in item.GetProperty("assets").EnumerateArray())
             {
@@ -228,7 +234,29 @@ public sealed class GitHubReleaseSource(HttpClient http, ReleaseServiceConfig co
             }
             releases.Add(new(name, assets));
         }
+        }
         return releases.OrderByDescending(r => SemVersion.Parse(r.Tag[prefix.Length..])).ToArray();
+    }
+
+    private static int PerPage()
+    {
+#if KJA_GATE28
+        if (int.TryParse(Environment.GetEnvironmentVariable("KJA_GATE28_PER_PAGE"), out int n) && n is > 0 and <= 100) return n;
+#endif
+        return 100;
+    }
+
+    // v028: the rel="next" link of a GitHub list response; only https://api.github.com links are followed.
+    private static Uri? NextPage(HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("Link", out var values)) return null;
+        foreach (string part in string.Join(",", values).Split(','))
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(part, @"^\s*<([^>]+)>\s*;\s*rel=""next""\s*$");
+            if (m.Success && Uri.TryCreate(m.Groups[1].Value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
+                uri.Host == "api.github.com" && uri.IsDefaultPort && string.IsNullOrEmpty(uri.UserInfo)) return uri;
+        }
+        return null;
     }
 
     private Uri AssetUrl(string name, string releaseTag) =>

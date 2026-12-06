@@ -15,9 +15,41 @@ internal static class SetupStartup
     /// <summary>v020: newest release tag on the list (for "update available"), and the update helper still running from an earlier start.</summary>
     internal static string? Newest { get; private set; }
     internal static int? RunningHelper { get; private set; }
-    private const int MaxSteps = 12;
+    private const int MaxSteps = 30;   // v028: was 12
+    // v028 (desk case-132062553c): the start-up check had ONE 5 s budget for the release list plus every newer release's signed
+    // Setup file pair, newest first; installs ~9+ releases behind always timed out. Now 60 s, nearest to the installed release first.
+    private const int CheckSeconds = 60;
 
-    private sealed class StepNote { public int Step = 1, Total, More; public bool Applied; }
+    private static TimeSpan CheckBudget()
+    {
+#if KJA_GATE28
+        if (int.TryParse(Environment.GetEnvironmentVariable("KJA_GATE28_CHECK_MS"), out int ms) && ms > 0) return TimeSpan.FromMilliseconds(ms);
+#endif
+        return TimeSpan.FromSeconds(CheckSeconds);
+    }
+
+    // v028: one line per failed start-up check, for players to send. No paths, tokens or messages: the error type, an HTTP
+    // status when there is one, the seconds taken and the installed version. Kept under 64 KB (older lines move to .old).
+    private static void StartupLog(string? installed, TimeSpan took, Exception error)
+    {
+        try
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrWhiteSpace(local)) return;
+            string dir = Path.Combine(local, "KotorAcademy", "Launcher");
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "startup_check.log");
+            if (File.Exists(path) && new FileInfo(path).Length > 64 * 1024) File.Move(path, path + ".old", true);
+            string kind = error is OperationCanceledException ? "timeout" : error.GetType().Name;
+            string status = error is HttpRequestException { StatusCode: { } code } ? " (HTTP " + (int)code + ")" : "";
+            string version = installed is not null && DeltaManifest.NumericVersion(installed) ? installed : "unknown";
+            File.AppendAllText(path, $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z start-up update check failed: {kind}{status} after " +
+                $"{took.TotalSeconds:F1} s; installed {version}; launcher check v028{Environment.NewLine}");
+        }
+        catch (Exception) { }
+    }
+
+    private sealed class StepNote { public int Step = 1, Total, More; public bool Applied; public ServiceCatalog[]? Choices; }
 
     private static string Label(StepNote? note, string version, string message) =>
         note is null || note.Total <= 1 ? message : $"Update {note.Step} of {note.Total} · {version}: {message}";
@@ -95,6 +127,7 @@ internal static class SetupStartup
             !File.Exists(Path.Combine(options.Game, ".kja", "current.json")))
             return draft is null ? null : "Open the installed player launcher to use a tester offer.";
 
+        var watch = Stopwatch.StartNew(); string? installedVersion = null;   // v028: for the failure log line
         try
         {
             if (UpdateClient.Overlaps(options.Game, cache) || (draft is not null && UpdateClient.Overlaps(draft, cache)))
@@ -102,20 +135,23 @@ internal static class SetupStartup
             LocalFiles.NoLinks(cache);
             if (!idle()) return null;
             var installed = InstalledRelease.Read(options.Game);
+            installedVersion = installed.Version;
             if (!DeltaManifest.NumericVersion(installed.Version))
                 return draft is null ? null : "This installation needs enrollment before it can accept a tester offer.";
             var trust = ReleaseServiceConfig.Read(AppContext.BaseDirectory, SetupTrustPin.Sha256);
             var github = new GitHubReleaseSource(http, trust, new ReleaseCache(cache));
             var feed = new SetupFeed(trust, cache);
-            using var check = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            using var check = new CancellationTokenSource(CheckBudget());   // v028: was 5 s
             SetupOffer? offer;
             ServiceCatalog[] choices = [];
             if (draft is null)
             {
-                choices = await github.DeltaCandidates(check.Token, publicOnly: true);
+                choices = note?.Choices ?? await github.DeltaCandidates(check.Token, publicOnly: true);   // v028: one list per start
+                if (note is not null) note.Choices = choices;
                 foreach (var choice in choices)   // v020: newest listed release, for the version line
                     if (Newer(choice.Tag, installed.Version ?? "") && (Newest is null || Newer(choice.Tag, Newest))) Newest = choice.Tag;
-                offer = await feed.Check(installed, choices.Select(c =>
+                // v028: nearest to the installed release first (DeltaCandidates lists newest first; older ones are skipped unread)
+                offer = await feed.Check(installed, Enumerable.Reverse(choices).Select(c =>
                     (c, (IReleaseSource)new GitHubReleaseSource(http, trust, new ReleaseCache(cache), c))), false, check.Token);
             }
             else
@@ -157,6 +193,7 @@ internal static class SetupStartup
             FormatException or System.Text.Json.JsonException or CryptographicException or System.ComponentModel.Win32Exception)
         {
             // Startup stays usable. Never execute a previously cached offer after a failed metadata check.
+            if (draft is null) StartupLog(installedVersion, watch.Elapsed, error);   // v028
             return draft is null ? "Setup update unavailable. The launcher is ready." : "Setup could not verify or stage this tester offer.";
         }
     }
