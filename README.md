@@ -4,7 +4,7 @@
 choices, companions, world and dice rolls of both games, and runs the fight on a hidden Jedi Academy runtime: lightsaber duels
 with real exchanges, acrobatics, Force powers you control, first-person blasters and a rebuilt character creator.
 
-> Status: beta (v0.2.18). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
+> Status: beta (v0.2.19). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
 
 ## How to install
 
