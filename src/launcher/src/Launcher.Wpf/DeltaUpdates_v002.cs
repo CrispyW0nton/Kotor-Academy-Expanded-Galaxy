@@ -22,16 +22,15 @@ public partial class MainWindow
         trust = ReleaseServiceConfig.Read(AppContext.BaseDirectory, SetupTrustPin.Sha256);
         string appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrWhiteSpace(appData)) throw new IOException("Local AppData is unavailable.");
-        string identity = Checksums.Hash(System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(options.Game).ToUpperInvariant()));
-        cache = Path.Combine(appData, "KotorAcademy", "Launcher", "DeltaUpdates", identity,
-            trust.Repository.Replace('/', '_') + "-" + trust.Channel);
         preview = PrivatePreviewDirectory is null ? null : PrivatePreviewPolicy.Read(PrivatePreviewDirectory, trust);
-        if (preview is not null)
-        {
-            cache = Path.Combine(cache, "private-preview", preview.Digest);
-            if (UpdateClient.Overlaps(PrivatePreviewDirectory!, cache))
-                throw new IOException("Choose a private policy folder outside the update cache.");
-        }
+        // v025n (case-132062553c): ONE folder per install + channel (+ private preview), the SetupUpdates length (211 + user name to
+        // update-manifest-v2.json). The update program is a Python process: with Windows' default LongPathsEnabled=0 it cannot open a
+        // path of 260+ characters, and the v025m layout (install / repository-channel / index) put the manifest at 260 + user name.
+        string key = Path.GetFullPath(options.Game).ToUpperInvariant() + "\n" + trust.Repository + "\n" + trust.Channel +
+            (preview is null ? "" : "\nprivate-preview\n" + preview.Digest);
+        cache = Path.Combine(appData, "KotorAcademy", "Launcher", "DeltaUpdates", Checksums.Hash(System.Text.Encoding.UTF8.GetBytes(key)));
+        if (preview is not null && UpdateClient.Overlaps(PrivatePreviewDirectory!, cache))
+            throw new IOException("Choose a private policy folder outside the update cache.");
         SafePath.NoLinks(cache);
         return new DeltaFeed(trust, cache);
     }
