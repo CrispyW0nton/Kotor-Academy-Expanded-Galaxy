@@ -48,6 +48,9 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   each file. A download window opens as soon as the first file needs a click, while the other downloads carry on: sign in to Nexus Mods
   there (a free account is fine) and press **Slow download** for each Nexus file (22 files); one more file needs one click. Interrupted? Run Setup again; it continues. **Install / Repair** uses only the files already next to Setup: if one is from an earlier release, Setup says so; press **Download and install** to replace it.
 - When Setup says **READY TO PLAY**, start the game with the **Kotor Academy** shortcut.
+- If Setup cannot make the shortcut, Setup v37 and newer say so and finish anyway. Start the game with
+  `game\.kja\runtime\launcher\KotorAcademyExpandedGalaxy.exe` in your install folder (double-click it). Setup v36 could
+  stay on "Working..." at that step: close it and start KJA-Setup.exe again, and it updates itself to the current Setup.
 
 **3. Updates**
 - In the launcher, press **Check for Updates**. Updates install the next time you press **Play**.
