@@ -1,17 +1,18 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+//  SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 
 namespace KotorAcademy.Launcher.Core;
 
-/// <summary>v025m: a Setup whose size and SHA-256 the launcher verified against the signed manifest of the installed release.</summary>
+/// <summary>A Setup whose size and SHA-256 the launcher verified against the signed manifest of the installed
+/// release.</summary>
 public sealed record VerifiedSetup(string Path, long Bytes, string Sha256);
 
 public sealed class SetupModsClient(string installRoot, Func<string?>? testInterpreter = null, Func<Task<VerifiedSetup?>>? verified = null)
 {
     public const string DownloadMessage = "Download the current KJA-Setup.exe into the install folder";
-    // v025m: the launcher gets the signed Setup of the installed release itself; these replace the download page
+    // The launcher gets the signed Setup of the installed release itself; these replace the download page
     public const string OfflineMessage = "Mods could not get the Setup helper for this release. Check your internet connection, then choose Retry.";
     public const string MissingMessage = "Mods could not find the Setup helper for this release. Update Kotor Academy, then choose Retry.";
     public static bool Unavailable(string? message) => message is not null &&
@@ -53,7 +54,7 @@ public sealed class SetupModsClient(string installRoot, Func<string?>? testInter
         info.Environment["KJA_INSTALL_ROOT"] = InstallRoot;
         info.StandardOutputEncoding = info.StandardErrorEncoding = Encoding.UTF8;
         Process? started;
-        // v025m: hold the verified Setup read-only from its hash check through process creation
+        // Hold the verified Setup read-only from its hash check through process creation
         using (var image = helper is null ? null : new FileStream(helper.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             if (image is not null && (image.Length != helper!.Bytes ||

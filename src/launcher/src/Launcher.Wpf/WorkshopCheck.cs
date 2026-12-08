@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 
 namespace KotorAcademy.Launcher;
 
-/// <summary>v019 (Dec 5 2026): downloaded KOTOR II (Steam app 208580) Workshop items in every Steam library. Steam loads them
-/// into the KOTOR II game Kotor Academy runs through. Reads only the Steam path, libraryfolders.vdf and folder names; never
-/// changes or deletes anything. Play is never refused for them (director: "Don't block play").</summary>
+/// <summary>Downloaded KOTOR II (Steam app 208580) Workshop items in every Steam library. Steam loads them into the KOTOR II game
+/// Kotor Academy runs through. Reads only the Steam path, libraryfolders.vdf and folder names; never changes or deletes
+/// anything. Play is never refused for them.</summary>
 internal static class WorkshopCheck
 {
     public const string Page = "https://steamcommunity.com/my/myworkshopfiles/?appid=208580&browsefilter=mysubscriptions";

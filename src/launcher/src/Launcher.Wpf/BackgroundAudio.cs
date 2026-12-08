@@ -2,8 +2,8 @@ using System.Runtime.InteropServices;
 
 namespace KotorAcademy.Launcher;
 
-// A dedicated PCM waveOut stream keeps the original music playing while
-// SoundPlayer plays the original hover/click effects. No resampling or re-encoding.
+// A dedicated PCM waveOut stream keeps the original music playing while SoundPlayer plays the original hover/click
+// effects. No resampling or re-encoding.
 internal sealed class BackgroundAudio : IDisposable
 {
     [StructLayout(LayoutKind.Sequential, Pack = 2)]
@@ -44,9 +44,9 @@ internal sealed class BackgroundAudio : IDisposable
         {
             using var source = Assets.Open("Thor110/background.wav");
             using var reader = new BinaryReader(source);
-            if (reader.ReadUInt32() != 0x46464952) return; // RIFF
+            if (reader.ReadUInt32() != 0x46464952) return;
             _ = reader.ReadUInt32();
-            if (reader.ReadUInt32() != 0x45564157) return; // WAVE
+            if (reader.ReadUInt32() != 0x45564157) return;
             WaveFormat format = default;
             byte[]? data = null;
             while (source.Position + 8 <= source.Length)
@@ -80,8 +80,8 @@ internal sealed class BackgroundAudio : IDisposable
     {
         if (device != IntPtr.Zero)
         {
-            // Never free a buffer a driver still owns. A failed reset/unprepare
-            // leaves this tiny allocation until process exit instead of risking it.
+            // Never free a buffer a driver still owns. A failed reset/unprepare leaves this tiny allocation until
+            // process exit instead of risking it.
             if (waveOutReset(device) != 0) return;
             if (prepared && waveOutUnprepareHeader(device, header, headerSize) != 0) return;
             if (waveOutClose(device) != 0) return;

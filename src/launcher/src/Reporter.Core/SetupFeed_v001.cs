@@ -90,7 +90,6 @@ public sealed class SetupFeed(ReleaseServiceConfig trust, string cache)
         return null;
     }
 
-    /// <summary>v025m (Mods page): the Setup an update already staged for the INSTALLED release, fully re-verified.</summary>
     public StagedSetup? StagedFor(InstalledRelease installed)
     {
         if (!Directory.Exists(cache)) return null;
@@ -113,7 +112,6 @@ public sealed class SetupFeed(ReleaseServiceConfig trust, string cache)
         return null;
     }
 
-    /// <summary>v025m (Mods page): download and verify the Setup of the release whose signed manifest names the INSTALLED index.</summary>
     public async Task<StagedSetup?> FetchFor(InstalledRelease installed,
         IEnumerable<(ServiceCatalog Catalog, IReleaseSource Source)> choices, CancellationToken cancel)
     {
@@ -188,7 +186,7 @@ public sealed class SetupFeed(ReleaseServiceConfig trust, string cache)
                 throw new IOException("The downloaded Setup changed before handoff.");
             process = Process.Start(start) ?? throw new IOException("Windows did not start verified Setup.");
         }
-        started?.Invoke(process);   // v020: the launcher records the running update helper (second-update guard)
+        started?.Invoke(process); // The launcher records the running update helper (second-update guard)
         using (process)
         {
             await process.WaitForExitAsync().ConfigureAwait(false);

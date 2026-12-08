@@ -3,9 +3,9 @@ using System.Text.Json;
 
 namespace KotorAcademy.Launcher;
 
-/// <summary>v020 (Dec 5 2026): second-update guard. The update helper a launcher starts is recorded (pid + start time) in that
-/// launcher's Setup cache folder for this install; a later start sees it still running and waits instead of starting another
-/// update. Stale records (helper ended, PC restarted) are removed.</summary>
+/// <summary>Second-update guard. The update helper a launcher starts is recorded (pid + start time) in that launcher's Setup
+/// cache folder for this install; a later start sees it still running and waits instead of starting another update.
+/// Stale records (helper ended, PC restarted) are removed.</summary>
 internal static class UpdateGuard
 {
     private static string Marker(string cache) => Path.Combine(cache, "update-running-v1.json");

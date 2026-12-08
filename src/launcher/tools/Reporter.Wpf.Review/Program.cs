@@ -28,7 +28,7 @@ static class Program
             throw new Exception("Private update view must show its availability message without installer fields.");
         foreach (var pair in new[] {("reporter", (Window)report),("updates",(Window)update)})
         {
-            // Never Show(): no HWND, desktop input, collection, network or process start.
+            // Never Show: no HWND, desktop input, collection, network or process start.
             var content = (FrameworkElement)pair.Item2.Content!; pair.Item2.Content = null;
             var rootVisual = new Border { Background = pair.Item2.Background, Child = content };
             System.Windows.Documents.TextElement.SetForeground(rootVisual, pair.Item2.Foreground);

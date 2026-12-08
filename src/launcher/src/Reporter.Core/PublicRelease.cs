@@ -204,7 +204,7 @@ public sealed class GitHubReleaseSource(HttpClient http, ReleaseServiceConfig co
         string prefix = config.Channel + "-";
         var releases = new List<ServiceCatalog>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        // v028: 100 per page and every next page (GitHub Link header), up to 10 pages; launchers before v028 read only the newest 30.
+        // 100 per page and every next page (GitHub Link header), up to 10 pages.
         Uri? next = new($"https://api.github.com/repos/{config.Repository}/releases?per_page={PerPage()}");
         for (int page = 0; next is not null && page < 10; page++)
         {
@@ -246,7 +246,7 @@ public sealed class GitHubReleaseSource(HttpClient http, ReleaseServiceConfig co
         return 100;
     }
 
-    // v028: the rel="next" link of a GitHub list response; only https://api.github.com links are followed.
+    // The rel="next" link of a GitHub list response; only https://api.github.com links are followed.
     private static Uri? NextPage(HttpResponseMessage response)
     {
         if (!response.Headers.TryGetValues("Link", out var values)) return null;

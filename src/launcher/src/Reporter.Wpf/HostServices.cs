@@ -20,7 +20,7 @@ public sealed record ReporterHostOptions(string GameRoot, CollectionPlan Collect
         bool portable = install != null && Directory.Exists(Path.Combine(install, "k1game")) && Directory.Exists(Path.Combine(install, "game"));
         if (portable)
         {
-            // v014: portable layout - logs live under the install root, per campaign.
+            // Portable layout - logs live under the install root, per campaign.
             bool k1 = session.Campaign == "K1";
             string campaignDir = k1 ? "k1game" : "game";
             try { manifest = Path.GetRelativePath(install!, InstalledManifest.Resolve(game)); }

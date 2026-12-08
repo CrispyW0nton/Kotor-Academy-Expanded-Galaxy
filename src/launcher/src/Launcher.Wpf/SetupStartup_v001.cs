@@ -10,14 +10,15 @@ namespace KotorAcademy.Launcher;
 
 internal static class SetupStartup
 {
-    /// <summary>v017: true when the start-up loop stopped at its cap with updates still listed (the storage job waits).</summary>
+    /// <summary>True when the start-up loop stopped at its cap with updates still listed (the storage job
+    /// waits).</summary>
     internal static bool HoldStorage { get; private set; }
-    /// <summary>v020: newest release tag on the list (for "update available"), and the update helper still running from an earlier start.</summary>
+    /// <summary>Newest release tag on the list (for "update available"), and the update helper still running from an
+    /// earlier start.</summary>
     internal static string? Newest { get; private set; }
     internal static int? RunningHelper { get; private set; }
-    private const int MaxSteps = 30;   // v028: was 12
-    // v028 (desk case-132062553c): the start-up check had ONE 5 s budget for the release list plus every newer release's signed
-    // Setup file pair, newest first; installs ~9+ releases behind always timed out. Now 60 s, nearest to the installed release first.
+    private const int MaxSteps = 30; // Was 12
+    // Installs ~9+ releases behind always timed out. Now 60 s, nearest to the installed release first.
     private const int CheckSeconds = 60;
 
     private static TimeSpan CheckBudget()
@@ -28,8 +29,9 @@ internal static class SetupStartup
         return TimeSpan.FromSeconds(CheckSeconds);
     }
 
-    // v028: one line per failed start-up check, for players to send. No paths, tokens or messages: the error type, an HTTP
-    // status when there is one, the seconds taken and the installed version. Kept under 64 KB (older lines move to .old).
+    // One line per failed start-up check, for players to send. No paths, tokens or messages: the error type, an HTTP
+    // status when there is one, the seconds taken and the installed version. Kept under 64 KB (older lines move to
+    // .old).
     private static void StartupLog(string? installed, TimeSpan took, Exception error)
     {
         try
@@ -80,7 +82,7 @@ internal static class SetupStartup
         if (string.IsNullOrWhiteSpace(local)) return null;
         string cache = Path.Combine(local, "KotorAcademy", "Launcher", "SetupUpdates",
             InstallationLease.Identity(options.Game));
-        if (UpdateGuard.Running(cache) is int helper)   // v020: second-update guard
+        if (UpdateGuard.Running(cache) is int helper) // Second-update guard
         {
             RunningHelper = helper;
             return "An update is still finishing in the background. Play and Verify are off until it ends; the launcher says when.";
@@ -91,7 +93,7 @@ internal static class SetupStartup
         };
         Func<bool> idle = () => SessionHandoff.ActiveSessionMessage(options.Game) is null;
         if (draft is not null) return await Check(options, draft, http, cache, idle, () => new SetupProgressWindow(), null);
-        // v017: keep stepping until current; every step is exactly the one-step path below
+        // Keep stepping until current; every step is exactly the one-step path below
         var note = new StepNote();
         string? last = null;
         for (int step = 1; step <= MaxSteps; step++)
@@ -127,7 +129,7 @@ internal static class SetupStartup
             !File.Exists(Path.Combine(options.Game, ".kja", "current.json")))
             return draft is null ? null : "Open the installed player launcher to use a tester offer.";
 
-        var watch = Stopwatch.StartNew(); string? installedVersion = null;   // v028: for the failure log line
+        var watch = Stopwatch.StartNew(); string? installedVersion = null; // For the failure log line
         try
         {
             if (UpdateClient.Overlaps(options.Game, cache) || (draft is not null && UpdateClient.Overlaps(draft, cache)))
@@ -141,16 +143,17 @@ internal static class SetupStartup
             var trust = ReleaseServiceConfig.Read(AppContext.BaseDirectory, SetupTrustPin.Sha256);
             var github = new GitHubReleaseSource(http, trust, new ReleaseCache(cache));
             var feed = new SetupFeed(trust, cache);
-            using var check = new CancellationTokenSource(CheckBudget());   // v028: was 5 s
+            using var check = new CancellationTokenSource(CheckBudget()); // Was 5 s
             SetupOffer? offer;
             ServiceCatalog[] choices = [];
             if (draft is null)
             {
-                choices = note?.Choices ?? await github.DeltaCandidates(check.Token, publicOnly: true);   // v028: one list per start
+                choices = note?.Choices ?? await github.DeltaCandidates(check.Token, publicOnly: true); // One list per start
                 if (note is not null) note.Choices = choices;
-                foreach (var choice in choices)   // v020: newest listed release, for the version line
+                foreach (var choice in choices) // Newest listed release, for the version line
                     if (Newer(choice.Tag, installed.Version ?? "") && (Newest is null || Newer(choice.Tag, Newest))) Newest = choice.Tag;
-                // v028: nearest to the installed release first (DeltaCandidates lists newest first; older ones are skipped unread)
+                // Nearest to the installed release first (DeltaCandidates lists newest first; older ones are skipped
+                // unread)
                 offer = await feed.Check(installed, Enumerable.Reverse(choices).Select(c =>
                     (c, (IReleaseSource)new GitHubReleaseSource(http, trust, new ReleaseCache(cache), c))), false, check.Token);
             }
@@ -178,7 +181,7 @@ internal static class SetupStartup
             var current = InstalledRelease.Read(options.Game);
             if (current.Version != offer.Envelope.Version || current.IndexSha256 != offer.Envelope.IndexSha256)
                 return "Setup recovered the installed release. Open the launcher again to retry the update.";
-            // v016: one update per launcher start; say when more are listed, so a player stepping up knows to open it again
+            // One update per launcher start; say when more are listed, so a player stepping up knows to open it again
             int more = choices.Count(c => Newer(c.Tag, current.Version));
             if (note is not null)
             {
@@ -193,7 +196,7 @@ internal static class SetupStartup
             FormatException or System.Text.Json.JsonException or CryptographicException or System.ComponentModel.Win32Exception)
         {
             // Startup stays usable. Never execute a previously cached offer after a failed metadata check.
-            if (draft is null) StartupLog(installedVersion, watch.Elapsed, error);   // v028
+            if (draft is null) StartupLog(installedVersion, watch.Elapsed, error);
             return draft is null ? "Setup update unavailable. The launcher is ready." : "Setup could not verify or stage this tester offer.";
         }
     }

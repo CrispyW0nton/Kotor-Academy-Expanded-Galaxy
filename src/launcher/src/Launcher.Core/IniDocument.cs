@@ -93,8 +93,8 @@ public sealed class IniDocument
             else if (current.Equals(section, StringComparison.OrdinalIgnoreCase) &&
                      Entry(lines[i], out var k, out _) && k.Equals(key, StringComparison.OrdinalIgnoreCase))
             {
-                // Canonicalize every duplicate owned key, including repeated sections.
-                // Unknown keys, comments, and sections stay in their original order.
+                // Canonicalize every duplicate owned key, including repeated sections. Unknown keys, comments, and
+                // sections stay in their original order.
                 lines[i] = lines[i][..(lines[i].IndexOf('=') + 1)] + value;
                 found = true;
             }

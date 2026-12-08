@@ -9,7 +9,7 @@ public static class BackendRunner
 {
     public const string ProgressPrefix = "@progress ";
     public static Task<BackendResult> RunAsync(LaunchPlan plan) => RunAsync(plan, null);
-    // v005: onLine receives every stdout line as it is written, so the window can show what the backend is doing.
+    // onLine receives every stdout line as it is written, so the window can show what the backend is doing.
     public static async Task<BackendResult> RunAsync(LaunchPlan plan, Action<string>? onLine)
     {
         SafePath.NoLinks(plan.Executable);

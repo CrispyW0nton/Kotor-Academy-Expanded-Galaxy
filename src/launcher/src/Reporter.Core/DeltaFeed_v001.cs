@@ -126,8 +126,8 @@ public sealed class DeltaFeed(ReleaseServiceConfig trust, string cache)
             if (File.Exists(destination) && new FileInfo(destination).Length == asset.Bytes &&
                 Checksums.HashFile(destination) == asset.Sha256) continue;
             string downloaded = await client.Download(asset, cancel).ConfigureAwait(false);
-            // The transport cache keeps resumable bytes in one place. Move finished
-            // verified assets to the pending directory to avoid a second copy.
+            // The transport cache keeps resumable bytes in one place. Move finished verified assets to the pending
+            // directory to avoid a second copy.
             File.Move(downloaded, destination, overwrite: true);
             Checksums.Verify(destination, asset.Sha256);
         }

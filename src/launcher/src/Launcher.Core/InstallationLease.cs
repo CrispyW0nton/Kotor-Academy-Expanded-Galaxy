@@ -16,7 +16,7 @@ public sealed class InstallationLease : IDisposable
         return JsonSerializer.Deserialize<Dictionary<int, string>>(stream) ?? throw new InvalidDataException("Invalid identity data.");
     }
 
-    // Exact Python json.dumps(path.casefold(), ensure_ascii=True) identity used by installer/lease_v1.py.
+    // Exact Python json.dumps(path.casefold, ensure_ascii=True) identity used by installer/lease_v1.py.
     public static string Identity(string root)
     {
         var folded = new StringBuilder();

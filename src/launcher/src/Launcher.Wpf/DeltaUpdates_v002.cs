@@ -23,9 +23,8 @@ public partial class MainWindow
         string appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrWhiteSpace(appData)) throw new IOException("Local AppData is unavailable.");
         preview = PrivatePreviewDirectory is null ? null : PrivatePreviewPolicy.Read(PrivatePreviewDirectory, trust);
-        // v025n (case-132062553c): ONE folder per install + channel (+ private preview), the SetupUpdates length (211 + user name to
-        // update-manifest-v2.json). The update program is a Python process: with Windows' default LongPathsEnabled=0 it cannot open a
-        // path of 260+ characters, and the v025m layout (install / repository-channel / index) put the manifest at 260 + user name.
+        // The update program is a Python process: with Windows' default LongPathsEnabled=0 it cannot open a path of
+        // 260+ characters.
         string key = Path.GetFullPath(options.Game).ToUpperInvariant() + "\n" + trust.Repository + "\n" + trust.Channel +
             (preview is null ? "" : "\nprivate-preview\n" + preview.Digest);
         cache = Path.Combine(appData, "KotorAcademy", "Launcher", "DeltaUpdates", Checksums.Hash(System.Text.Encoding.UTF8.GetBytes(key)));

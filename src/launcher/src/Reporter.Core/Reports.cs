@@ -11,7 +11,6 @@ public sealed record ReportContext(string Build, string ManifestSha256, string C
 public sealed record ScreenshotInfo(string File, string Sha256, int Bytes);
 public sealed record ReportDocument(int Schema, ReportDraft Report, ReportContext Context, ScreenshotInfo? Screenshot);
 
-// Immutable wire snapshot: UI cannot mutate already reviewed text/attachment bytes.
 public sealed class FrozenReport
 {
     public string Title { get; }

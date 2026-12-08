@@ -23,8 +23,8 @@
    </StackPanel>
    <Canvas Grid.Row="2" x:Name="ArtCanvas" Width="600" Height="606">
     <Image Source="Assets/Title/launcher_stage_v002.jpg" Width="600" Height="560" Stretch="Fill" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality" />
-    <!-- v021 (director, Dec 5 2026): six buttons in the stone panel's six slots (launcher_stage_v002: slots at 208.3 + 35 n, 31 high);
-         Check for Updates and Bug Report sit below the art, clear of the panel. -->
+    <!-- Six buttons in the stone panel's six slots (launcher_stage_v002: slots at 208.3 + 35 n, 31 high); Check for
+         Updates and Bug Report sit below the art, clear of the panel. -->
     <Button x:Name="PlayButton" Canvas.Left="209" Canvas.Top="206" Height="35" Content="Play" Style="{StaticResource ThorButton}" Click="Play" TabIndex="2" AutomationProperties.Name="Play selected campaign" />
     <Button Canvas.Left="209" Canvas.Top="241" Height="35" Content="Configure" Style="{StaticResource ThorButton}" Click="Configure" TabIndex="3" />
     <Button Canvas.Left="209" Canvas.Top="276" Height="35" Content="Mods" Style="{StaticResource ThorButton}" Click="OpenMods" TabIndex="4" />

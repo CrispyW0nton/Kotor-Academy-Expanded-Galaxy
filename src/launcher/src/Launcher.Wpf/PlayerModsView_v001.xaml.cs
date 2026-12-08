@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+//  SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
@@ -53,7 +53,7 @@ public partial class PlayerModsView : UserControl
         bool download = SetupModsClient.Unavailable(failure);
         Download.Visibility = download ? Visibility.Visible : Visibility.Collapsed;
         Controls.IsEnabled = !download;
-        Controls.Visibility = download ? Visibility.Collapsed : Visibility.Visible;   // v025m: no grey page without Setup
+        Controls.Visibility = download ? Visibility.Collapsed : Visibility.Visible; // No grey page without Setup
         EmptyLine.Visibility = !download && model.Reply is not null && model.Rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ForeignPanel.Visibility = model.Foreign.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 

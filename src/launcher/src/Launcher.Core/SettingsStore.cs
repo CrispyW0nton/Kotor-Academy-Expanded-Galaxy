@@ -105,7 +105,8 @@ public sealed class SettingsStore
         bridge = new IniSnapshot(Path.Combine(root, "patches", "kja_bridge.ini"));
     }
 
-    /// <summary>v018: the install's one record lives in the KOTOR II folder (game/.kja); KOTOR I (k1game) shares it.</summary>
+    /// <summary>The install's one record lives in the KOTOR II folder (game/.kja); KOTOR I (k1game) shares
+    /// it.</summary>
     private static string ManagedRoot(string root)
     {
         if (File.Exists(Path.Combine(root, ".kja", "current.json"))) return root;
@@ -120,8 +121,7 @@ public sealed class SettingsStore
         string managed = ManagedRoot(root);
         if (File.Exists(Path.Combine(managed, ".kja", "update.json")))
             throw new IOException("An installer transaction is unfinished. Run Recover before changing settings.");
-        // This UI belongs to the managed beta, whose lease it shares. The older
-        // director keeper has a different ownership protocol; do not edit its INIs.
+        // This UI belongs to the managed beta, whose lease it shares. Do not edit its INIs.
         try
         {
             using var pointer = ReadMetadata(Path.Combine(managed, ".kja", "current.json"), 8192, out _);

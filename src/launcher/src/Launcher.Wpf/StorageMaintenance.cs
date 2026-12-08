@@ -7,29 +7,29 @@ using System.Text.Json.Nodes;
 namespace KotorAcademy.Launcher;
 
 /// <summary>
-/// Storage optimisation (director Dec 2-3: "space optimization is also highly important"; "the most important thing is that there is a
-/// functional release up at all times"). Runs in the background after each update (its marker records the installed build), at low
-/// priority, never blocks Play:
-///  1. deletes the "removed" folders finished updates left in .kja-setup-work, and every file named in a retired_*.json list shipped
-///     beside the launcher, but ONLY when its SHA-256 still equals the listed one; a player's own file of that name is kept and stays
-///     in charge (our new .tpc of the same name is renamed aside so the engine keeps showing the player's texture);
-///  2. KOTOR I movies byte-identical to the KOTOR II ones become hard links (NTFS); updates and repair write a new file and rename it,
-///     which un-shares that one file;
-///  3. (only if storage_share_override_v1.flag is shipped beside the launcher) the same for large identical Override textures / models;
-///  4. Windows file compression (XPRESS8K) on game data; skips movies, sounds, pk3, saves, settings, logs and the Jedi Academy home.
-/// Every step is safe to interrupt: deletions only touch files the build no longer uses, links are made under a temporary name and
-/// renamed over the old file, compression is per file.
-/// v005 (Dec 5 2026, player report: 190 GB, never shrank): RESUMABLE. Play (or closing the launcher) stops the job, and before v005 it
-/// started over at every launcher start, so a player who pressed Play within the first hour never got the space back. Now every
-/// finished step, linked movie and compressed folder is recorded in .kja-setup/storage_progress_v1.json (per installed build), and the
-/// next launcher start continues from there. A drive that cannot do it (not NTFS) is said once, in plain words, and not retried.
-/// v006 (Dec 5 2026): fast on installs Setup v35 compressed while installing: files already compressed are skipped, and movie
-/// pairs that are already one file (hard link) are not read again.
+/// Storage optimisation. Runs in the background after each update (its marker records the installed build), at low
+/// priority, never blocks Play.
+///  1. deletes the "removed" folders finished updates left in .kja-setup-work, and every file named in a retired_*.json
+///     list shipped beside the launcher, but ONLY when its SHA-256 still equals the listed one; a player's own file of
+///     that name is kept and stays in charge (our new .tpc of the same name is renamed aside so the engine keeps showing
+///     the player's texture).
+///  2. KOTOR I movies byte-identical to the KOTOR II ones become hard links (NTFS); updates and repair write a new file
+///     and rename it, which un-shares that one file.
+///  3. (only if storage_share_override_v1.flag is shipped beside the launcher) the same for large identical Override
+///     textures / models.
+///  4. Windows file compression (XPRESS8K) on game data; skips movies, sounds, pk3, saves, settings, logs and the Jedi
+///     Academy home.
+/// Every step is safe to interrupt: deletions only touch files the build no longer uses, links are made under a
+/// temporary name and renamed over the old file, compression is per file. Now every finished step, linked movie and
+/// compressed folder is recorded in .kja-setup/storage_progress_v1.json (per installed build), and the next launcher
+/// start continues from there. A drive that cannot do it (not NTFS) is said once, in plain words, and not retried. Fast
+/// on installs Setup v35 compressed while installing: files already compressed are skipped, and movie pairs that are
+/// already one file (hard link) are not read again.
 /// </summary>
 internal static class StorageMaintenance
 {
     private const string Marker = ".kja-setup/storage_v1.json";
-    private const string ProgressFile = ".kja-setup/storage_progress_v1.json";   // v005
+    private const string ProgressFile = ".kja-setup/storage_progress_v1.json";
     private static readonly string[] SkipDirs = ["movies", "saves", "ja_home", ".kja-setup", ".kja-setup-work", "gameinprogress", "logs", "log"];
     private static readonly string[] SkipExt = [".ini", ".log", ".cfg", ".txt", ".json", ".bik", ".tmp", ".kjatmp", ".part", ".pk3", ".wav", ".mp3", ".kjalink"];
     private static readonly string[] ShareExt = [".tpc", ".tga", ".mdl", ".mdx"];
@@ -60,8 +60,9 @@ internal static class StorageMaintenance
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException) { return true; }
     }
 
-    /// <summary>v005: what is finished so far for one installed build. Saved at most every few seconds and whenever a step ends or the
-    /// job stops; a launcher killed in between redoes at most those few seconds of work, which is safe (see the summary).</summary>
+    /// <summary>What is finished so far for one installed build. Saved at most every few seconds and whenever a step ends or the
+    /// job stops; a launcher killed in between redoes at most those few seconds of work, which is safe (see the
+    /// summary).</summary>
     private sealed class Job
     {
         public string Root = "", Index = "";
@@ -79,7 +80,7 @@ internal static class StorageMaintenance
                 string path = Path.Combine(root, ProgressFile);
                 if (!File.Exists(path)) return job;
                 var node = JsonNode.Parse(File.ReadAllText(path));
-                if (node is null || node["index"]?.GetValue<string>() != index) return job;   // another build: start over
+                if (node is null || node["index"]?.GetValue<string>() != index) return job; // another build: start over
                 foreach (var s in node["steps"]?.AsArray() ?? new JsonArray()) if (s?.GetValue<string>() is { } v) job.Steps.Add(v);
                 foreach (var s in node["done"]?.AsArray() ?? new JsonArray()) if (s?.GetValue<string>() is { } v) job.Done.Add(v);
                 job.Purged = node["purged"]?.GetValue<long>() ?? 0;
@@ -89,7 +90,7 @@ internal static class StorageMaintenance
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException
                                               or FormatException)
             {
-                return new Job { Root = root, Index = index };   // unreadable record: start over (every step is safe to repeat)
+                return new Job { Root = root, Index = index }; // unreadable record: start over (every step is safe to repeat)
             }
             return job;
         }
@@ -154,7 +155,7 @@ internal static class StorageMaintenance
             }
             finally
             {
-                if (!finished) job.Save(true);   // stopped (Play / close) or failed: keep what is done for the next start
+                if (!finished) job.Save(true); // stopped (Play / close) or failed: keep what is done for the next start
             }
         }, cancel);
     }
@@ -204,8 +205,9 @@ internal static class StorageMaintenance
                             ours = string.Equals(Convert.ToHexString(SHA256.HashData(stream)), sha, StringComparison.OrdinalIgnoreCase);
                         if (!ours)
                         {
-                            // The player's own texture under this name: keep it in charge. Our new .tpc of the same name would win in the
-                            // engine, so it is set aside (renamed, not deleted); Repair can restore it if the player wants ours back.
+                            // The player's own texture under this name: keep it in charge. Our new .tpc of the same
+                            // name would win in the engine, so it is set aside (renamed, not deleted); Repair can
+                            // restore it if the player wants ours back.
                             string tpc = Path.ChangeExtension(full, ".tpc");
                             if (File.Exists(tpc) && !File.Exists(tpc + ".kja-off")) File.Move(tpc, tpc + ".kja-off");
                             continue;
@@ -224,7 +226,7 @@ internal static class StorageMaintenance
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetFileInformationByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle file, out FileId info);
 
-    /// <summary>v006: true when both names are the same file on disk (already linked).</summary>
+    /// <summary>True when both names are the same file on disk (already linked).</summary>
     private static bool SameFile(string a, string b)
     {
         try
@@ -258,12 +260,12 @@ internal static class StorageMaintenance
             cancel.ThrowIfCancellationRequested();
             n++;
             string done = key + ":" + Path.GetFileName(one);
-            if (job.Done.Contains(done)) continue;   // v005: linked (or checked) in an earlier session
+            if (job.Done.Contains(done)) continue; // Linked (or checked) in an earlier session
             string other = Path.Combine(toDir, Path.GetFileName(one));
             try
             {
                 var a = new FileInfo(one); var b = new FileInfo(other);
-                if (b.Exists && a.Length == b.Length && a.Length >= 1_000_000 && !SameFile(one, other))   // v006: linked already
+                if (b.Exists && a.Length == b.Length && a.Length >= 1_000_000 && !SameFile(one, other)) // Linked already
                 {
                     progress.Report($"{message} {n} of {all.Count}{Later}");
                     if (SameBytes(one, other))
@@ -308,7 +310,8 @@ internal static class StorageMaintenance
     private static void Compress(Job job, IProgress<string> progress, CancellationToken cancel)
     {
         string root = job.Root;
-        // v005: list the folders first (names only), so the status line can say how far it is and finished folders are skipped
+        // List the folders first (names only), so the status line can say how far it is and finished folders are
+        // skipped
         var dirs = new List<string>();
         var stack = new Stack<string>(); stack.Push(root);
         while (stack.Count > 0)
@@ -332,7 +335,8 @@ internal static class StorageMaintenance
             List<string> files;
             try
             {
-                // v006: a file Setup (v35) or an earlier run already compressed is a WOF reparse point or carries the Compressed flag
+                // A file Setup (v35) or an earlier run already compressed is a WOF reparse point or carries the
+                // Compressed flag
                 files = Directory.EnumerateFiles(dir).Select(f => new FileInfo(f)).Where(f => !SkipExt.Contains(f.Extension.ToLowerInvariant())
                     && f.Length >= 4096 && (f.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Compressed)) == 0)
                     .Select(f => f.Name).ToList();
@@ -352,7 +356,7 @@ internal static class StorageMaintenance
                     run.StandardOutput.ReadToEnd(); run.StandardError.ReadToEnd();
                     run.WaitForExit();
                 }
-                catch (System.ComponentModel.Win32Exception) { return; }   // no compact.exe: nothing more this step can do
+                catch (System.ComponentModel.Win32Exception) { return; } // no compact.exe: nothing more this step can do
             }
             job.Done.Add(done);
             job.Compressed++;

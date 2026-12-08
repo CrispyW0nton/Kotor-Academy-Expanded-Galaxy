@@ -7,7 +7,8 @@ using Kja.Reporter;
 using Kja.Reporter.Wpf;
 
 // Off-screen check of the launcher's own code: the update button's check and download against a simulated GitHub that
-// serves a signed offer from a folder, and a complete bug report without opening a browser. Nothing is installed or sent.
+// serves a signed offer from a folder, and a complete bug report without opening a browser. Nothing is installed or
+// sent.
 internal static class Program
 {
     private sealed class FakeGitHub(string folder, string tag, string repository, long bigAsset) : HttpMessageHandler

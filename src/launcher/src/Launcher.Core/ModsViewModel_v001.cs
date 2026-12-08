@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+//  SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 
 namespace KotorAcademy.Launcher.Core;

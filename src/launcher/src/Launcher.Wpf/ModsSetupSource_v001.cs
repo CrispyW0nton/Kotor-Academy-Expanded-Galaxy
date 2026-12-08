@@ -1,11 +1,12 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+//  SPDX-License-Identifier: GPL-2.0-or-later
 using System.Net.Http;
 using Kja.Reporter;
 using KotorAcademy.Launcher.Core;
 
 namespace KotorAcademy.Launcher;
 
-/// <summary>v025m: the signed Setup of the installed release for the Mods page: staged by an update, else fetched and verified.</summary>
+/// <summary>The signed Setup of the installed release for the Mods page: staged by an update, else fetched and
+/// verified.</summary>
 internal static class ModsSetupSource
 {
     internal static async Task<VerifiedSetup?> Resolve(string game)

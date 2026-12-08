@@ -42,7 +42,7 @@ public partial class MainWindow : Window
             {
                 if (Kja.Reporter.InstalledRelease.Read(options.Game).Version is { Length: > 0 } version)
                 {
-                    BuildText.Text = "Kotor Academy " + version + " (beta)";   // v020: always on the main screen
+                    BuildText.Text = "Kotor Academy " + version + " (beta)"; // Always on the main screen
                     if (SetupStartup.Newest is { } newest && SetupStartup.Newer(newest, version))
                         BuildText.Text += "  \u00b7  update available: " + newest.Replace("beta-", "");
                 }
@@ -65,8 +65,8 @@ public partial class MainWindow : Window
         {
             if (review) return;
             K2Button.Focus();
-            _ = ShowWorkshopBanner();   // v019
-            if (SetupStartup.RunningHelper is int helper) { _ = WaitForUpdate(helper); return; }   // v020
+            _ = ShowWorkshopBanner();
+            if (SetupStartup.RunningHelper is int helper) { _ = WaitForUpdate(helper); return; }
             audio = new LauncherAudio();
             controller = new(() => IsActive && !busy, Navigate);
             SetModsBusy(true);
@@ -104,7 +104,7 @@ public partial class MainWindow : Window
         {
             try
             {
-                string line = await StorageMaintenance.RunAsync(root, progress, cancel.Token);   // v016: the line carries its own wording
+                string line = await StorageMaintenance.RunAsync(root, progress, cancel.Token); // The line carries its own wording
                 await Dispatcher.InvokeAsync(() => { if (!busy && !windowClosed) StatusText.Text = line; });
             }
             catch (OperationCanceledException) { }
@@ -403,9 +403,9 @@ public partial class MainWindow : Window
         CloseStatus.Text = message;
         CloseStatus.Visibility = message.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
-    /// <summary>v019 (director Dec 5): KOTOR II Steam Workshop items load into the game Kotor Academy runs through; say so at
-    /// every start. Play is never refused for them.</summary>
-    /// <summary>v020: an update from an earlier start is still running: Play and Verify wait for it.</summary>
+    /// <summary>KOTOR II Steam Workshop items load into the game Kotor Academy runs through; say so at every start.
+    /// Play is never refused for them.</summary> <summary>An update from an earlier start is still running: Play and
+    /// Verify wait for it.</summary>
     private async Task WaitForUpdate(int pid)
     {
         PlayButton.IsEnabled = false; VerifyButton.IsEnabled = false;

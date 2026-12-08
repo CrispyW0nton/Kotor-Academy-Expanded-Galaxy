@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+//  SPDX-License-Identifier: GPL-2.0-or-later
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -158,7 +158,7 @@ public sealed record ModVerification(IReadOnlyDictionary<string, string> Changes
                 modOnly = modRows.Count > 0 && changed.Count == 0;
             }
         }
-        catch (JsonException) { /* The portable verifier sometimes emits a plain-text refusal. */ }
+        catch (JsonException) {   }
 
         var lines = Changes.OrderBy(row => row.Key).Select(row => row.Key + " — " + row.Value).Concat(Drift);
         return result with { Output = string.Join(Environment.NewLine, lines) + Environment.NewLine + Environment.NewLine +

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+//  SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
@@ -15,7 +15,7 @@ public partial class MainWindow
     private Task? storageMaintenance;
     private SetupModsClient ModsSetup => modsSetup ??= new(Path.GetDirectoryName(LaunchPlan.Absolute(options.Game))
         ?? throw new IOException("The paired install folder is missing."), null, ResolveModsSetup);
-    // v025m: the verified Setup of the installed release, resolved once per launcher start (Retry forgets it)
+    // The verified Setup of the installed release, resolved once per launcher start (Retry forgets it)
     private readonly object modsHelperLock = new();
     private Task<VerifiedSetup?>? modsHelper;
     internal bool ModsSetupReady { get { lock (modsHelperLock) return modsHelper is { IsCompletedSuccessfully: true, Result: not null }; } }
@@ -80,7 +80,7 @@ public partial class MainWindow
             setWorking(false);
             SetCloseMessage("");
             SetModsBusy(false);
-            if (StatusText.Text == progress) StatusText.Text = "";   // v025m: the status line ends with the action
+            if (StatusText.Text == progress) StatusText.Text = ""; // The status line ends with the action
         }
     }
 
