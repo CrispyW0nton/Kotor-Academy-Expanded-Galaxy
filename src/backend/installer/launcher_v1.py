@@ -1,4 +1,4 @@
-"""Installed launch API; director keeper is deliberately independent."""
+"""Installed launch API;"""
 from pathlib import Path
 from installer.common_v1 import Refused, read_json
 from installer.launch_service_v1 import (admission, seed, verify_files, repair_check, _admission, MAX_CRITICAL_FILES, MAX_CRITICAL_BYTES)

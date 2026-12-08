@@ -1,4 +1,4 @@
-"""Exact beta admission; the director decision is not rights-holder permission."""
+"""Exact beta admission;"""
 from functools import lru_cache
 from pathlib import Path
 

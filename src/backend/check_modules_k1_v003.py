@@ -1,25 +1,19 @@
-"""MODRT01 v002 (JA-START r18): MODRT01 v001 plus a per-row fingerprint memo. Read-only on both game installs.
+"""Read-only on both game installs.
 
-v002 = v001 with one change: the KOTOR II source-fingerprint re-resolve (about 99% of the launch check, ~1.3 s per row)
-is memoized per row. A memo verdict is reused only if ALL of these still hold, else the row is re-checked exactly as
-in v001:
   * memo env: memo schema, Python major.minor, game and runtime paths, sha256 of this file and of the MOD01b checker,
-    resolver and geometry sources, sha256 of the runtime/home jagamex86_64.dll and of the engine EXE (when passed);
-  * row key: sha256 of the canonical row text (incl. its recorded source_fingerprint) + sha256 of the whole package;
+    resolver and geometry sources, sha256 of the runtime/home jagamex86_64.dll and of the engine EXE (when passed).
+  * row key: sha256 of the canonical row text (incl. Its recorded source_fingerprint) + sha256 of the whole package.
   * game-side dependencies recorded when the verdict was computed: which of <m>.mod/.rim/_s.rim exist in Modules, the
     Override winner and sibling duplicates of every queried resource (an os.scandir mirror of the resolver's
-    override_index; equality on the real install is part of the JA-START proof), and
-    size + mtime_ns of every file the resolver used (chitin.key, module capsules, Override files, BIFs). The resolver
-    itself already trusts size + mtime_ns for these files (check_modules_MOD01b_v001.QuickResources).
-Every other v001 test (status, map name, frame, ABI, bsp/objects2 hashes, objects2 version, shadowing, legacy/waived)
-still runs on every launch. Errors are never memoized. KJA_MODRT_NO_MEMO=1 disables the memo (v001 behaviour).
-The memo is ``<home>/modrt01_launch/kja_modules_memo_MODRT01_v002.json`` (atomic replace; unreadable = ignored).
+    override_index; equality on the real install is part of the JA-START proof), and size + mtime_ns of every file
+    the resolver used (chitin.key, module capsules, Override files, BIFs). The resolver itself already trusts size +
+    mtime_ns for these files (check_modules_MOD01b_v001.QuickResources).
+Errors are never memoized. KJA_MODRT_NO_MEMO=1 disables the memo. The memo is
+``<home>/modrt01_launch/kja_modules_memo_MODRT01_v002.json`` (atomic replace; unreadable = ignored).
 
-v001 description follows.
-
-Reads the module install in the JA runtime (``<runtime>/base``):
+Reads the module install in the JA runtime (``<runtime>/base``).
   * ``kja_modules_install_MODRT01_v001.json`` (schema "MODRT01 install v1", written by
-    tools/install_module_maps_MODRT01_v001.py): one row per module with its own pk3, content hashes and frame;
+    tools/install_module_maps_MODRT01_v001.py): one row per module with its own pk3, content hashes and frame.
   * and/or the MOD01b manifest ``kja_modules_manifest_v001.json`` (schema "MOD01b manifest v1", single pk3).
 MODRT01 rows win over MOD01b rows for the same module.
 
@@ -33,7 +27,6 @@ a legacy READY row is added (no objects2, no MOD01b teleport). Set KJA_MODRT_NO_
 
 Writes only new files under the JA home: ``modrt01_launch/kja_modules_status_MODRT01_<ns>.{ini,json}`` and
 ``base/kja_modules_launch.cfg`` (cvars for VERT05-restarted JA processes). Never raises from launch_args.
-(v002 also replaces ``modrt01_launch/kja_modules_memo_MODRT01_v002.json``.)
 """
 from __future__ import annotations
 import argparse, hashlib, io, json, os, re, sys, time, traceback, zipfile
@@ -113,7 +106,7 @@ def _tools_path():
 
 
 def _row_records(fp):
-    """JKAINT01 (Claude, 2026-11-05): {resolved path: file record} of ONE row's recorded fingerprint."""
+    """{resolved path: file record} of ONE row's recorded fingerprint."""
     out = {}
     for rec in list((fp or {}).get('resources', {}).values()) + (fp or {}).get('module_sources', []) + [(fp or {}).get('chitin_key', {})]:
         if isinstance(rec, dict) and 'path' in rec: out.setdefault(str(Path(rec['path']).resolve()), rec)
@@ -121,10 +114,11 @@ def _row_records(fp):
 
 
 def _row_prior_resources(old):
-    """JKAINT01 (Claude, 2026-11-05): MOD01b QuickResources seeds ONE shared prior with setdefault (first row wins), so the recorded file
-    record a row is compared against depended on row order - some rows record sha256=null for the same file another row hashed. Adding
-    the 202tel / dxm_101 attended rows flipped 711kor and dxm_990 from READY to stale/fingerprint and gave dxm_101 54 false differences
-    (fresh full resolution: zero). The checked row's OWN record is used first (same size + mtime_ns trust as v002), then the shared prior."""
+    """MOD01b QuickResources seeds ONE shared prior with setdefault (first row wins), so the recorded file record a row
+    is compared against depended on row order - some rows record sha256=null for the same file another row hashed.
+    Adding the 202tel / dxm_101 attended rows flipped 711kor and dxm_990 from READY to stale/fingerprint and gave
+    dxm_101 54 false differences (fresh full resolution: zero). The checked row's OWN record is used first, then the
+    shared prior."""
     class RowPriorResources(old.QuickResources):
         row_prior = {}
         def file_record(self, path):
@@ -260,7 +254,7 @@ class Memo:
             self.note = 'unreadable:' + type(e).__name__
 
     def verdict(self, game, module, key, compute):
-        """(ok, 'hit'|'miss'). compute() is the v001 check; its exceptions propagate (and are not memoized)."""
+        """(ok, 'hit'|'miss'). Its exceptions propagate (and are not memoized)."""
         e = self.entries.get(module)
         if isinstance(e, dict) and e.get('key') == key and isinstance(e.get('ok'), bool):
             try:
@@ -343,7 +337,7 @@ def check(game: Path, base: Path, home: Path, log=print, memo: Memo | None = Non
                 if not out['package'] or package.parent != (base / 'base').resolve() or not package.is_file():
                     status, reason = 'missing', 'package_missing'
                 else:
-                    # v002: hash the exact bytes that are verified (package sha256 is part of the memo row key).
+                    # Hash the exact bytes that are verified (package sha256 is part of the memo row key).
                     data = package.read_bytes(); package_sha = sha256(data); out['package_sha256'] = package_sha
                     with zipfile.ZipFile(io.BytesIO(data)) as z:
                         names = {n.lower(): n for n in z.namelist()}

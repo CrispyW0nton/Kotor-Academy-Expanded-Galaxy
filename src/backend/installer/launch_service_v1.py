@@ -130,8 +130,6 @@ def repair_check(root, *, progress=None, host=None):
     """Explicit complete repair assessment; retain changed mods, never overwrite them.
 
     The existing release engine has no conflict-preserving replacement command.
-    This returns a concrete list for a reviewed repair transaction, not an
-    invented successful repair or an implicit reinstall over player edits.
     """
     progress = progress or Progress(lambda line: print(line, flush=True))
     if host is None:

@@ -59,7 +59,7 @@ def module_base32(handle, wanted):
     arr = (ctypes.c_void_p * 1024)()
     need = W.DWORD()
     ps.EnumProcessModulesEx.argtypes = [W.HANDLE, ctypes.c_void_p, W.DWORD, ctypes.POINTER(W.DWORD), W.DWORD]
-    if not ps.EnumProcessModulesEx(handle, arr, ctypes.sizeof(arr), ctypes.byref(need), 1):  # LIST_MODULES_32BIT
+    if not ps.EnumProcessModulesEx(handle, arr, ctypes.sizeof(arr), ctypes.byref(need), 1):
         raise OSError('EnumProcessModulesEx failed %d' % ctypes.get_last_error())
     ps.GetModuleBaseNameW.argtypes = [W.HANDLE, ctypes.c_void_p, W.LPWSTR, W.DWORD]
     buf = ctypes.create_unicode_buffer(260)

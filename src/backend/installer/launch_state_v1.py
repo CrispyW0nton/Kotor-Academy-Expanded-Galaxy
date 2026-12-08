@@ -126,7 +126,7 @@ class VerifiedState:
         for row in rows:
             name, sha = row['target'], row['sha256']
             if not name.startswith(('GAME/', 'RUNTIME/')):
-                continue  # shell links retain the explicit transaction verifier
+                continue
             target(self.root, name)  # preserve existing protected-path rules
             if name.casefold() in names:
                 raise Refused('Duplicate launch catalog target')

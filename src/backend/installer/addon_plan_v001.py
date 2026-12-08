@@ -1,7 +1,5 @@
-"""Order and stage reviewed optional archives without writing game folders.
-
-KOTOR-aware patch recipes must arrive as a separately qualified adapter. The
-ship-capable adapter here copies only exact data members in an explicit map.
+"""KOTOR-aware patch recipes must arrive as a separately qualified adapter. The ship-capable adapter here copies only
+exact data members in an explicit map.
 """
 from collections import defaultdict
 from contextlib import ExitStack

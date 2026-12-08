@@ -12,7 +12,7 @@ api=old.api
 OwnedProcess=old.OwnedProcess
 SessionJob=old.SessionJob
 REQUEST='kja_campaign_switch_v001.request'
-SIDECAR=SESSION_NAME  # Fix LAUNCHK1_02's v003 filename vs bridge's v001 filename.
+SIDECAR=SESSION_NAME
 def consume(root,*,before_start=False,expected_source=None):
     p=Path(root)/'patches'/REQUEST
     with old.pinned_directory(p.parent) as k:

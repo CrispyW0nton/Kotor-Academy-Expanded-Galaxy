@@ -1,8 +1,7 @@
 """Installed-only JA startup and MODRT01 contract, with no project discovery.
 
-The release must supply a reviewed MODRT01 source contract. It pins whole input
-files from the accepted baseline; unknown or changed inputs yield native control.
-No runtime parser is allowed to rediscover a developer source tree.
+It pins whole input files from the accepted baseline; unknown or changed inputs yield native control. No runtime
+parser is allowed to rediscover a developer source tree.
 """
 import hashlib
 import json
