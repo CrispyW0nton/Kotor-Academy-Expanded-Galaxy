@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 
 #include <array>
@@ -31,22 +31,19 @@ struct Briefing {
     bool callerAndReplyParkable = false;
 };
 
-constexpr bool isAction(const Action& action, int param)
-{
-    return action.node == 10 && action.slot == 1 && action.script == "a_to851" &&
-        action.params[0] == param && !action.params[1] && !action.params[2] &&
-        !action.params[3] && !action.params[4];
+constexpr bool isAction(const Action& action, int param) {
+    return action.node == 10 && action.slot == 1 && action.script == "a_to851" && action.params[0] == param &&
+           !action.params[1] && !action.params[2] && !action.params[3] && !action.params[4];
 }
 
-constexpr bool permits(bool option, bool qualified, bool held, const Briefing& edge)
-{
+constexpr bool permits(bool option, bool qualified, bool held, const Briefing& edge) {
     return option && qualified && !held &&
-        ((edge.commander == Commander::carth && edge.revanEnd == 0) ||
-         (edge.commander == Commander::cede && edge.revanEnd == 1)) &&
-        edge.dialog == "carth" && isAction(edge.movie, 1) && isAction(edge.ingress, 2) &&
-        edge.movieResref == "malmov04" && edge.destination == "851nih" &&
-        edge.waypoint == "from_222tel" && edge.briefingFinished && edge.beforeMovieAction &&
-        edge.bothEffectiveBranchesVerified && edge.callerAndReplyParkable;
+           ((edge.commander == Commander::carth && edge.revanEnd == 0) ||
+            (edge.commander == Commander::cede && edge.revanEnd == 1)) &&
+           edge.dialog == "carth" && isAction(edge.movie, 1) && isAction(edge.ingress, 2) &&
+           edge.movieResref == "malmov04" && edge.destination == "851nih" && edge.waypoint == "from_222tel" &&
+           edge.briefingFinished && edge.beforeMovieAction && edge.bothEffectiveBranchesVerified &&
+           edge.callerAndReplyParkable;
 }
 
 } // namespace tcut01

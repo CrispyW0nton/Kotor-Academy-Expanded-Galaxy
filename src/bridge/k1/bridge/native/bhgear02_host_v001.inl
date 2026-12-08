@@ -20,7 +20,7 @@ namespace kja_calo_host { bool betaActorSafe(kja_enemy::Runtime&,uint32_t,uintpt
 namespace kja_calo_host { bool grappleImpact361(DWORD,DWORD,DWORD,DWORD); }
 namespace blaster13n { void grapnelCable361(const float*,const float*); void flame_spray355(const float*,const float*,uint32_t); }
 namespace kja_calo_host { void flameDraw355(const kja_ja_block&); }
-// MANDJET50: the K2 save stores and restores non-party ObjectId. Use
+// The K2 save stores and restores non-party ObjectId. Use
 // this identity across JA grants and Classic. Run only on the game thread.
 namespace kja_mandjet50 {
 int share=35;
@@ -151,6 +151,8 @@ void configure(const wchar_t* ini) {
     kja_mandjet50::configure(ini);
     kja_calo_host::configureBeta(ini);
     using namespace kja_ranged_mode_key;
+    log("BENCH57 workbench tier gate %s", kja_bench57::install(ini_text(ini, L"bhauthority", L"profile", L"") == "K1Campaign",
+        ini_uint(ini, L"bench57", L"enabled", 1) != 0)); // (case-81e2518b8d)
     if (!ini_uint(ini, L"kja", L"bhgear02", 0)) return;
     const auto campaign = ini_text(ini, L"bhauthority", L"profile", L"");
     profile = campaign == "K2" ? 2 : campaign == "K1Campaign" ? 3 : 0;
@@ -226,12 +228,12 @@ bool learned(uintptr_t stats,unsigned index,bool prerequisites) {
     const auto owns=[&](unsigned i) {
         return kja_blaster_native::has(stats,static_cast<uint16_t>(devices[i].feat));
     };
-    // ROUND30 (director Nov 30: "One wrist launcher should have rockets (tracking, and non tracking), flamethrower and stun beam"):
     // the rocket feat (with its blaster prerequisite) also covers the all-in-one launcher's flame and stun beam.
+
     if (index==2 && !owns(2) && owns(4) && owns(3)) return true;
     if (!owns(index)) return false;
     if (!prerequisites) return true;
-    // ROUND30 (director Nov 30: "The grapple hook feat needs to be removed"): jetpack and flame no longer need the hook feat.
+    // Jetpack and flame no longer need the hook feat.
     return index!=4 || owns(3);
 }
 
@@ -265,7 +267,7 @@ DWORD readSlot(uintptr_t inventory, uintptr_t stats, DWORD slot, DWORD& rejected
     return 0;
 }
 
-// WRISTALL355: which property of a worn wrist item is this ability (stun = 116)?
+// Which property of a worn wrist item is this ability (stun = 116)?
 int wristProperty355(uintptr_t item, DWORD kind) {
     if (!item) return -1;
     for (int i = 0; i < 4; ++i) {
@@ -315,8 +317,8 @@ bool sample(DWORD actor, DWORD area, Worn& gear,bool player=false,bool ownedAlly
         gear.left = readSlot(inventory, stats, 128, gear.rejected,player,&gear.flameItem);
         if (gear.left!=bhwire::Flame) gear.flameItem=0;
         gear.right = readSlot(inventory, stats, 256, gear.rejected,player);
-        if (!gear.left && gear.right==bhwire::Rocket && learned(stats,2,player)) // ROUND32: enemies wearing the all-in-one get its flame too
-            if (const auto all=allInOneWorn355(inventory)) { // WRISTALL355
+        if (!gear.left && gear.right==bhwire::Rocket && learned(stats,2,player)) // Enemies wearing the all-in-one get its flame too
+            if (const auto all=allInOneWorn355(inventory)) {
                 gear.left=bhwire::Flame;
                 gear.flameItem=kja_cb_native::field<uint32_t>(all,0x14);
             }
@@ -325,6 +327,8 @@ bool sample(DWORD actor, DWORD area, Worn& gear,bool player=false,bool ownedAlly
         if(player && (!gear.beltItem || gear.beltItem==0x7f000000u)) gear.belt=0;
         gear.mask = ((1u << gear.left) | (1u << gear.right) | (1u << gear.belt)) & (6u | bhwire::WristMask);
         if (player && gear.right==bhwire::Rocket && trackrocket243::trained(stats)) gear.mask|=trackrocket243::trackingMask;
+        if (gear.right==bhwire::Rocket && learned(stats,3,player)) // The all-in-one's bolt joins the JKA gear cycle
+            if (const auto all57=allInOneWorn355(inventory); all57 && wristProperty355(all57,bhwire::Bolt)>0) gear.mask|=1u<<bhwire::Bolt;
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         fault = true;
@@ -376,7 +380,7 @@ uint32_t usableHook(DWORD actor,const Worn& gear) {
 }
 
 // Called by the existing native ordnance scan on the admitted player.
-inline bool hookRemoved30 = true; // ROUND30: the grapple hook is gone (director Nov 30)
+inline bool hookRemoved30 = true; // The grapple hook is gone
 uint32_t hook361(uintptr_t body,uint32_t carried) {
     if (hookRemoved30 || !enabled || fault || !body) return 0;
     const auto inv=kja_cb_native::field<uintptr_t>(body,0x1150);
@@ -392,7 +396,7 @@ uintptr_t stunItem361(uintptr_t body) {
     if (!enabled || fault || !body) return 0;
     const auto inv=kja_cb_native::field<uintptr_t>(body,0x1150);
     const auto stats=kja_cb_native::field<uintptr_t>(body,0x1198);
-    if (stats && learned(stats,2,true)) // WRISTALL355
+    if (stats && learned(stats,2,true))
         if (const auto all=allInOneWorn355(inv); all && wristProperty355(all,116)>0) return all;
     const auto it=inv ? ordnance_host::worn(inv,128) : 0;
     if (!it || !stats || !learned(stats,2,true) || kja_cb_native::field<uint32_t>(it,0x0c)!=115) return 0;
@@ -444,6 +448,45 @@ void fireStun361(uintptr_t body) {
         if (all && ok) nextStun355=GetTickCount64()+6000;
         grenade01_toast(ok ? "Stun projector fired" : "Projector busy",1200);
     } __except(EXCEPTION_EXECUTE_HANDLER) { grenade01_toast("Projector unavailable",1200); }
+}
+
+// The Alt+G picker's wrist blaster row, Classic only (patch_wheelbolt57_v001 docstring): the worn
+// all-in-one's bolt property (WRISTBOLT57) or a kja_bhbolt on the right forearm, with the bolt learned (device 3).
+bool bolt57Row(uintptr_t body, uint32_t& item, uint8_t& property) {
+    __try {
+        if (!enabled || fault || !body || !kja::galaxy_travel204::classic355 || !kja::galaxy_travel204::classic355()) return false;
+        const auto inv=kja_cb_native::field<uintptr_t>(body,0x1150);
+        const auto stats=kja_cb_native::field<uintptr_t>(body,0x1198);
+        if (!inv || !stats || !learned(stats,3,true)) return false;
+        if (const auto all=allInOneWorn355(inv)) {
+            const int p=wristProperty355(all,bhwire::Bolt);
+            if (p>=0) { item=kja_cb_native::field<uint32_t>(all,0x14); property=uint8_t(p); return item && item!=KJA_ITEM_NONE; }
+        }
+        const auto it=ordnance_host::worn(inv,256);
+        if (!it || kja_cb_native::field<uint32_t>(it,0x0c)!=devices[3].base ||
+            !tag_matches(3,kja_cb_native::field<const char*>(it,0x28))) return false;
+        const int p=wristProperty355(it,bhwire::Bolt);
+        if (p<0) return false;
+        item=kja_cb_native::field<uint32_t>(it,0x14); property=uint8_t(p);
+        return item && item!=KJA_ITEM_NONE;
+    } __except(EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+void fireBolt57(uintptr_t body) {
+    __try {
+        uint32_t id=0; uint8_t property=0;
+        if (!bolt57Row(body,id,property) || !kja_item_runtime::original_select || !kja_item_runtime::authorized(body)) {
+            grenade01_toast("Wrist blaster unavailable",1600); return;
+        }
+        const auto target=kja_target02::force_target();
+        const auto enemy=kja_target02::resolve_hostile(kja_target02::client(),target);
+        const auto victim=enemy ? kja_item_native::resolve(kja_item_native::server(),target) : 0;
+        if (!victim || kja_cb_native::hp(victim)<=0) { grenade01_toast("Aim at a hostile target",1600); return; }
+        const auto at=kja_item_native::field<kja_vec3>(victim,0x94);
+        // The personal bar's own selection: WRISTBOLT57 makes it playerJetClassic's Bolt ability (nativeImpact + burst).
+        const auto ok=kja_item_runtime::select(body,0,id,property,0,target,&at,ordnance_host::context.area,0);
+        log("WHEELBOLT57 fire item=%08x property=%u target=%08x ok=%d",id,unsigned(property),target,int(ok));
+        grenade01_toast(ok ? "Wrist blaster fired" : "Wrist blaster busy",1200);
+    } __except(EXCEPTION_EXECUTE_HANDLER) { grenade01_toast("Wrist blaster unavailable",1200); }
 }
 
 uint32_t wristItemId(DWORD actor,DWORD kind) {

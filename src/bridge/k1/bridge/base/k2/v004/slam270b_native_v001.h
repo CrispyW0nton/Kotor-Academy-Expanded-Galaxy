@@ -30,20 +30,21 @@ constexpr uintptr_t playAddress = 0x004e3270;
 inline bool body(uintptr_t gob, uintptr_t& model, char (&name)[33], float& scale) {
     __try {
         model = gob ? at<uintptr_t>(gob, 0x84) : 0;
-        if (!model || at<uintptr_t>(at<uintptr_t>(gob), 0x18) != KJA_DROID01_ADDRESS(playAddress))
-            return false;
+        if (!model || at<uintptr_t>(at<uintptr_t>(gob), 0x18) != KJA_DROID01_ADDRESS(playAddress)) return false;
         std::memcpy(name, reinterpret_cast<const void*>(model + 8), 32);
         name[32] = 0;
         scale = at<float>(gob, 0x1e0);
         return name[0] && std::isfinite(scale) && scale > 0.f;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
 }
 
 inline uintptr_t find(uintptr_t gob, uintptr_t model, const Clip& requested) {
     if (!valid(requested)) return 0;
     __try {
         if (!gob || !model || at<uintptr_t>(gob, 0x84) != model) return 0;
-        using Find = uintptr_t (__cdecl*)(uintptr_t, const char*);
+        using Find = uintptr_t(__cdecl*)(uintptr_t, const char*);
         const auto lookup = reinterpret_cast<Find>(KJA_DROID01_ADDRESS(0x004dcf50));
         const auto animationModel = at<uintptr_t>(gob, 0x90);
         auto clip = animationModel ? lookup(animationModel, requested.name) : 0;
@@ -52,7 +53,9 @@ inline uintptr_t find(uintptr_t gob, uintptr_t model, const Clip& requested) {
         if (animationModel && animationModel != model && lookup(model, requested.name) != clip) return 0;
         const float length = at<float>(clip, 0x50);
         return std::isfinite(length) && std::fabs(length - requested.seconds) <= .002f ? clip : 0;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 0;
+    }
 }
 
 struct Run {
@@ -79,27 +82,39 @@ struct Run {
             // Gob's ordinary animation evaluation reads this cursor. A zero rate keeps the run resident.
             at<float>(found, 0x10) = std::min(time, std::nextafter(length, 0.f));
             return true;
-        } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            return false;
+        }
     }
 
     bool start(uintptr_t gob, uintptr_t bodyModel, uintptr_t exact, const Pose& pose, float rate) {
         __try {
             if (node || !exact || !gob || at<uintptr_t>(gob, 0x84) != bodyModel ||
-                at<uintptr_t>(at<uintptr_t>(gob), 0x18) != KJA_DROID01_ADDRESS(playAddress)) return false;
+                at<uintptr_t>(at<uintptr_t>(gob), 0x18) != KJA_DROID01_ADDRESS(playAddress))
+                return false;
             std::strncpy(tag.name, pose.clip.name, 32);
             std::memcpy(tag.model, reinterpret_cast<const void*>(bodyModel + 8), 32);
             tag.active = true;
-            if (kja_droid_native::owned_run(gob, tag)) { tag = {}; return false; }
+            if (kja_droid_native::owned_run(gob, tag)) {
+                tag = {};
+                return false;
+            }
             using Play = void(__thiscall*)(uintptr_t, const char*, float, unsigned, float);
-            reinterpret_cast<Play>(KJA_DROID01_ADDRESS(playAddress))
-                (gob, pose.clip.name, rate, flags, std::min(pose.cursor, std::nextafter(pose.clip.seconds, 0.f)));
+            reinterpret_cast<Play>(KJA_DROID01_ADDRESS(playAddress))(
+                gob, pose.clip.name, rate, flags, std::min(pose.cursor, std::nextafter(pose.clip.seconds, 0.f)));
             const auto found = kja_droid_native::owned_run(gob, tag);
-            if (!found || at<uintptr_t>(found) != exact) { tag = {}; return false; }
+            if (!found || at<uintptr_t>(found) != exact) {
+                tag = {};
+                return false;
+            }
             model = bodyModel;
             node = found;
             clip = exact;
             return true;
-        } __except (EXCEPTION_EXECUTE_HANDLER) { *this = {}; return false; }
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            *this = {};
+            return false;
+        }
     }
 };
 }

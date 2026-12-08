@@ -14,24 +14,23 @@ void enemykit01_hit(uint32_t attacker, uint32_t target, uint32_t hit_area, unsig
     if (i < 0 || !nat::is_enemy(attacker, target)) return;
     const auto& g = slot[i].grant;
     if (!++enemykit01_hit_serial) ++enemykit01_hit_serial;
-    enemykit01_threat[i] = {target, g.generation, g.owner_epoch, area,
-        {attacker, enemykit01_hit_serial, channels, ms()}};
+    enemykit01_threat[i] = {
+        target, g.generation, g.owner_epoch, area, {attacker, enemykit01_hit_serial, channels, ms()}};
 }
 
 kja_enemykit01::Hit enemykit01_recent_hit(int i) {
     const auto& g = slot[i].grant;
     const auto& t = enemykit01_threat[i];
-    if (t.id != g.object_id || t.generation != g.generation || t.epoch != g.owner_epoch ||
-        t.area_id != area) return {};
+    if (t.id != g.object_id || t.generation != g.generation || t.epoch != g.owner_epoch || t.area_id != area) return {};
     return t.hit;
 }
 
 const char* enemykit01_kit_reason(unsigned item) {
     using namespace kja_ranged02;
     switch (item) {
-    case Heal: return "low_hp_safe_gap";
-    case Shield: return "recent_energy";
-    case Stim: return "opening";
-    default: return "existing_repair";
+        case Heal: return "low_hp_safe_gap";
+        case Shield: return "recent_energy";
+        case Stim: return "opening";
+        default: return "existing_repair";
     }
 }

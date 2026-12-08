@@ -14,7 +14,7 @@ using FpvmOps=kja_fpweapon_native::EquippedOps<kja_fpvm_native::NativeOps>;
 FpvmOps fpvm01_ops;
 kja_fpweapon::Owner<FpvmOps> fpvm01_owner(fpvm01_ops);
 uint64_t fpcut01_rebuilt_pass=0,fpcut01_failed_frame=0;
-// FP18: state-event sound owner; does not create shots or duplicate native fire audio.
+// State-event sound owner; does not create shots or duplicate native fire audio.
 bool fp18_sound(kja_fp18::Cue cue,kja_fprun::Family family){
  const auto* ref=kja_fp18::sound(cue,family);bool ok=false;
  __try{ok=kja_vfx_native::sound(ref,host.feet);}__except(EXCEPTION_EXECUTE_HANDLER){ok=false;}
@@ -25,7 +25,7 @@ kja_fp7::Flashes fp7_flashes;kja_muzzle2::Flashes muzzle2_flashes;bool fp7_flash
 kja_fp7::Observation fp7_last_input{};
 unsigned fpvm01_fire_hands[2]{},fpvm01_muzzle_hands[2]{};
 uint64_t fpvm01_generation=0,fpvm01_admitted_load=0,fpvm01_resources_epoch=0,fpvm01_poll=0;
-// FPRIFLE01 v002: why the dedicated viewmodel does not present (one line per change) + admission refusals logged and retried
+// Why the dedicated viewmodel does not present (one line per change) + admission refusals logged and retried
 // on the next load/row/revision change (h26e disabled FPVM01 for the whole session on the first refusal, without a log line).
 int fpr_vm_fp4_view=-1,fpr_vm_fp4_reason=-1,fpr_vm_skin=-1;bool fpr_vm_intake=false;uint64_t fpr_fail_load=0,fpr_fail_rev=0;const void* fpr_fail_row=nullptr;const char* fpr_resource_failure=nullptr;
 // The ordinary frame snapshot observes gear/skin changes even during a camera refusal.
@@ -119,7 +119,7 @@ kja_fpvm::Frame fpvm01_snapshot(kja_fpweapon_native::Capture* captured=nullptr,c
  if(captured)*captured={};
  kja_fpweapon_native::Capture c{};c.poll=++fpvm01_poll;
  kja_fpvm::Frame f{};f.enabled=fpvm01_enabled&&native_enabled&&control.requested;
- // Simulation FIRE runs after release_camera(), before camera_begin. Its
+ // Simulation FIRE runs after release_camera, before camera_begin. Its
  // authority must not depend on the previous render transaction's booleans.
  f.first_person=fpv01_boundary();f.dt=0;
  // Dedicated rifle-only clips yield to authoritative cast/item action owners.
@@ -164,7 +164,7 @@ kja_fpvm::Frame fpvm01_snapshot(kja_fpweapon_native::Capture* captured=nullptr,c
    if(polled_equipment.player_id!=actor||!(polled_equipment.flags&KJA_EQUIP_VALID))f.enabled=false;
   }
  }__except(EXCEPTION_EXECUTE_HANDLER){f.loading=true;f.enabled=false;}
- // FP4: only the dedicated replacement yields. FP1 world-body posing and
+ // Only the dedicated replacement yields. FP1 world-body posing and
  // native action owners retain their existing lifecycle and visibility rules.
  kja_fp4::State policy{};policy.enabled=fpvm01_enabled;policy.actions=fpvm01_actions_enabled;
  policy.first_person=f.first_person;policy.action_mode=control.combat_mode==KJA_COMBAT_ACTION;
@@ -229,7 +229,7 @@ void fpvm01_result(kja_fpweapon::Result result){
  if(result==fpvm01_last)return;fpvm01_last=result;
  log("FPVM01 lifecycle=%u actor=%08x area=%08x load=%llu held=%d quarantined=%d draws=%u creates=%u refusals=%u",
   unsigned(result),fpvm01_actor,fpvm01_area,fpvm01_generation,int(fpvm01_owner.owns_storage()),int(fpvm01_ops.quarantined()),fpvm01_draws,fpvm01_creates,fpvm01_refusals);
- if(result==kja_fpweapon::Result::fault){ // FPBRINGUP01 v001: name the refusing source lines of each native layer
+ if(result==kja_fpweapon::Result::fault){ // Name the refusing source lines of each native layer
   const auto&a=kja_fpvm_native::diag();const auto&b=kja_fpweapon_native::diag();const auto&c=kja_fppose_native::diag();
   log("FPVM01 fault detail vm first=%u count=%u recent=%u,%u,%u,%u weapon first=%u count=%u recent=%u,%u,%u,%u,%u,%u pose first=%u count=%u recent=%u,%u,%u,%u (source lines, newest first; FPBRINGUP01 v001)",
    a.first,a.count,a.recent[0],a.recent[1],a.recent[2],a.recent[3],b.first,b.count,b.recent[0],b.recent[1],b.recent[2],b.recent[3],b.recent[4],b.recent[5],c.first,c.count,c.recent[0],c.recent[1],c.recent[2],c.recent[3]);
@@ -265,7 +265,7 @@ kja_fpweapon::Frame fpvm01_equipped(int w,int h,float dt,bool admit){
   else{fpvm01_admitted_row=nullptr;++fpvm01_refusals;f.enabled=false;fpr_fail_row=row;fpr_fail_load=f.id.load;fpr_fail_rev=f.id.asset_revision;
    log("FPVM01 admit refused arms=%s family=%d revision=%016llx load=%llu refusals=%u (FPRIFLE01 v002: retried on the next load/row change)",
     row?row->arms_model:"kja_fparms01",row?int(row->family):-1,static_cast<unsigned long long>(f.id.asset_revision),static_cast<unsigned long long>(f.id.load),fpvm01_refusals);
-   // PINHOOK01 v001 (Claude 2026-11-09): name the refusing gate (showcase 8 refused silently on a detoured code pin).
+   // Name the refusing gate.
    log("FPVM01 admit detail row_valid=%d code=%d weapon_code=%d (PINHOOK01 v001)",int(!row||kja_fpintake::valid(*row)),
     int(kja_fpvm_native::qualify_code()),int(kja_fpweapon_native::qualify()));
    }
@@ -372,7 +372,7 @@ void fpvm01_prepare_camera(uintptr_t mod,uintptr_t camera,bool first,int w,int h
  }
  if(fpvm01_ops.retiring()&&input02_drawn&&fp9_equipment_revision==polled_equipment.revision){
   // The same loadout is active again. Complete the outgoing owner's cleanup
-  // before preparing today's camera pass from fresh client hand slots.
+
   const auto retired=fpvm01_owner.hide();fpvm01_result(retired);
   if(retired!=kja_fpweapon::Result::hidden)return;
  }
@@ -460,7 +460,7 @@ void fpvm01_prepare_camera(uintptr_t mod,uintptr_t camera,bool first,int w,int h
  if(result==kja_fpweapon::Result::created)fpvm01_result(result);
 }
 // Existing camera owner lends only its override flag for the private pass.
-// All compiled KJA writers increment camera_override_version, including CAM03,
+// All compiled KJA writers increment camera_override_version, including CAM03.
 // FPV08 and release. The pose bytes/pass/native camera must still match as well.
 struct FpvmOverrideApi {
  bool read(kja_fplease::Stamp& s,uint32_t& flag){
@@ -562,7 +562,7 @@ kja_fpaction::Input fpvm01_action_input(const kja_fpweapon::Frame& f){
   a.heat_verified=kja_heat_identity::matches(kja_heat_native::rt.status,heat,now,freq);
   a.overheated=a.heat_verified&&kja_heat_identity::overheated(kja_heat_native::rt.status);
  }
- // Pause freezes the displayed action; do not consume stale heat as cooldown,
+ // Pause freezes the displayed action; do not consume stale heat as cooldown.
  // erase the last quiet derivative, or accumulate inspection time during pause.
  if(a.paused)return a;
  bool threatened=state.entity_count>KJA_CB_ENTITIES;
@@ -603,7 +603,7 @@ void fpvm01_finish_camera(uintptr_t mod,uintptr_t camera,bool first,int w,int h)
   equipped.motion_shot=fpvm01_shot_serial;equipped.motion_fresh_shot=previous!=fpvm01_shot_serial;
   equipped.motion_aim=kja_fprifle::Aim::unavailable;
   equipped.action=fpvm01_action_input(equipped);
-  // Only this frame's already accepted GUNSL01 event may start a draw. A load,
+  // Only this frame's already accepted GUNSL01 event may start a draw. A load.
   // swap, initial drawn state or old shared-memory event cannot synthesize one.
   const auto& draw=gunsl01_event;
   if(gunsl01_frame==frame&&draw.serial&&draw.owner.producer==combat_stream.cursor.session&&
@@ -807,7 +807,7 @@ bool fpvm01_request_flourish(const kja_flourish::Input& in){
   !host.paused&&!host.gui&&(!owns||!fpvm01_loading)&&!control.script_hold&&!control.resume_wait&&
   !kja_force02::yielding()&&!kja_item_runtime::animation.live()&&!control.lease_now()&&
   (polled_equipment.flags&KJA_EQUIP_VALID)&&
-  (body_super?(kja_fpsuper::x_moving||!in.moving):body_samples?!in.moving:(!in.moving||kja_fprifle01::moving_ok))&&(!owns||phase!=kja_fp9::Phase::holster); // CLAUDEFIX16: FPSUPER takes X while moving
+  (body_super?(kja_fpsuper::x_moving||!in.moving):body_samples?!in.moving:(!in.moving||kja_fprifle01::moving_ok))&&(!owns||phase!=kja_fp9::Phase::holster); // FPSUPER takes X while moving
  const bool ready=owns?phase==kja_fp9::Phase::ready:fpweap02.pres.state()==kja_fpweap02::State::ready;
  const bool busy=in.attack_edge||(owns&&fpvm01_flourish_clip_busy());
  const bool deliver=pending.step(current,in,active,ready,busy,kja_fprifle01::queue_s);
@@ -849,7 +849,7 @@ bool fp19_heat_sound(bool ready,kja_fprun::Family family){
 }
 void fpvm01_configure(const wchar_t* ini){
  kja_fp3::appearance_index.bind_immutable(kja_fp3_generated::appearances,kja_fp3_generated::appearance_count);
- // FPREADY01: canonical new switch in root patch_config.toml, [kja], integer 0/1.
+ // Canonical new switch in root patch_config.toml, [kja], integer 0/1.
  // Existing FP switches retain their established kja_bridge.ini owner.
  wchar_t fpready_config[MAX_PATH]{};
  const DWORD fpready_n=GetModuleFileNameW(nullptr,fpready_config,MAX_PATH);

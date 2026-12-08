@@ -6,7 +6,18 @@
 namespace kja_blastfeel02 {
 
 enum class Surface : unsigned {
-    Flesh, Armor, Droid, Shield, Saber, Stone, Metal, Dirt, Critical, Kill, Muzzle, MuzzleVariant
+    Flesh,
+    Armor,
+    Droid,
+    Shield,
+    Saber,
+    Stone,
+    Metal,
+    Dirt,
+    Critical,
+    Kill,
+    Muzzle,
+    MuzzleVariant
 };
 enum class Mode { Standard, Rapid, Power, Other };
 inline constexpr Mode mode(unsigned family) {
@@ -43,8 +54,8 @@ inline constexpr double flash_seconds = .043;
 inline constexpr double close_tracer_m = 1.18;
 inline constexpr double tracer_fade_m = 1.35;
 
-// IMPACT only. JA may replace an empty reserved2 or preserve the mode tag
-// and charge while populating spare bits 8..10. Other owners stay opaque.
+// IMPACT only. JA may replace an empty reserved2 or preserve the mode tag and charge while populating spare bits 8..10.
+// Other owners stay opaque.
 inline constexpr std::uint32_t material_mask = 0x700u;
 inline constexpr std::uint32_t prefire_tag = 0x800u; // NPC MOVE presentation only
 inline constexpr std::uint32_t material_bits(unsigned material) {
@@ -69,16 +80,19 @@ struct CameraPulse {
     double degrees = 0.;
     unsigned gain = 0;
 
-    void clear() { born = 0; degrees = 0.; }
+    void clear() {
+        born = 0;
+        degrees = 0.;
+    }
     void fire(std::uint64_t now, Mode m) {
         if (!gain || m == Mode::Other) return;
         born = now;
         degrees = tuning(m).kick_degrees;
     }
     double sample(std::uint64_t now) const {
-        if (!born || now < born || now-born >= camera_recovery_ms) return 0.;
-        const double remaining = 1.-double(now-born)/camera_recovery_ms;
-        return degrees*(gain/100.)*remaining*remaining;
+        if (!born || now < born || now - born >= camera_recovery_ms) return 0.;
+        const double remaining = 1. - double(now - born) / camera_recovery_ms;
+        return degrees * (gain / 100.) * remaining * remaining;
     }
 };
 }

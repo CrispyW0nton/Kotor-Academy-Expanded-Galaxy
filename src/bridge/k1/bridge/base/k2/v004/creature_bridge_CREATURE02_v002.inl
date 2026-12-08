@@ -1,38 +1,38 @@
-// CREATURE02 v002 = v001 + CREATURE13M (Claude 2026-11-14). New [kja] switches (default 1), one config line each:
-//   creature_knockdown02  KNOCK02: kja_kd02_20/25/30.ncs (nwnnsscomp) behind an install-time VM static check of the bytes
-//                         (kja_ncs02::check); a failing script turns the KNOCK route off (fallback = the RANCOR01 kja_sr_knock
-//                         heavy branch), a missing one refuses the layer as v001 did. kja_kd01_* (PyKotor) fail that check.
-//   borhek_hold_v002      BORHEK_GP1110 v002 corpse hold (borhek_death_GP1110_v002.h): client-corpse follow, owned-run clock.
-//   creature_rows13m      rows file kja_souls04_oberongrab_v002.ini (JA: kja_cr02_ini must name the SAME file; hash handshake).
-//   creature_red13m       failed red evasion = automatic K2 heavy hit + knockdown, no d20 (native v002).
-//   creature_ride13m      rows rider_ms per creature, buck red tell, evasion / cooldown on the throw-off (native v002).
-//   crsound13m            CRSOUND01 per-bank readiness (with creature_sound01=1): a bank is live when its own files exist.
-// CREATURE02 v001 K2 bridge binding (Claude 2026-10-09, framework lane F2; IMPLEMENTATION_PLAN_v001.md 1.3 items 1-12).
+// New [kja] switches (default 1), one config line each.
+// creature_knockdown02 KNOCK02: kja_kd02_20/25/30.ncs (nwnnsscomp) behind an install-time VM static check of the bytes
+// (kja_ncs02::check); a failing script turns the KNOCK route off (fallback = the RANCOR01 kja_sr_knock
+// kja_kd01_* (a KOTOR file reader) fail that check.
+// creature_rows13m rows file kja_souls04_oberongrab_v002.ini (JA: kja_cr02_ini must name the SAME file; hash handshake).
+// creature_red13m failed red evasion = automatic K2 heavy hit + knockdown, no d20.
+// creature_ride13m rows rider_ms per creature, buck red tell, evasion / cooldown on the throw-off.
+// crsound13m CRSOUND01 per-bank readiness (with creature_sound01=1): a bank is live when its own files exist.
 // Included ONCE by bridge_v004.cpp at global scope right after the ENEMY01/MELEE01/GRIP02 headers (rebase hook H-K2-1).
 // Binds kja_cr02_native::Layer (offline-tested core, creature_native_CREATURE02_v001.h) to the real engine. Game thread only.
-// Off unless kja_bridge.ini [kja] creature02=<rows file> names a readable file (absent/empty = v015 behaviour, nothing runs).
+// Off unless kja_bridge.ini [kja] creature02=<rows file> names a readable file.
 //
-// Native routes (every one reuses a qualified project primitive; no new detour):
-//   ownership      ENEMY01 owner slot i (OWNED/HOLD) + profile match (label, tag KJA_AT_OWNED, exact model) -> Layer slot i
-//   gates          the LIVE kja_attack_gate::refuse (0x568540 site) and kja_cb_gate::suppress (0x6E0B10 combat round gate)
-//                  predicates must both answer true for the creature before it is armed (ENEMY01 ownership feeds both)
-//   clips          DROID01 kja_droid_native::play/stop (owned 0x4B run, 0x4DCF50 lookup, no DEFAULT substitution)
-//   phase cursor   the owned AnimRun's own time float at run+0x10 (Gob::FindAnimationPlayback 0x004E3A20 returns run[4];
-//                  AnimRun::AnimRun 0x004DCDD0 zeroes it) and the clip length at anim+0x50: CODE-READ, live L1 qualifies it
-//   claw item      CSWInventory::GetItemInSlot 0x6D0620: ordinary hands 0x10/0x20 empty and the left creature weapon 0x4000
-//                  present = 0x591FD0 category 3 -> 0x591E10(0) selects that item (FEASIBILITY point 6); id at item+0x14
-//   d20            kja_cb_native::damage with DamageOptions.creature (hook H-K2-2/3): isolated native round, 0x6E0B10 roll,
-//                  0x6E1540 damage, hand 0, never the unarmed/kick path; one call per accepted strike
-//   rider          MELEE01 kja_ml_effect via RunScript 0x6FD8D0 with scoped KJA_ML_DC / KJA_ML_FX (per strike, 100-2500 ms)
-//   cues           kja_cr_cue NSS via RunScript 0x6FD8D0 with scoped KJA_CR_* globals (VFX lane encode/allowlist), sounds via
-//                  VFX01 sound() 0x70BA90 (creature rows' sounds= list = the derived-audio allowlist, resref format checked)
-//   special        ENEMY01 pending-cast route (L3 gate passes exactly this caster+spell) + AddCastSpellActions 0x565310
-//   locals         SetLocalNumber = nwscript routine 682 (K2 nwscript.nss order, MEASURED: 580/581 match the stock globals)
-#include "creature_native_CREATURE02_v002.h" // CREATURE13M
-#include "ncs_static_KNOCK02_v001.h"          // CREATURE13M: KNOCK02 install check
+// Native routes (every one reuses a qualified project primitive; no new detour).
+// ownership ENEMY01 owner slot i (OWNED/HOLD) + profile match (label, tag KJA_AT_OWNED, exact model) -> Layer slot i
+// gates the LIVE kja_attack_gate::refuse (0x568540 site) and kja_cb_gate::suppress (0x6E0B10 combat round gate)
+// predicates must both answer true for the creature before it is armed (ENEMY01 ownership feeds both)
+// clips DROID01 kja_droid_native::play/stop (owned 0x4B run, 0x4DCF50 lookup, no DEFAULT substitution)
+// phase cursor the owned AnimRun's own time float at run+0x10 (Gob::FindAnimationPlayback 0x004E3A20 returns run[4].
+// AnimRun::AnimRun 0x004DCDD0 zeroes it) and the clip length at anim+0x50: CODE-READ, live L1 qualifies it
+// claw item CSWInventory::GetItemInSlot 0x6D0620: ordinary hands 0x10/0x20 empty and the left creature weapon 0x4000
+// present = 0x591FD0 category 3 -> 0x591E10(0) selects that item (FEASIBILITY point 6); id at item+0x14
+// d20 kja_cb_native::damage with DamageOptions.creature (hook H-K2-2/3): isolated native round, 0x6E0B10 roll.
+// 0x6E1540 damage, hand 0, never the unarmed/kick path; one call per accepted strike
+// rider MELEE01 kja_ml_effect via RunScript 0x6FD8D0 with scoped KJA_ML_DC / KJA_ML_FX (per strike, 100-2500 ms)
+// cues kja_cr_cue NSS via RunScript 0x6FD8D0 with scoped KJA_CR_* globals, sounds via
+// VFX01 sound 0x70BA90 (creature rows' sounds= list = the derived-audio allowlist, resref format checked)
+// special ENEMY01 pending-cast route (L3 gate passes exactly this caster+spell) + AddCastSpellActions 0x565310
+// locals SetLocalNumber = nwscript routine 682
+
+
+#include "creature_native_CREATURE02_v002.h"
+#include "ncs_static_KNOCK02_v001.h" // KNOCK02 install check
 #include "../../protocol/kja_epochkeep_EPOCHKEEP01_v001.h"
 #include "../../protocol/kja_creature_win_CREATURE02_v001.h"
-#include "kja_creature_cues_CREATURE02_v003.h" // CREATURE02 integration v001: vfx_terminal v003 allowlist (H-CUE-1)
+#include "kja_creature_cues_CREATURE02_v003.h"
 namespace kja_cr02_bridge {
 namespace nat=kja_enemy_native;namespace tn=kja_testkit_native;namespace sg=kja_sabergui_native;namespace N=kja_cr02_native;
 inline N::Layer layer;inline kja_cr_win::Mapping mapping;inline kja_cr_ja ja_copy{};
@@ -82,7 +82,7 @@ inline void cr05_select_rows(bool fresh) {
 inline bool souls_global=false,souls_arena=false;
 inline bool tamefeel=false; // [kja] creature_tamefeel, default OFF
 inline bool klor01=false; // KLOR01 compiled-root INI switch
-inline bool sound01=false; // CRSOUND01, read only by compiled native root
+inline bool sound01=false; // Read only by compiled native root
 namespace r2 {extern bool requested,on,control_ok;const char* resolve(int,const char*);const char* cursor_name(int,const char*);float length(int,const char*);uint32_t play_ms(int,uint32_t);void cursor(int,float*,float*);void bind(int,const char*,const char*);void configure(const std::string&);void frame(bool,bool,uint64_t,uint64_t);}
 inline bool rancor01=false;inline uint32_t rider_ms=0; // native root reads the INI
 inline bool enabled=false,faulted=false,logs=true;inline uint32_t frames=0,torn=0,map_failures=0,seh=0;
@@ -117,7 +117,7 @@ inline uint32_t refused_epoch[KJA_CR_SLOTS]{};
 inline uint64_t last_qpc=0;
 inline kja_creature_cues::Resolved vfx_ids=kja_creature_cues::preferred();
 constexpr int ROUTINE_SET_LOCAL_NUMBER=682;
-constexpr uint16_t SPELL_BEAST_CONFUSION=184,SPELL_BEAST_TRICK=182; // C19 (FINAL_SPECS): confusion freezes new commits
+constexpr uint16_t SPELL_BEAST_CONFUSION=184,SPELL_BEAST_TRICK=182; // (FINAL_SPECS): confusion freezes new commits
 
 inline uint64_t now_ms(){return GetTickCount64();}
 inline int slot_of(uint32_t id){return layer.slot_of(id);}
@@ -126,7 +126,7 @@ template<class T> inline T rd(uintptr_t p,unsigned o){return *reinterpret_cast<T
 inline bool resref_ok(const char* s){if(!s)return false;size_t n=0;for(;s[n];++n){const char c=s[n];
     if(!((c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'))return false;}return n>0&&n<=16;}
 
-// ---- raw SEH bodies (POD only) ------------------------------------------------------------------------------------
+// raw SEH bodies (POD only) ------------------------------------------------------------------------------------
 inline bool model_name_raw(uintptr_t gob,char* out,size_t n){
     __try{const uintptr_t model=gob?rd<uintptr_t>(gob,0x84):0;if(!model)return false;
         const char* s=reinterpret_cast<const char*>(model+8);size_t i=0;for(;i+1<n&&i<32&&s[i];++i)out[i]=s[i];out[i]=0;return i>0;}
@@ -166,7 +166,7 @@ inline bool run_script_raw(uintptr_t vm,char* name,uint32_t len,uint32_t on){
     __except(EXCEPTION_EXECUTE_HANDLER){++seh;return false;}
 }
 
-// ---- Ops ----------------------------------------------------------------------------------------------------------
+// Ops ----------------------------------------------------------------------------------------------------------
 inline uint32_t status_of(uint32_t id){
     uint32_t st=0;auto& rt=kja_enemy::runtime;const int i=rt.owner.find_owning(id);
     const uintptr_t c=nat::creature(id);
@@ -190,9 +190,9 @@ inline bool op_facts(void*,uint32_t id,N::Facts& F){
     F.valid=true;F.area=f.area;F.hp=f.hp;F.max_hp=f.max_hp;F.feet=kja_cr02::V3{f.feet.x,f.feet.y,f.feet.z};F.yaw=f.yaw;
     F.status=status_of(id)|(f.hp<=0?uint32_t(KJA_CR_ST_DEAD):0u);return true;
 }
-// repair v002 spawn gate: feet height over the arena floor, the floor sampled (walk height 0x54B130) under the NEAREST
 // floor-large slot of this arena at the creature's own z. Slot positions are plcaa.wok metres = world (ASSUMED: one room at
-// the LYT origin). false = unknown, which never refuses (spawn_refusal).
+// the LYT origin). False = unknown, which never refuses (spawn_refusal).
+
 inline bool op_above_floor(void*,uint32_t id,float* h){
     nat::Facts f{};if(!h||!nat::facts(id,f,false)||!f.valid)return false;const kja_cr02::SpawnSlot* best=nullptr;float bd=1e30f;
     for(const auto& z:layer.T.spawn){if((z.kind!="floor_large"&&z.kind!="floor")||kja_cr02::Creature::_stricmp_portable(z.arena.c_str(),layer.arena))continue;
@@ -205,7 +205,7 @@ inline bool op_identity(void*,uint32_t id,char* label,size_t nl,char* tag,size_t
     char t[32]{};kja_companion_native::tag(id,t);const uintptr_t gob=gob_for(id);if(!gob||!model_name_raw(gob,model,nm))return false;
     _snprintf_s(label,nl,_TRUNCATE,"%s",l);_snprintf_s(tag,nt,_TRUNCATE,"%s",t);return true;
 }
-#include "creature_toughness_native_TOUGH01_v002.inl" // CREATURE13M: object id at +4, one log line per decision
+#include "creature_toughness_native_TOUGH01_v002.inl" // Object id at +4, one log line per decision
 inline float op_length(void*,uint32_t id,const char* clip){return r2::length(slot_of(id),clip);}
 inline bool op_play(void*,uint32_t id,const char* clip,uint32_t ms){
     const int i=slot_of(id);const uintptr_t gob=gob_for(id);if(i<0||!gob)return false;
@@ -279,7 +279,7 @@ inline bool op_knock01(void*,uint32_t target,unsigned ms){
     const uintptr_t c=nat::creature(target);
     return c&&(kja_enemy::runtime.read_effects(c)&KJA_NPC_E_KNOCKDOWN)!=0;
 }
-// KNOCK02 (CREATURE13M): the same rule and verification as op_knock01 on the nwnnsscomp-built scripts.
+// (CREATURE13M): the same rule and verification as op_knock01 on the nwnnsscomp-built scripts.
 inline bool knock02=false;
 inline bool op_knock02(void*,uint32_t target,unsigned ms){
     if(ms!=2000&&ms!=2500&&ms!=3000)return false;
@@ -327,7 +327,7 @@ inline bool op_cue(void*,uint32_t id,int mode,int vfx,int ms,int fwd_cm){
     else if(mode==N::CUE_OPEN_ON){rq.vfx_id=vfx_ids.id[1];rq.seconds_or_range=float(ms)*.001f;}
     else if(mode==N::CUE_SHAKE)rq.seconds_or_range=float(ms)*.001f; // the layer passes the range in mm
     else if(mode==N::CUE_VFX_AT)rq.fwd_m=float(fwd_cm)*.01f;
-    else if(mode==N::CUE_TREMOR){rq.fwd_m=float(fwd_cm)*.01f;rq.yaw_deg=(float(ms)-1800.f)*.1f;} // repair v002: tremor line, scaled seg row
+    else if(mode==N::CUE_TREMOR){rq.fwd_m=float(fwd_cm)*.01f;rq.yaw_deg=(float(ms)-1800.f)*.1f;}
     Globals g{};if(!encode(rq,vfx_ids,g))return false;
     tn::Vm v{};if(tn::open(v)!=tn::Open::ok||!sg::globals_handlers(v))return false;
     static const char* names[7]={"KJA_CR_MODE","KJA_CR_VHI","KJA_CR_VLO","KJA_CR_MS","KJA_CR_FWD","KJA_CR_SIDE","KJA_CR_YAW"};
@@ -353,9 +353,9 @@ inline int op_add_cast(void*,int,uint32_t caster,uint32_t spell,uint32_t target)
     if(r<=0){rt.slot[i].cast.active=false;if(rt.suppression_slot02(caster,c)==i&&rt.audit_suppression02(i,caster,"creature_cast_failed"))nat::flush_round(c);}
     return r;
 }
-#include "borhek_death_GP1110_v001.h" // kept: borhek_seek (gait retime) and the v001 hold behind borhek_hold_v002=0
+#include "borhek_death_GP1110_v001.h"
 #define KJA_BH02_BRIDGE 1
-#include "borhek_death_GP1110_v002.h" // CREATURE13M: client-corpse follow, owned-run clock
+#include "borhek_death_GP1110_v002.h" // Client-corpse follow, owned-run clock
 inline bool hold_v002=true;
 inline bool op_borhek_retime(void*,uint32_t id,const char* name,uint32_t ms){
     const int i=slot_of(id);const uintptr_t gob=gob_for(id);if(i<0||!gob)return false;
@@ -488,9 +488,9 @@ inline void tame_targets(bool fresh){
 #include "epochkeep_bridge_EPOCHKEEP01_v001.inl"
 #include "rancor_native_RANCOR02_v001.h"
 
-// ---- configure / frame --------------------------------------------------------------------------------------------
-// [kja] creature02=<rows file> (relative = beside kja_bridge.ini), creature02_log=1. VFX row IDs resolved at install:
-// patches/kja_creature_cues.ini [vfx] LABEL=ID (absent = the VFX lane's preferred IDs).
+// configure / frame --------------------------------------------------------------------------------------------
+// [kja] creature02=<rows file> (relative = beside kja_bridge.ini), creature02_log=1. VFX row IDs resolved at install.
+// patches/kja_creature_cues.ini [vfx] LABEL=ID.
 inline void configure(const wchar_t* ini,const wchar_t* dir,void (*log)(const char*,...)){
     kja_enemy::external_clip_owner=[](uint32_t id){return enabled&&layer.owns(id);}; // CRINT01 ownership admission
     tough01::configure(ini,log);
@@ -507,7 +507,7 @@ inline void configure(const wchar_t* ini,const wchar_t* dir,void (*log)(const ch
     souls_global=gate_read&&kja_souls01::enabled(gate_text);
     souls_arena=gate_read&&kja_souls01::arena_enabled(gate_text);
     layer.souls_enabled=souls_global||souls_arena;
-    const bool rows13m=GetPrivateProfileIntW(L"kja",L"creature_rows13m",1,ini)!=0; // CREATURE13M rows v002 (JA kja_cr02_ini = same file)
+    const bool rows13m=GetPrivateProfileIntW(L"kja",L"creature_rows13m",1,ini)!=0;
     if(layer.souls_enabled)wcscpy_s(w,rancor01?(r2::requested?(rows13m?L"kja_souls04_oberongrab_v002.ini":L"kja_souls04_oberongrab_v001.ini"):L"kja_souls04_rancor01_v001.ini"):L"kja_souls04_v002.ini");
     // Explicit test profile. No fallback on a missing or mismatched rows file.
     wchar_t test_rows[MAX_PATH]{};
@@ -523,7 +523,7 @@ inline void configure(const wchar_t* ini,const wchar_t* dir,void (*log)(const ch
     if(layer.T.g.rancor01!=rancor01){layer.enabled=false;if(log)log("RANCOR01 refused: host switch/rows mismatch");return;}
     layer.knock01=GetPrivateProfileIntW(L"kja",L"creature_knockdown01",1,ini)!=0;
     knock02=layer.knock01&&GetPrivateProfileIntW(L"kja",L"creature_knockdown02",1,ini)!=0;
-    if(layer.knock01){ // CREATURE13M: the existence check stays (missing = layer refused, as v001); the bytes must also type-check
+    if(layer.knock01){ // The existence check stays; the bytes must also type-check
         static const wchar_t* k1[3]={L"kja_kd01_20.ncs",L"kja_kd01_25.ncs",L"kja_kd01_30.ncs"};
         static const wchar_t* k2[3]={L"kja_kd02_20.ncs",L"kja_kd02_25.ncs",L"kja_kd02_30.ncs"};
         const wchar_t* const* names=knock02?k2:k1;int pass=0;uint32_t fnv[3]{};
@@ -531,7 +531,7 @@ inline void configure(const wchar_t* ini,const wchar_t* dir,void (*log)(const ch
             if(r<0){layer.enabled=false;if(log)log("%s refused missing=%ls",knock02?"KNOCK02":"KNOCK01",names[k]);return;}pass+=r;}
         if(log)log("KNOCK02 install_check scripts=%s vm_static=%d/3 fnv=%08x,%08x,%08x route=%s",knock02?"kja_kd02_20,25,30":"kja_kd01_20,25,30",pass,
             fnv[0],fnv[1],fnv[2],pass==3?"knock":"off_fallback_rancor01_sr_knock");
-        if(pass!=3){layer.knock01=false;knock02=false;} // never run a script that aborts in retail; v001 heavy branch takes over
+        if(pass!=3){layer.knock01=false;knock02=false;} // never run a script that aborts in retail.
     }
     if(log)log("KNOCK01 config enabled=%d hold_ms=2000,2500,3000 cooldown_ms=6000 immunity_ms=1500 native=EffectKnockdown script=%s",int(layer.knock01),
         knock02?"kja_kd02":"kja_kd01");
@@ -539,7 +539,7 @@ inline void configure(const wchar_t* ini,const wchar_t* dir,void (*log)(const ch
     if(layer.T.g.sound01!=sound01){layer.enabled=false;if(log)log("CRSOUND01 refused: host switch/rows mismatch");return;}
     layer.sound_enabled=false;for(auto& r:kja_crsound::ready)r=false;
     const bool crsound13m=GetPrivateProfileIntW(L"kja",L"crsound13m",1,ini)!=0;
-    if(sound01&&crsound13m){ // CREATURE13M: a bank is live only when every file it names is installed; the others keep kjs cues
+    if(sound01&&crsound13m){ // A bank is live only when every file it names is installed; the others keep kjs cues
         char ready[160]{};
         for(int b=0;b<kja_crsound::kBanks;++b){const auto* bank=kja_crsound::bank_at(b);bool all=true;
             for(const char* file:bank->file){if(!file)continue;wchar_t path[MAX_PATH]{};swprintf_s(path,L"%s\\..\\Override\\%hs.wav",dir,file);
@@ -581,7 +581,7 @@ inline void configure(const wchar_t* ini,const wchar_t* dir,void (*log)(const ch
     // CREATURE13M switches and the per-creature rider dwell (rows key rider_ms; both peers parse the same hashed rows file).
     layer.red13m=GetPrivateProfileIntW(L"kja",L"creature_red13m",1,ini)!=0;
     layer.ride13m=GetPrivateProfileIntW(L"kja",L"creature_ride13m",1,ini)!=0;
-    { // CREATURE13M delivery v002: buck tell floor (0 = the v001 dwell-250 gate that missed TOPSTAB13M's hastened shake)
+    {
         const int floor_ms=GetPrivateProfileIntW(L"kja",L"creature_buck_tell_floor_ms",1000,ini);
         layer.buck_tell_floor_ms=floor_ms<=0?0u:uint32_t(floor_ms>60000?60000:floor_ms);}
     hold_v002=GetPrivateProfileIntW(L"kja",L"borhek_hold_v002",1,ini)!=0;borhek_hold_bind();
@@ -599,7 +599,7 @@ inline void configure(const wchar_t* ini,const wchar_t* dir,void (*log)(const ch
     o.knock=knock02?op_knock02:op_knock01;
     o.red_roll=op_red_roll;o.red_effect=op_red_effect;o.opposition=op_opposition;o.present_death=hold_v002?borhek_death2:borhek_death;o.retime_loop=op_borhek_retime;o.stagger=op_stagger;
     o.toughness=tough01::apply;
-    o.player=op_player;o.log=op_log;o.above_floor=op_above_floor; // repair v002
+    o.player=op_player;o.log=op_log;o.above_floor=op_above_floor;
     o.seed_pose=epochkeep_seed;layer.epochkeep01=epochkeep01;
     kja_enemy::runtime.epochkeep01_queue=epochkeep_queue;
     enabled=layer.enabled;r2::configure(text);
@@ -612,12 +612,109 @@ inline void configure(const wchar_t* ini,const wchar_t* dir,void (*log)(const ch
 // Once per KjaFrame on the game thread, after kja_enemy::runtime.tick (H-K2-4). ENEMY01 owns the slot; this layer only
 // attaches to ENEMY01-owned creatures whose identity matches a creature row, and releases (tokens + cues first) when
 // ENEMY01 lets go, the epoch changes, the creature dies/leaves/stops being hostile, or the game loads.
+// Every 2 s in tar_m02ae the player runs kja_duel55_hb (k1game/Override): a decided duel still in progress with no conversation
+// for 10 s gets the ring's own exit k_ptar_duelend. Same VM open + RunScript as op_red_effect / op_knock01 above.
+
+inline uint64_t duel55_hb_at=0;inline unsigned duel55_hb_runs=0;inline uint64_t duel55_hb_log_at=0;
+inline void duel55_exit_tick(bool paused,bool loading){
+    auto& rt=kja_enemy::runtime;
+    if(paused||loading||!rt.duel55_jka_end||!rt.k1_campaign()||_stricmp(rt.module,"tar_m02ae")){duel55_hb_log_at=0;return;}
+    const uint64_t now=GetTickCount64();if(now<duel55_hb_at)return;duel55_hb_at=now+2000;
+    const uint32_t pc=rt.player;if(!pc||pc==nat::OBJECT_INVALID)return;
+    tn::Vm v{};if(tn::open(v)!=tn::Open::ok)return;
+    char name[]="kja_duel55_hb";if(!run_script_raw(v.vm,name,uint32_t(sizeof(name)-1),pc))return;
+    ++duel55_hb_runs;
+    if(rt.log&&now>=duel55_hb_log_at){duel55_hb_log_at=now+60000;rt.log("DUEL55 v004 exit_guard runs=%u module=%s pc=%08x",duel55_hb_runs,rt.module,pc);}
+}
+// everywhere else): the first ARM load after the process starts opens the window; when it closes the original rel32 goes back at all
+// 7 sites, so every later load takes the stock call.
+// loads (load menu, quick load) or a NEW GAME starts, the load screen shows the key art (texture load_ka57ld_v001); travel keeps the
+// per-module pictures. CClientExoApp::SetLoadingScreenImage 0x00740540 (thiscall, const CExoString& module, ret 4) picks the picture
+// by module name (row label, else load_<module>, else 'DEFAULT'); 7 of its 10 call sites are rewritten (rel32 only, all-or-none, 11
+// bytes checked each) to pass "ka57ld_v001": ARM sites always (and open a window), KEEP sites only inside the window (no switch
+// mid-load). The window closes when loading was seen and ended, or after 120 s. [kja] keyart57b=1 (0 = nothing rewritten).
+
+struct Ka57Str{char* c;uint32_t len;}; // CExoString {char*, length}
+inline char ka57_text[]="ka57ld_v001";inline Ka57Str ka57_name{ka57_text,11};
+struct Ka57Site{uintptr_t call;bool arms;const char* what;uint8_t before[6];};
+inline const Ka57Site ka57_sites[7]={
+    {0x853cbe,true,"save",{0x00,0x00,0x50,0x8b,0x4d,0xf0}}, // CSWGuiSaveLoad::LoadGame
+    {0x853ebf,true,"save",{0x00,0x00,0x52,0x8b,0x4d,0xf0}}, // CSWGuiSaveLoad::LoadGame
+    {0x854206,true,"save",{0x00,0x00,0x51,0x8b,0x4d,0xc4}}, // CSWGuiSaveLoad::LoadGame
+    {0x7d12c3,true,"quick",{0x00,0x00,0x52,0x8b,0x4d,0xd4}}, // CGuiInGame::DoQuickLoad
+    {0x8fb087,true,"new",{0x00,0x00,0x52,0x8b,0x4d,0xe8}}, // CSWGuiClassSelection::StartNewGame
+    {0x534731,false,"loader",{0x8b,0x8d,0xd4,0xfe,0xff,0xff}}, // CServerExoAppInternal::ProcessLoaderState
+    {0x7f3593,false,"area",{0x8b,0x8d,0x34,0xff,0xff,0xff}}}; // CSWCModule::CreateWorldCamera
+inline bool ka57_on=true,ka57_installed=false,ka57_armed=false,ka57_seen_loading=false,ka57_spent=false,ka57_restored=false;inline uint64_t ka57_until=0;
+inline uint32_t ka57_original[7]{};inline bool ka57_kept[7]{};inline uintptr_t ka57_target=0x740540;
+extern "C" inline const void* __cdecl kja_keyart57b_pick(uintptr_t ret,const void* module){
+    auto& rt=kja_enemy::runtime;
+    for(int i=0;i<7;++i){
+        const Ka57Site& s=ka57_sites[i];if(ret!=s.call+5)continue;
+        if(s.arms){
+            if(ka57_armed)return &ka57_name; // Same startup window (one load can pass two LoadGame sites)
+            if(ka57_spent){if(rt.log)rt.log("KEYART57B v002 stock load=%s site=%08x",s.what,unsigned(s.call));return module;}
+            ka57_spent=true;ka57_armed=true;ka57_seen_loading=false;ka57_until=GetTickCount64()+120000;for(bool& k:ka57_kept)k=false;
+            if(rt.log)rt.log("KEYART57B v002 startup load=%s site=%08x image=load_ka57ld_v001",s.what,unsigned(s.call));return &ka57_name;}
+        if(!ka57_armed)return module;
+        if(!ka57_kept[i]){ka57_kept[i]=true;if(rt.log)rt.log("KEYART57B keep site=%s",s.what);}
+        return &ka57_name;
+    }
+    return module;
+}
+// Entry: ECX = client app, [esp] = return (site+5), [esp+4] = const CExoString* module. The picked string replaces the argument.
+// then a tail jump to 0x00740540 with the caller's frame untouched (it returns to the site with ret 4).
+__declspec(naked) inline void ka57_thunk(){
+    __asm{
+        push ecx
+        push dword ptr [esp+8] // module (after push ecx: [esp+4]=ret, [esp+8]=module)
+        push dword ptr [esp+8] // ret (after the previous push: [esp+8]=ret)
+        call kja_keyart57b_pick
+        add esp,8
+        pop ecx
+        mov dword ptr [esp+4],eax
+        jmp dword ptr [ka57_target]
+    }
+}
+inline bool ka57_site_ok(const Ka57Site& s){
+    const uint8_t* p=reinterpret_cast<const uint8_t*>(s.call);
+    if(memcmp(p-6,s.before,6)||p[0]!=0xe8)return false;
+    int32_t rel=0;memcpy(&rel,p+1,4);return s.call+5+uint32_t(rel)==0x740540u;
+}
+inline bool ka57_write(uintptr_t call,uint32_t rel){
+    DWORD old=0;if(!VirtualProtect(reinterpret_cast<void*>(call+1),4,PAGE_EXECUTE_READWRITE,&old))return false;
+    memcpy(reinterpret_cast<void*>(call+1),&rel,4);
+    DWORD ignored=0;VirtualProtect(reinterpret_cast<void*>(call+1),4,old,&ignored);
+    FlushInstructionCache(GetCurrentProcess(),reinterpret_cast<void*>(call+1),4);return true;
+}
+inline bool keyart57b_install(){
+    if(ka57_installed)return true;
+    __try{for(const Ka57Site& s:ka57_sites)if(!ka57_site_ok(s))return false;}__except(EXCEPTION_EXECUTE_HANDLER){return false;}
+    for(int i=0;i<7;++i){
+        memcpy(&ka57_original[i],reinterpret_cast<void*>(ka57_sites[i].call+1),4);
+        const uint32_t rel=uint32_t(reinterpret_cast<uintptr_t>(&ka57_thunk)-(ka57_sites[i].call+5));
+        if(!ka57_write(ka57_sites[i].call,rel)){for(int j=0;j<i;++j)ka57_write(ka57_sites[j].call,ka57_original[j]);return false;}
+    }
+    return ka57_installed=true;
+}
+inline void keyart57b_tick(bool loading){
+    if(!ka57_armed)return;
+    if(loading){ka57_seen_loading=true;return;}
+    const bool timeout=GetTickCount64()>ka57_until;if(!ka57_seen_loading&&!timeout)return;
+    ka57_armed=false;auto& rt=kja_enemy::runtime;
+    if(rt.log)rt.log("KEYART57B window closed why=%s",ka57_seen_loading?"area_live":"timeout");
+    // The startup load is over - every later load gets the stock call (original rel32 back at all 7 sites; this runs in the
+    // bridge frame on the host frame path, the thread that executes these load sites).
+    bool ok=true;for(int i=0;i<7;++i)ok=ka57_write(ka57_sites[i].call,ka57_original[i])&&ok;
+    ka57_restored=ok;if(rt.log)rt.log("KEYART57B v002 restored sites=7 ok=%d",int(ok));
+}
 inline void frame(bool paused,bool loading,uint64_t qpc,uint64_t freq,uint32_t host_epoch,uint32_t area){
+    keyart57b_tick(loading);
     if(!enabled||faulted){r2::frame(paused,false,qpc,freq);return;}++frames;
     const double dt_ms=last_qpc&&freq&&qpc>last_qpc?double(qpc-last_qpc)*1000.0/double(freq):0.0;last_qpc=qpc;
     if(!mapping.open()){if(!(++map_failures%600)&&logf)logf("CREATURE02 mapping unavailable");r2::frame(paused,false,qpc,freq);return;}
     auto& rt=kja_enemy::runtime;
-    _snprintf_s(layer.arena,sizeof layer.arena,_TRUNCATE,"%.32s",output.module_name); // repair v002: spawn gate arena = module resref
+    _snprintf_s(layer.arena,sizeof layer.arena,_TRUNCATE,"%.32s",output.module_name);
     layer.souls_enabled=kja_souls01::allowed(souls_global,souls_arena,layer.arena);
     const bool scope_off=layer.T.g.souls01&&!layer.souls_enabled;
     if(epochkeep01){
@@ -627,7 +724,7 @@ inline void frame(bool paused,bool loading,uint64_t qpc,uint64_t freq,uint32_t h
     bool fresh=false;
     if(kja_cr_win::read(mapping.data->ja,ja_copy))fresh=kja_cr_win::fresh(ja_copy.qpc,qpc,freq)&&ja_copy.producer_session!=0;else ++torn;
     if (!paused && !loading && !scope_off && area && rt.live()) cr05_select_rows(fresh);
-    layer.paused=paused||loading; // CRSOUND01: release cannot emit a death cue during the entering pause/load frame
+    layer.paused=paused||loading; // Release cannot emit a death cue during the entering pause/load frame
     if(loading||!rt.live()||scope_off){if(!epochkeep01)layer.release_all(scope_off?"souls02a_arena_scope_off":loading?"loading":"enemy01_off");}
     else if(!epochkeep01||epochkeep_scope.valid)for(int i=0;i<int(KJA_CR_SLOTS);++i){const auto& os=rt.owner.slot[i];N::Slot& x=layer.s[i];
         const bool active=rt.suppression_slot02(os.object_id)==i;
@@ -635,7 +732,7 @@ inline void frame(bool paused,bool loading,uint64_t qpc,uint64_t freq,uint32_t h
         if(x.st!=N::St::Free&&(!owned||os.object_id!=x.id||os.owner_epoch!=x.owner_epoch)){layer.release(i,"enemy01");lease[i]=kja_droid_native::Clip{};}
         if(x.st==N::St::Free&&active&&refused_epoch[i]!=os.owner_epoch){
             if(!layer.attach(i,os.object_id,os.generation,os.owner_epoch))refused_epoch[i]=os.owner_epoch;
-            else{ // CRINT01: hand off the old clip lease BEFORE Layer::ladder starts a creature clip.
+            else{ // Hand off the old clip lease BEFORE Layer::ladder starts a creature clip.
                 if(kja_enemy::testfix12l_diagnostics&&logf)logf("TESTFIX12L creature_owner id=%08x profile=%s npc_carrier=%s controller=CREATURE02",os.object_id,layer.T.cr[size_t(layer.s[i].cr)].id.c_str(),rt.slot[i].grant.npc_type);
                 auto& prior=rt.slot[i];if(prior.native_clip.active){
                     if(!kja_droid_native::stop(gob_for(os.object_id),prior.native_clip)&&logf)logf("CREATURE02 prior clip already replaced id=%08x",os.object_id);
@@ -643,7 +740,7 @@ inline void frame(bool paused,bool loading,uint64_t qpc,uint64_t freq,uint32_t h
                 }prior.native_firing=false;
             }}} // unknown = ENEMY01/native
     tame_targets(fresh);
-    if(hold_v002)borhek_corpse_frame2(loading,scope_off,area); // v002: every frame, its own run cursor is the clock
+    if(hold_v002)borhek_corpse_frame2(loading,scope_off,area); // Every frame, its own run cursor is the clock
     else borhek_corpse_frame(loading||!rt.live()||scope_off,paused,dt_ms,host_epoch,area);
     layer.frame(&ja_copy,fresh,dt_ms,paused||loading,qpc,freq,host_epoch,area);
     speed_retime(loading||!rt.live()||scope_off);
@@ -657,7 +754,7 @@ inline void frame(bool paused,bool loading,uint64_t qpc,uint64_t freq,uint32_t h
             n.token_refunds,n.lost_strikes,n.rows_refused,torn,seh,n.spawn_refused,n.identity_refused);}
 }
 inline void souls_observe(const kja_ja_block& j,bool fresh){layer.souls_target_flags=j.flags;layer.souls_target_fresh=fresh;}
-// PT1CREATURE01: exact K2 walkmesh, scoped to a live owned grounded rancor.
+// Exact K2 walkmesh, scoped to a live owned grounded rancor.
 // Nine bounded queries once per object/position/frame; no new native addresses or combat calls.
 inline bool pt1_ground(uint32_t id,kja_vec3& feet){
     const int i=layer.slot_of(id);if(i<0||layer.paused||faulted||!enabled)return false;

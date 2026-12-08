@@ -1,4 +1,4 @@
-// GPL-2.0-only. STASIS13K additive capability in the existing NPC effects word; no layout change.
+//  GPL-2.0-only. STASIS13K additive capability in the existing NPC effects word; no layout change.
 #pragma once
 #include <stdint.h>
 namespace kja_stasis13k {

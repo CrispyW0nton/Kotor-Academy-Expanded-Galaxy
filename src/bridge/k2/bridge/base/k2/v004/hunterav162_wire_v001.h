@@ -14,7 +14,10 @@ struct Event {
     uint32_t serial = 0;
     Phase phase = idle;
 };
-struct Shared { uint32_t magic, bytes, pid, version; Event event[slots]; };
+struct Shared {
+    uint32_t magic, bytes, pid, version;
+    Event event[slots];
+};
 #pragma pack(pop)
 static_assert(sizeof(Event) == 40 && sizeof(Shared) == 336, "HUNTERAV162 wire layout");
 
@@ -24,7 +27,7 @@ inline uint64_t clock() {
     return uint64_t(count.QuadPart);
 }
 inline bool fresh(uint64_t at, uint64_t now, uint64_t frequency) {
-    return at && at <= now && now-at <= frequency/8;
+    return at && at <= now && now - at <= frequency / 8;
 }
 
 struct Channel {
@@ -43,13 +46,14 @@ struct Channel {
         if (size >= sizeof suffix) return false;
         for (DWORD i = 0; i < size; ++i) {
             const char c = suffix[i];
-            if (!(c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') ||
-                  (c >= 'A' && c <= 'Z'))) return false;
+            if (!(c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) return false;
         }
-        if (size) { strcat_s(name, "."); strcat_s(name, suffix); }
+        if (size) {
+            strcat_s(name, ".");
+            strcat_s(name, suffix);
+        }
         constexpr DWORD access = FILE_MAP_READ | FILE_MAP_WRITE;
-        handle = host ? CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
-                                            0, sizeof(Shared), name)
+        handle = host ? CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Shared), name)
                       : OpenFileMappingA(access, FALSE, name);
         if (!handle) return false;
         const bool initialize = host && GetLastError() != ERROR_ALREADY_EXISTS;
@@ -63,8 +67,9 @@ struct Channel {
             MemoryBarrier();
             data->magic = wireMagic;
         }
-        if (data && data->magic == wireMagic && data->version == 1 &&
-            data->bytes == sizeof(Shared) && (!pid || data->pid == pid)) return true;
+        if (data && data->magic == wireMagic && data->version == 1 && data->bytes == sizeof(Shared) &&
+            (!pid || data->pid == pid))
+            return true;
         if (data) UnmapViewOfFile(data);
         CloseHandle(handle);
         data = nullptr;

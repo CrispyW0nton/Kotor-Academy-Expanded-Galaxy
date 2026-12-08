@@ -1,27 +1,23 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 
 // Included in kja::space_return after HostPort.
-inline HWND ownedWindow(const HostPort& host)
-{
+inline HWND ownedWindow(const HostPort& host) {
     const auto window = host.window ? host.window(host.context) : nullptr;
     DWORD pid{};
-    return window && GetWindowThreadProcessId(window, &pid) && pid == GetCurrentProcessId()
-        ? window : nullptr;
+    return window && GetWindowThreadProcessId(window, &pid) && pid == GetCurrentProcessId() ? window : nullptr;
 }
 
-inline void serviceHostWindow(HWND window)
-{
-    // This can run on an active native script stack. Service sent Win32 window
-    // messages, but leave posted input, paint, timers and quit to the game pump.
+inline void serviceHostWindow(HWND window) {
+    // This can run on an active native script stack. Service sent Win32 window messages, but leave posted input, paint,
+    // timers and quit to the game pump.
     if (window && GetWindowThreadProcessId(window, nullptr) == GetCurrentThreadId()) {
         MSG unused{};
         PeekMessageW(&unused, window, WM_NULL, WM_NULL, PM_NOREMOVE | PM_QS_SENDMESSAGE);
     }
 }
 
-inline void requestHostAttention(HWND window)
-{
+inline void requestHostAttention(HWND window) {
     if (window && GetForegroundWindow() != window) {
         FLASHWINFO attention{sizeof(attention), window, FLASHW_TRAY, 3, 0};
         FlashWindowEx(&attention);
@@ -30,13 +26,11 @@ inline void requestHostAttention(HWND window)
 
 enum class RetryChoice { retry, cancel, owner_lost };
 
-inline RetryChoice retryFlight(const HostPort& host, const wchar_t* text)
-{
+inline RetryChoice retryFlight(const HostPort& host, const wchar_t* text) {
     const auto window = ownedWindow(host);
     if (!window || !host.releasedControls) return RetryChoice::owner_lost;
-    // A held legacy story edge cannot unwind without advancing the stock
-    // transition. Wait here for a user decision, outside the child deadline.
-    // The player may switch to another application for as long as they need.
+    // A held legacy story edge cannot unwind without advancing the stock transition. Wait here for a user decision,
+    // outside the child deadline. The player may switch to another application for as long as they need.
     while (ownedWindow(host) == window) {
         serviceHostWindow(window);
         if (GetForegroundWindow() == window && host.releasedControls(host.context)) {
@@ -50,14 +44,13 @@ inline RetryChoice retryFlight(const HostPort& host, const wchar_t* text)
     return RetryChoice::owner_lost;
 }
 
-inline bool releaseHostSnapshot(const HostPort& host)
-{
+inline bool releaseHostSnapshot(const HostPort& host) {
     auto window = ownedWindow(host);
     if (!window || !host.restoreSnapshot) return false;
     serviceHostWindow(window);
     if (ownedWindow(host) != window) return false;
-    // Try normal Windows activation only when there is no foreground. A live
-    // external application's foreground stays with that application.
+    // Try normal Windows activation only when there is no foreground. A live external application's foreground stays
+    // with that application.
     if (!GetForegroundWindow()) SetForegroundWindow(window);
     const bool active = GetForegroundWindow() == window;
     if (active && GetWindowThreadProcessId(window, nullptr) == GetCurrentThreadId()) {

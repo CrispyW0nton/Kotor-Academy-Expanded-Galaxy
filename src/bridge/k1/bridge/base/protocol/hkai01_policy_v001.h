@@ -15,8 +15,22 @@ constexpr uint32_t wrist_spell = 190;
 constexpr const char* wrist_item = "hka01_wrist";
 
 enum class Clip : uint32_t {
-    none, aim, fire, strafe_left, strafe_right, evade, cover, launcher,
-    flamethrower, melee, hit, death, evade_left, evade_right, stagger, flame_loop
+    none,
+    aim,
+    fire,
+    strafe_left,
+    strafe_right,
+    evade,
+    cover,
+    launcher,
+    flamethrower,
+    melee,
+    hit,
+    death,
+    evade_left,
+    evade_right,
+    stagger,
+    flame_loop
 };
 
 inline const char* name(Clip clip) {
@@ -42,25 +56,28 @@ inline const char* name(Clip clip) {
 
 inline bool tagged(uint32_t word) {
     const auto marker = word >> 16;
-    return marker >= first_stage && marker <= first_stage + 2 &&
-        ((word >> 13) & 7u) == 4u && ((word >> 11) & 3u) != 0;
+    return marker >= first_stage && marker <= first_stage + 2 && ((word >> 13) & 7u) == 4u && ((word >> 11) & 3u) != 0;
 }
 
 inline uint32_t stamp(uint32_t word, unsigned stage) {
-    return stage >= 1 && stage <= 3 && (word >> 16) >= 0xd513u &&
-        (word >> 16) <= 0xd516u && ((word >> 13) & 7u) == 4u &&
-        ((word >> 11) & 3u) != 0
-        ? (word & 0xffffu) | ((first_stage + stage - 1) << 16) : word;
+    return stage >= 1 && stage <= 3 && (word >> 16) >= 0xd513u && (word >> 16) <= 0xd516u &&
+                   ((word >> 13) & 7u) == 4u && ((word >> 11) & 3u) != 0
+               ? (word & 0xffffu) | ((first_stage + stage - 1) << 16)
+               : word;
 }
 
-inline uint32_t status(Clip clip) { return uint32_t(clip) << clip_shift; }
+inline uint32_t status(Clip clip) {
+    return uint32_t(clip) << clip_shift;
+}
 
 inline Clip clip(uint32_t flags) {
     const auto value = Clip((flags & clip_mask) >> clip_shift);
     return name(value) ? value : Clip::none;
 }
 
-inline bool rocket_range(float metres) { return metres >= 8.f && metres <= 12.f; }
+inline bool rocket_range(float metres) {
+    return metres >= 8.f && metres <= 12.f;
+}
 inline bool shield_threat(int hp, int max_hp, float range) {
     return hp > 0 && max_hp > 0 && int64_t(hp) * 4 <= int64_t(max_hp) * 3 && range <= 12.f;
 }

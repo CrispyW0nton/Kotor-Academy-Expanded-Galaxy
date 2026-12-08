@@ -20,23 +20,23 @@ constexpr unsigned utility_slot(uintptr_t item, uintptr_t left, uintptr_t right)
     return left == item ? 0x80 : right == item ? 0x100 : 0;
 }
 
-constexpr bool permits(Ability tool, unsigned slot, unsigned base, bool active, bool usable,
-                       bool script_matches, bool rocket_item) {
-    return tool != Ability::none && (slot == 0x80 || slot == 0x100) && base == utility_base &&
-        active && usable && script_matches && (tool != Ability::rocket || rocket_item);
+constexpr bool permits(Ability tool, unsigned slot, unsigned base, bool active, bool usable, bool script_matches,
+                       bool rocket_item) {
+    return tool != Ability::none && (slot == 0x80 || slot == 0x100) && base == utility_base && active && usable &&
+           script_matches && (tool != Ability::rocket || rocket_item);
 }
 
 constexpr bool flame_range(float metres) {
     return metres >= 1.0f && metres <= 4.0f;
 }
 
-inline bool flame_corridor(float dx,float dy,float dz,float x,float y,float z) {
-    const float d = dx*dx + dy*dy + dz*dz;
+inline bool flame_corridor(float dx, float dy, float dz, float x, float y, float z) {
+    const float d = dx * dx + dy * dy + dz * dz;
     if (!(d >= 1.f && d <= 16.f)) return false;
-    const float u = (x*dx + y*dy + z*dz) / d;
+    const float u = (x * dx + y * dy + z * dz) / d;
     const float t = u < 0.f ? 0.f : u > 1.f ? 1.f : u;
-    const float a = x-t*dx, b = y-t*dy, c = z-t*dz;
-    return a*a + b*b + c*c > 2.25f;
+    const float a = x - t * dx, b = y - t * dy, c = z - t * dz;
+    return a * a + b * b + c * c > 2.25f;
 }
 
 constexpr const char* appearance_label(unsigned row) {
@@ -56,17 +56,19 @@ constexpr bool flame_tell(bool named, bool party, unsigned spell) {
 }
 
 // Only a finite native property with exactly one use consumed certifies payment.
-constexpr bool paid(unsigned before, unsigned after) { return before && after + 1u == before; }
+constexpr bool paid(unsigned before, unsigned after) {
+    return before && after + 1u == before;
+}
 
 struct Grant {
-    uint32_t actor=0, generation=0, host=0, area=0, item=0, property=0;
-    uintptr_t identity=0;
-    Ability tool=Ability::none;
+    uint32_t actor = 0, generation = 0, host = 0, area = 0, item = 0, property = 0;
+    uintptr_t identity = 0;
+    Ability tool = Ability::none;
 
     bool same(const Grant& next) const {
-        return actor == next.actor && host == next.host && area == next.area &&
-            item == next.item && property == next.property && identity == next.identity &&
-            tool == next.tool && (!generation || !next.generation || generation == next.generation);
+        return actor == next.actor && host == next.host && area == next.area && item == next.item &&
+               property == next.property && identity == next.identity && tool == next.tool &&
+               (!generation || !next.generation || generation == next.generation);
     }
 
     unsigned update(Grant next) {

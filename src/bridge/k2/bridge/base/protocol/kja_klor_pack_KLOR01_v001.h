@@ -1,6 +1,6 @@
 #pragma once
 // KLOR01 source only. Pure encounter state; no damage or engine authority.
-// Slug00 HeadButt report 8452fd2bfc38e9bd0a3e, event4: active .738871..1.088345,
+// Slug00 HeadButt report 8452fd2bfc38e9bd0a3e, event4: active .738871..1.088345.
 // end2s. Close-in duration is its .911655s recovery tail. Retreat/turn timeout
 // use its 2s full sequence as DESIGN adaptations, not recovered pack-AI timers.
 namespace kja_klor {

@@ -24,77 +24,75 @@ struct Clock {
     }
 };
 
-template<class V> float distance(V a, V b) {
-    return std::hypot(a.x-b.x, a.y-b.y, a.z-b.z);
+template <class V> float distance(V a, V b) {
+    return std::hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
-template<class V> struct Route {
-    std::array<V, segments+1> feet{};
+template <class V> struct Route {
+    std::array<V, segments + 1> feet{};
     unsigned choice = 0;
 };
 enum class Failure { none, target, takeoff, headroom, floor, sweep, angle };
 
-template<class V, class World>
-Failure plan(V start, V target, World& world, Route<V>& out) {
+template <class V, class World> Failure plan(V start, V target, World& world, Route<V>& out) {
     out = {};
-    const float dx=target.x-start.x, dy=target.y-start.y;
-    const float range=std::hypot(dx,dy);
-    if (!(range>=1.5f && range<=16.f) || !(std::fabs(target.z-start.z)<=2.f))
-        return Failure::target;
+    const float dx = target.x - start.x, dy = target.y - start.y;
+    const float range = std::hypot(dx, dy);
+    if (!(range >= 1.5f && range <= 16.f) || !(std::fabs(target.z - start.z) <= 2.f)) return Failure::target;
     V support{};
-    if (!world.floor(start,support) || !(distance(start,support)<=.08f)) return Failure::takeoff;
+    if (!world.floor(start, support) || !(distance(start, support) <= .08f)) return Failure::takeoff;
     if (!world.headroom(support)) return Failure::headroom;
 
-    const float x=dx/range, y=dy/range;
-    const float bias=range<4.f ? -.65f : range>8.f ? .65f : 0.f;
-    const bool startsFacing=world.shot(support,target);
-    float best=-100.f;
-    Failure failure=Failure::floor;
-    constexpr float sides[]{1.45f,-1.45f,.85f,-.85f};
-    for (unsigned i=0; i<4; ++i) {
-        const float side=sides[i];
-        const V goal{support.x+x*bias-y*side,support.y+y*bias+x*side,support.z};
+    const float x = dx / range, y = dy / range;
+    const float bias = range < 4.f ? -.65f : range > 8.f ? .65f : 0.f;
+    const bool startsFacing = world.shot(support, target);
+    float best = -100.f;
+    Failure failure = Failure::floor;
+    constexpr float sides[]{1.45f, -1.45f, .85f, -.85f};
+    for (unsigned i = 0; i < 4; ++i) {
+        const float side = sides[i];
+        const V goal{support.x + x * bias - y * side, support.y + y * bias + x * side, support.z};
         Route<V> route{};
-        route.feet[0]=support;
-        for (unsigned j=1; j<=segments; ++j) {
-            const float t=float(j)/segments;
-            const auto previous=route.feet[j-1];
-            const V hint{support.x+(goal.x-support.x)*t,support.y+(goal.y-support.y)*t,previous.z};
+        route.feet[0] = support;
+        for (unsigned j = 1; j <= segments; ++j) {
+            const float t = float(j) / segments;
+            const auto previous = route.feet[j - 1];
+            const V hint{support.x + (goal.x - support.x) * t, support.y + (goal.y - support.y) * t, previous.z};
             V floor{};
-            if (!world.floor(hint,floor) || !(std::fabs(floor.z-support.z)<=.30f)) {
-                failure=Failure::floor;
+            if (!world.floor(hint, floor) || !(std::fabs(floor.z - support.z) <= .30f)) {
+                failure = Failure::floor;
                 break;
             }
-            if (!world.sweep(previous,floor)) {
-                failure=Failure::sweep;
+            if (!world.sweep(previous, floor)) {
+                failure = Failure::sweep;
                 break;
             }
-            route.feet[j]=floor;
-            if (j==segments) route.choice=i+1;
+            route.feet[j] = floor;
+            if (j == segments) route.choice = i + 1;
         }
         if (!route.choice) continue;
-        const auto landing=route.feet.back();
-        if (!world.headroom(landing) || !world.shot(landing,target)) {
-            failure=Failure::angle;
+        const auto landing = route.feet.back();
+        if (!world.headroom(landing) || !world.shot(landing, target)) {
+            failure = Failure::angle;
             continue;
         }
-        const float score=std::fabs(side)*.65f-.22f*std::fabs(distance(landing,target)-6.5f)
-            -.4f*std::fabs(landing.z-support.z);
-        if (score>best) {
-            out=route;
-            best=score;
+        const float score = std::fabs(side) * .65f - .22f * std::fabs(distance(landing, target) - 6.5f) -
+                            .4f * std::fabs(landing.z - support.z);
+        if (score > best) {
+            out = route;
+            best = score;
         }
     }
-    if (out.choice && (!startsFacing || best>-.9f)) return Failure::none;
-    out={};
+    if (out.choice && (!startsFacing || best > -.9f)) return Failure::none;
+    out = {};
     return failure;
 }
 
 inline bool castAdvanced(uintptr_t beforeRound, uintptr_t afterRound, uint32_t before, uint32_t after) {
-    return beforeRound && beforeRound==afterRound && after==before+1u;
+    return beforeRound && beforeRound == afterRound && after == before + 1u;
 }
 inline bool sameOrder(uint32_t target, uint32_t current, uint32_t actor, uint32_t invalid) {
     // A retail self-use can temporarily be the current spell target.
-    return current==target || current==actor || !current || current==invalid;
+    return current == target || current == actor || !current || current == invalid;
 }
 }

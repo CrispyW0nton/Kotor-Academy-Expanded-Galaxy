@@ -4,12 +4,13 @@
 namespace kja_ragdism10 {
 constexpr bool death_or_knockdown_animation(std::uint16_t animation) {
     switch (animation) {
-    case 10005: case 10007: // knockdown transitions, only eligible once HP is nonpositive
-    case 10006: case 10008: // front/back corpse presentation
-    case 10156:             // prone corpse presentation
-        return true;
-    default:
-        return false;
+        case 10005:
+        case 10007: // knockdown transitions, only eligible once HP is nonpositive
+        case 10006:
+        case 10008: // front/back corpse presentation
+        case 10156: // prone corpse presentation
+            return true;
+        default: return false;
     }
 }
 

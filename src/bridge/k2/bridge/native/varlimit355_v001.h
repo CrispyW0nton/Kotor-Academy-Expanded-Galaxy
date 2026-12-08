@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: GPL-2.0-only
-// VARLIMIT355 (director Nov 29: "patch the variable limit as high as possible so that mods can continue being made").
-// Stock CSWGlobalVariableTable (server + 0x100fc): 2365 names in all, 1000 Numbers, 900 Booleans, 100 Locations, 5 Strings; later rows are
-// dropped without a word. Here the table's own functions are replaced: 65536 Numbers, 65536 Booleans, 16384 Locations, 4096 Strings, names
-// without a shared cap. Nothing else in the game touches the table's storage (checked over .text).
-// Save format: unchanged (Cat* names + Val* data), so old saves load as before and names they do not have read 0.
-// The first names are still put into the game's own name table with the stock function, so code that reads it (console list, flight checks)
-// sees what it saw before; FindIdentifierIndex answers with the stock place for those and 2365 + n for the rest.
+//  SPDX-License-Identifier: GPL-2.0-only
+//  Stock CSWGlobalVariableTable (server + 0x100fc): 2365 names in all, 1000 Numbers, 900 Booleans, 100 Locations, 5 Strings; later rows are
+//  dropped without a word. Here the table's own functions are replaced: 65536 Numbers, 65536 Booleans, 16384 Locations, 4096 Strings, names
+//  without a shared cap. Nothing else in the game touches the table's storage (checked over .text).
+//  Save format: unchanged (Cat* names + Val* data), so old saves load as before and names they do not have read 0.
+//  The first names are still put into the game's own name table with the stock function, so code that reads it (console list, flight checks)
+//  sees what it saw before; FindIdentifierIndex answers with the stock place for those and 2365 + n for the rest.
+
 #pragma once
 #include <windows.h>
 #include <algorithm>
@@ -21,11 +21,11 @@ constexpr int limits[4] = {65536, 65536, 16384, 4096};
 constexpr int stockSlots = 2365, stockNames = 2300, nameLetters = 21;
 constexpr uint32_t atBoolean = 0xddb8, atNumber = 0xde29, atLocation = 0xe214, atText = 0xeb74, atCount = 0xeb9c, atProbes = 0xefac;
 
-struct Str { char* text; uint32_t length; };                       // CExoString
-struct Slot { char name[22]; uint16_t tag; };                      // GlobalIdentifier (index : 14, type : 2)
-struct Place { uint32_t raw[6]; };                                 // CScriptLocation
-struct List { uint32_t index; char label[16]; };                   // CResList
-struct Entry { uint32_t index; };                                  // CResStruct
+struct Str { char* text; uint32_t length; }; // CExoString
+struct Slot { char name[22]; uint16_t tag; }; // GlobalIdentifier (index: 14, type: 2)
+struct Place { uint32_t raw[6]; }; // CScriptLocation
+struct List { uint32_t index; char label[16]; }; // CResList
+struct Entry { uint32_t index; }; // CResStruct
 static_assert(sizeof(Slot) == 24 && sizeof(Place) == 24 && sizeof(List) == 20 && sizeof(Str) == 8);
 
 struct Row { char name[24]; int type; int index; int slot; };
@@ -43,7 +43,7 @@ inline State& state() { static State s; return s; }
 inline bool installed = false;
 inline const char* reason = "not_run";
 
-// ---- engine calls (addresses from the matched analysed) ----
+// engine calls (addresses from the matched decompilation) ----
 template<class R, class... A> R engine(uintptr_t at, uintptr_t self, A... a)
 {
     return reinterpret_cast<R(__thiscall*)(uintptr_t, A...)>(at)(self, a...);
@@ -53,7 +53,7 @@ inline Str view(const char* s) { return {const_cast<char*>(s), uint32_t(std::str
 inline void assign(Str* to, const char* from) { const Str s = view(from); engine<Str*, const Str*>(0x007337c0, uintptr_t(to), &s); }
 inline void release(Str* s) { engine<void>(0x00733780, uintptr_t(s)); }
 
-// ---- names ----
+// names ----
 inline char upper(char c) { return c >= 'a' && c <= 'z' ? char(c - 32) : c; }
 inline uint32_t mix(const char* s)
 {
@@ -157,7 +157,7 @@ inline Row* row(uintptr_t self, const Str* name, int type)
     return i >= 0 && s.rows[size_t(i)].type == type ? &s.rows[size_t(i)] : nullptr;
 }
 
-// ---- the table's functions ----
+// the table's functions ----
 inline void zeroStock(uintptr_t self)
 {
     std::memset(reinterpret_cast<void*>(self + atBoolean), 0, 113);
@@ -314,7 +314,7 @@ inline void __fastcall readWithout(uintptr_t self, uintptr_t, uintptr_t gff, Ent
     readBytes(gff, root, "ValNumber", data[1], dataBytes[1]);
     readBytes(gff, root, "ValLocation", data[2], dataBytes[2]);
     const auto strings = readStrings(gff, root);
-    std::vector<const Row*> order;                                 // such a save lists the values in the stock table's order
+    std::vector<const Row*> order; // such a save lists the values in the stock table's order
     for (const auto& r : s.rows) if (r.slot >= 0) order.push_back(&r);
     std::sort(order.begin(), order.end(), [](const Row* a, const Row* b) { return a->slot < b->slot; });
     size_t at[4]{};

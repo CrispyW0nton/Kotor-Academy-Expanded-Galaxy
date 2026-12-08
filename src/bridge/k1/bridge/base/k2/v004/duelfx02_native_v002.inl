@@ -1,4 +1,4 @@
-// DUELFX02 bridge adapter, DUEL13M receiver v002 (supersedes duelfx02_native_v001.inl). Included in the CURRENT JR01
+// Included in the CURRENT JR01
 // root, game thread only. Transport v5. duelfx13m_admit=0 restores the 13l receiver behaviour and log lines.
 #include "../../protocol/kja_duelfx02_mapping_v002.h"
 #include "../../protocol/kja_duelnpc13p_v001.h"
@@ -10,11 +10,11 @@ bool enabled=true,faulted=false;bool trace13k=true;const char* resolve_why="unre
 struct Resolved {kja_pose::Cache* cache=nullptr;uintptr_t gob=0,server=0;Actor actor{};uint64_t build=0;bool fp=false;};
 struct Side {Key key{};unsigned shape=0;char clip[8]{};kja_runown::Lease lease{};float initial=0,cursor=0,engine_weight=0;uint32_t pose_generation=0;uint64_t build=0;bool progressed=false,fp=false;uint32_t animated_frame=~0u;uint64_t animated_ms=0;};
 Side sides[2];
-bool duelhand355=true; // DUELHAND355: [kja] duelhand355
+bool duelhand355=true; // [kja] duelhand355
 uint32_t npc13p_admitted=0,npc13p_finished=0,npc13p_refused=0;
 bool npc13p_pair(){return kja_duelnpc13p::npc(request,polled_equipment.player_id);}
 // Recheck both full current grant keys, helpless/choke bits and directed K2 hostility at preflight, continuation and damage.
-// No new round hook: resolve() still proves the existing suppress predicate for BOTH server actors.
+// No new round hook: resolve still proves the existing suppress predicate for BOTH server actors.
 const char* npc13p_reason(){
  if(!npc13p_pair())return nullptr;if(!cfg.npc_pairs)return "npc_pairs_off";
  auto& rt=kja_enemy::runtime;
@@ -44,31 +44,31 @@ void npc13p_peers(){
    cfg.actors[i].flags|=1u<<(kja_duelnpc13p::HostileShift+j);
  }
 }
-// DUEL13M: feet/yaw = the lock targets (JA origins + slot, walkmesh z). Display blends from what K2 showed at the first
+// Feet/yaw = the lock targets (JA origins + slot, walkmesh z). Display blends from what K2 showed at the first
 // transform after the lock (from/yaw0, captured at blend time t0) to the targets on the producer's QPC clock.
 struct Motion {bool active=false;kja_vec3 feet[2]{};float yaw[2]{};kja_vec3 from[2]{};float yaw0[2]{};double t0[2]{};bool captured[2]{};uint64_t qpc0=0;double stretch[2]{1,1};} motion;
-// SLIDE41 (director Nov 30: "malak was sliding around a bit animation wise"; his fight: 3 of 22 exchanges carried a fighter 0.45-0.74 m
 // in the 100 ms blend). A side that has to travel gets a longer blend: at most duel41_slide_cm_per_s (default 250, 0 = off), up to
-// duel41_slide_max_ms (default 350). stretch = that side's blend time / the configured one, set when its start is captured.
+// duel41_slide_max_ms (default 350). Stretch = that side's blend time / the configured one, set when its start is captured.
+
 unsigned slide41_cm_s=250,slide41_max_ms=350;
 const char* acquire_why="none";const char* start_why="none";char why_buf[96]{};float lock_delta_u[2]{},lock_slot_u[2]{};bool lock_walk[2]{};
 double blend_t(){if(!cfg.in_ms)return 1.0;const auto now=kja::now(),f=kja::frequency();return !f||now<motion.qpc0?0.0:double(now-motion.qpc0)*1000.0/double(f)/double(cfg.in_ms);}
 const char* sample_why="none";
-// DUEL13N (build 13n), kja_bridge.ini [kja], 0 restores 13m:
-//  duel13n_creature=1  : a creature/droid grant (transform-only, ENEMYAI05 beast or machine brain) never resolves into a pair.
-//  duel13n_return_ms=200: after an end/abort the player's displayed body yaw returns from the exchange's last shown yaw to JA's
-//                        over this time (JA kja_duel13n_camera no longer turns the JA view/body, so the two differ by the turn).
+// (build 13n), kja_bridge.ini [kja], 0 restores 13m.
+// duel13n_creature=1: a creature/droid grant (transform-only, ENEMYAI05 beast or machine brain) never resolves into a pair.
+// duel13n_return_ms=200: after an end/abort the player's displayed body yaw returns from the exchange's last shown yaw to JA's
+// over this time (JA kja_duel13n_camera no longer turns the JA view/body, so the two differ by the turn).
 bool creature13n=true;unsigned return13n_ms=200;
 struct Return13n {uint32_t id=0;float yaw=0;uint64_t qpc0=0;bool active=false;} ret13n;
 float shown_yaw[2]{};bool shown[2]{};
-// DUEL13N2 (build 13n; "make sure duels always play to the end and don't get cancelled"), kja_bridge.ini [kja], default on, 0 = 13n:
-//  duel13n2_pause=1        : a K2 pause / menu / background (scope terms paused, gui, background) during an exchange freezes it (pose
-//                            weight held, no expiry or cursor test, Cfg.on kept, JA deadline pushed); when the pause ends within
-//                            duel13n2_pause_hold_ms (0 = duelfx01_duration_ms) both clocks shift by the paused time and it resumes,
-//                            else it ends as menu_pause.
-//  duel13n2_buffer=1       : an F-cast press during an exchange is held and fired when it ends (force_DROIDWHEEL01 hold path).
-//  duel13n2_replay_ms=350  : that held F-cast is dropped when older than duelfx01_duration_ms + this.
-//  duel13n2_reasons=1      : every early end names its own reason (scope.<term>, area_change, fighter_died, ja_released, ...).
+// (build 13n; "make sure duels always play to the end and don't get cancelled"), kja_bridge.ini [kja], default on, 0 = 13n.
+// duel13n2_pause=1: a K2 pause / menu / background (scope terms paused, gui, background) during an exchange freezes it (pose
+// weight held, no expiry or cursor test, Cfg.on kept, JA deadline pushed); when the pause ends within
+// duel13n2_pause_hold_ms (0 = duelfx01_duration_ms) both clocks shift by the paused time and it resumes.
+// else it ends as menu_pause.
+// duel13n2_buffer=1: an F-cast press during an exchange is held and fired when it ends (force_DROIDWHEEL01 hold path).
+// duel13n2_replay_ms=350: that held F-cast is dropped when older than duelfx01_duration_ms + this.
+// duel13n2_reasons=1: every early end names its own reason (scope.<term>, area_change, fighter_died, ja_released,...).
 bool pause13n2=true,buffer13n2=true,reasons13n2=true;unsigned pause13n2_ms=0,replay13n2_ms=350;
 uint64_t hold13n2_ms0=0,hold13n2_q0=0,hold13n2_lock0=0,grace13n2_until=0;uint32_t hold13n2_total=0;bool holding13n2=false;const char* hold13n2_term="none";
 char why13n2[64]{};
@@ -82,21 +82,21 @@ void end(const char*,bool);
 const char* live_reason();
 bool resolve(const Key&,Resolved&,bool);
 bool transform(uint32_t id,kja_vec3& feet,float& yaw){
- if(!motion.active||controller.stage==Stage::idle)return return13n(id,yaw); // DUEL13N: player yaw return blend (feet untouched)
+ if(!motion.active||controller.stage==Stage::idle)return return13n(id,yaw); // Player yaw return blend (feet untouched)
  if(const char* why=live_reason()){end(why,false);return false;}
  for(unsigned i=0;i<2;++i)if(sides[i].key.id==id){
   if(!cfg.admit){feet=motion.feet[i];yaw=motion.yaw[i];shown_yaw[i]=yaw;shown[i]=true;return true;}
   const double t=blend_t();
   if(!motion.captured[i]){motion.captured[i]=true;motion.t0[i]=t;
    if(kja::finite(feet)&&std::isfinite(yaw)){motion.from[i]=feet;motion.yaw0[i]=yaw;}else {motion.from[i]=motion.feet[i];motion.yaw0[i]=motion.yaw[i];}
-   {const double gx=double(motion.feet[i].x)-motion.from[i].x,gy=double(motion.feet[i].y)-motion.from[i].y,gap=std::sqrt(gx*gx+gy*gy);motion.stretch[i]=1.0; // SLIDE41
+   {const double gx=double(motion.feet[i].x)-motion.from[i].x,gy=double(motion.feet[i].y)-motion.from[i].y,gap=std::sqrt(gx*gx+gy*gy);motion.stretch[i]=1.0;
     if(slide41_cm_s&&cfg.in_ms&&t<.95){const double want=std::fmin(double(slide41_max_ms),gap*100000.0/double(slide41_cm_s));
      motion.stretch[i]=std::fmax(1.0,want/(double(cfg.in_ms)*(1.0-std::fmax(0.0,t))));}}
    if(cfg.trace){const float dx=motion.feet[i].x-motion.from[i].x,dy=motion.feet[i].y-motion.from[i].y;
     log("DUEL13M blend event=%u side=%u t0=%.2f yaw0=%.3f yaw1=%.3f turn_deg=%.0f display_gap_m=%.3f in_ms=%u",request.event,i,t,double(motion.yaw0[i]),double(motion.yaw[i]),
      double(std::abs(wrap_pi(motion.yaw[i]-motion.yaw0[i]))*180.f/Pi),double(std::sqrt(dx*dx+dy*dy)),cfg.in_ms);
     if(motion.stretch[i]>1.0)log("SLIDE41 event=%u side=%u blend_ms=%.0f",request.event,i,double(cfg.in_ms)*(1.0-std::fmax(0.0,t))*motion.stretch[i]);}}
-  const float f=float(rebased(motion.t0[i]+(t-motion.t0[i])/motion.stretch[i],motion.t0[i])); // SLIDE41
+  const float f=float(rebased(motion.t0[i]+(t-motion.t0[i])/motion.stretch[i],motion.t0[i]));
   feet={motion.from[i].x+(motion.feet[i].x-motion.from[i].x)*f,motion.from[i].y+(motion.feet[i].y-motion.from[i].y)*f,motion.from[i].z+(motion.feet[i].z-motion.from[i].z)*f};
   yaw=wrap_pi(motion.yaw0[i]+wrap_pi(motion.yaw[i]-motion.yaw0[i])*f);shown_yaw[i]=yaw;shown[i]=true;return true;}
  return false;
@@ -109,7 +109,7 @@ bool acquire_motion(){
  const float units=shared?shared->units_per_metre:0;if(!(units>0)){acquire_why="units";return false;}
  const bool v2=cfg.admit&&status.admit>=2;motion={};
  if(v2){const auto& l=status.lock;if(l.event!=request.event){acquire_why="lock_block_event";return false;}
-  // DUEL13M: ONE feet source per actor at the lock tick = the JA origin it froze at (+ the validated slot), with K2's
+  // ONE feet source per actor at the lock tick = the JA origin it froze at (+ the validated slot), with K2's
   // walkmesh height. The K2 server feet are only compared (they can be one K2/JA frame old).
   for(unsigned i=0;i<2;++i){const float jx=l.origin[i][0]/units,jy=l.origin[i][1]/units;
    lock_delta_u[i]=std::sqrt((k2[i].x-jx)*(k2[i].x-jx)+(k2[i].y-jy)*(k2[i].y-jy))*units;
@@ -186,18 +186,18 @@ bool install_hit_gate(){
  hit_trampoline=reinterpret_cast<uintptr_t>(code);uint8_t jump[5]={0xe9};const uint32_t delta=uint32_t(reinterpret_cast<uintptr_t>(&hit_dispatch)-(site+5));memcpy(jump+1,&delta,4);
  memcpy(reinterpret_cast<void*>(site),jump,5);DWORD ignored=0;VirtualProtect(reinterpret_cast<void*>(site),5,old,&ignored);FlushInstructionCache(GetCurrentProcess(),reinterpret_cast<void*>(site),5);return true;
 }
-// DUEL13M: the same conjunction as the 13l scope(), term by term, so the first failing term can be logged.
+// The same conjunction as the 13l scope, term by term, so the first failing term can be logged.
 const char* scope_term(){
  if(!enabled)return "disabled";if(faulted)return "faulted";if(GetCurrentThreadId()!=game_thread)return "thread";
  if(!control.active)return "control_inactive";if(!control.requested)return "control_unrequested";if(control.combat_mode!=KJA_COMBAT_ACTION)return "combat_mode";
  if(output.player_owner!=KJA_OWNER_JA)return "player_owner";if(host.paused)return "paused";if(host.gui)return "gui";if(!host.foreground)return "background";
  if(!host.player_valid)return "player_invalid";if(k2_scripted_scene)return "scripted_scene";if(module_rt.held())return "module_held";
- if((cfg.contact_start||cfg.pair_lock)&&!(pose_stream.paired.flags&KJA_JA_THIRD_PERSON)&&!cfg.npc_pairs)return "first_person"; // DUELNPC13P: NPC-only in FP; player requests still refuse below
+ if((cfg.contact_start||cfg.pair_lock)&&!(pose_stream.paired.flags&KJA_JA_THIRD_PERSON)&&!cfg.npc_pairs)return "first_person"; // NPC-only in FP; player requests still refuse below
  if(kja_script_blocked(&output))return "script_blocked";if(control.script_hold)return "script_hold";if(control.resume_wait)return "resume_wait";
  if(control.lease_now())return "lease";if(kja_force02::yielding())return "force_yield";if(kja_item_runtime::animation.live())return "item_animation";
  return nullptr;}
 bool scope(){return scope_term()==nullptr;}
-// DUEL13N2: freeze the exchange through a short K2 pause/menu. 0 = not holding, 1 = holding, 2 = the pause outlasted the exchange.
+// Freeze the exchange through a short K2 pause/menu. 0 = not holding, 1 = holding, 2 = the pause outlasted the exchange.
 void hold13n2_resume(const char* next){
  const uint64_t ms=GetTickCount64(),q=kja::now(),d=ms>=hold13n2_ms0?ms-hold13n2_ms0:0,dq=q>=hold13n2_q0?q-hold13n2_q0:0;
  if(controller.stage!=Stage::idle){controller.began+=d;motion.qpc0+=dq;if(hold13n2_lock0)cfg.lock_until_qpc=hold13n2_lock0+dq;
@@ -218,7 +218,7 @@ int hold13n2_step(){
  return 1;
 }
 const char* why13n2_fmt(const char* a,const char* b){sprintf_s(why13n2,"%s.%s",a,b?b:"unknown");return why13n2;}
-// DUEL13N2: the JA continuation flag dropped; name why (K2 HP first, then a JA release, whose JA line names its reason).
+// The JA continuation flag dropped; name why (K2 HP first, then a JA release, whose JA line names its reason).
 const char* continuation13n2(){
  if(combat_stream.state.player_hp<=0)return "fighter_died";
  for(const auto& s:sides)if(s.key.id&&s.key.id!=polled_equipment.player_id){const int i=kja_enemy::runtime.owner.find_owning(s.key.id);
@@ -252,7 +252,7 @@ bool resolve(const Key& key,Resolved& o,bool safety=true){
   bare355=polled_equipment.right.object_id==KJA_ITEM_NONE&&polled_equipment.left.object_id==KJA_ITEM_NONE;
  }else {auto& rt=kja_enemy::runtime;const int i=rt.owner.find_owning(key.id);if(i<0){resolve_why="npc_owner_missing";return false;}
   auto& r=rt.slot[i];const auto& g=r.grant;const Key current{g.object_id,g.generation,g.owner_epoch,g.loadout_revision};
-  if(creature13n&&((g.flags&KJA_NPC_G_TRANSFORM_ONLY)||(kja_eai05::tagged(g)&&(kja_eai05::beast_brain(kja_eai05::brain(g))||kja_eai05::machine_brain(kja_eai05::brain(g)))))){resolve_why="npc_creature_or_droid";return false;} // DUEL13N
+  if(creature13n&&((g.flags&KJA_NPC_G_TRANSFORM_ONLY)||(kja_eai05::tagged(g)&&(kja_eai05::beast_brain(kja_eai05::brain(g))||kja_eai05::machine_brain(kja_eai05::brain(g)))))){resolve_why="npc_creature_or_droid";return false;}
   if(!(current==key)||r.gob!=o.gob||!r.pose.lease.owned||r.transform_only||!r.active_echo||!rt.live()||!rt.peer_fresh){resolve_why="npc_pose_key_lease";return false;}
   if(safety&&(g.hp<=0||r.cast.active||!fresh(r.pose.packet.qpc,now,freq)||r.pose.blend<.999f||r.arms.lease.active)){resolve_why="npc_hp_freshness_or_native_layer";return false;}
   o.cache=&r.pose.cache;o.build=r.pose.builds+1;right=g.right.weapon_class;left=g.left.weapon_class;
@@ -261,7 +261,7 @@ bool resolve(const Key& key,Resolved& o,bool safety=true){
  if(!o.cache->map||o.cache->wk.prof||!o.cache->identity()||o.cache->gob!=o.gob){resolve_why="pose_map_identity";return false;}
  const float scale=at<float>(o.gob,0x1e0);if(!std::isfinite(scale)||std::abs(scale-1.f)>.001f){resolve_why="native_scale";return false;}
  o.actor.key=key;o.actor.shape=unsigned(kja_duelfx::shape(right,left));
- if(!o.actor.shape&&duelhand355&&right==KJA_W_NONE&&left==KJA_W_NONE&&bare355)o.actor.shape=unsigned(kja_duelfx::Shape::unarmed); // DUELHAND355
+ if(!o.actor.shape&&duelhand355&&right==KJA_W_NONE&&left==KJA_W_NONE&&bare355)o.actor.shape=unsigned(kja_duelfx::Shape::unarmed);
  if(!o.actor.shape){resolve_why="weapon_shape";return false;}
  o.actor.flags=Ready;if(right==KJA_W_MELEE||right==KJA_W_MELEE_STAFF||left==KJA_W_MELEE||left==KJA_W_MELEE_STAFF)o.actor.flags|=Melee;
  o.server=kja_enemy_native::creature(key.id);
@@ -275,18 +275,18 @@ uintptr_t lookup(uintptr_t gob,const char* name){using Find=uintptr_t(__cdecl*)(
  for(unsigned off:{0x90u,0x84u}){const auto m=kja_vfx_native::at<uintptr_t>(gob,off);const auto clip=m?reinterpret_cast<Find>(0x4dcf50)(m,name):0;
   if(clip&&!_stricmp(reinterpret_cast<const char*>(clip+8),name))return clip;}return 0;
 }
-// DUELSYNC13O (build 13o; director: "the enemy character sinks into the ground when the duel animation plays and almost like the
-// animation plays too fast"), kja_bridge.ini [kja], default on, 0 = 13n:
-//  duelsync13o=1           : the exchange window is sized from the clips (preflight pins every cNaV/cNpV at 1.466670 s) and both
-//                            clips play at their authored rate on one uniform clock, as K2 plays them (13n squeezed the whole clip
-//                            into duelfx01_duration_ms=1000: 1.39x..1.67x). duelfx01_duration_ms is used only with duelsync13o=0.
-//  duelsync13o_rate_pct=100: playback in percent of the authored rate (100..150); window = 1466.67 ms * 100 / rate_pct.
-//  duelsync13o_ground=1    : both fighters keep the clip's own rootdummy height (its crouch, authored with its legs) over the gob on
-//                            the walkmesh; JA keeps the horizontal root (13n kept the JA root height under the native legs).
-//  duelsync13o_cursor=1    : the native-cursor phase test reads QPC stamps (not GetTickCount64 ticks of ~15.6 ms) and accepts the
-//                            lead K2's first Animate gives a new run (measured once per side at the first progressed draw, at most
-//                            50 ms); a cursor behind the clock by more than 25 ms, or ahead by more than that lead + 25 ms, still ends it.
-constexpr double clip13o_s=1.466670; // == the preflight clip_length_pin
+// animation plays too fast"), kja_bridge.ini [kja], default on, 0 = 13n.
+// duelsync13o=1: the exchange window is sized from the clips (preflight pins every cNaV/cNpV at 1.466670 s) and both
+// clips play at their authored rate on one uniform clock, as K2 plays them (13n squeezed the whole clip
+// into duelfx01_duration_ms=1000: 1.39x..1.67x). duelfx01_duration_ms is used only with duelsync13o=0.
+// duelsync13o_rate_pct=100: playback in percent of the authored rate (100..150); window = 1466.67 ms * 100 / rate_pct.
+// duelsync13o_ground=1: both fighters keep the clip's own rootdummy height (its crouch, authored with its legs) over the gob on
+// the walkmesh; JA keeps the horizontal root (13n kept the JA root height under the native legs).
+// duelsync13o_cursor=1: the native-cursor phase test reads QPC stamps (not GetTickCount64 ticks of ~15.6 ms) and accepts the
+// lead K2's first Animate gives a new run (measured once per side at the first progressed draw, at most
+// 50 ms); a cursor behind the clock by more than 25 ms, or ahead by more than that lead + 25 ms, still ends it.
+
+constexpr double clip13o_s=1.466670; // the preflight clip_length_pin
 bool sync13o=true,cursor13o=true;unsigned rate13o_pct=100,base13o_ms=1000;float speed13o[2]{},length13o[2]{},lead13o[2]{-1.f,-1.f};
 uint64_t began13o_q=0,began13o_ms=0,anim13o_q[2]{};bool ground13o_logged[2]{};
 kja_duelfx::Timeline timeline13o(unsigned variant,unsigned shape,bool attack){auto t=timeline(variant,shape,attack);
@@ -306,14 +306,18 @@ void ground13o_seen(uintptr_t body,float ja_z,float clip_z,float w){if(w<.999f)r
  for(unsigned i=0;i<2;++i)if(sides[i].lease.gob==body&&!ground13o_logged[i]){ground13o_logged[i]=true;
   if(cfg.trace)log("DUELSYNC13O ground event=%u side=%u id=%08x clip=%s root_z_ja=%.3f root_z_clip=%.3f shown=clip shift_m=%+.3f (13n: + = sank by it, - = floated)",
    request.event,i,sides[i].key.id,sides[i].clip,double(ja_z),double(clip_z),double(clip_z-ja_z));}}
-// DUEL13J: contact requests resolve CURRENT native actors directly; no K2 round pose is read or awaited.
+// Contact requests resolve CURRENT native actors directly; no K2 round pose is read or awaited.
+// KOTOR feat exchanges, defined in featduel57_v001.inl (after DUELDMG13O).
+const char* fd57_clip(unsigned i,uintptr_t gob);void fd57_begin(uint32_t event,float& contact);uint16_t fd57_feat(uint32_t event);
+void fd57_rolled(uint32_t event,const char* when,const kja_cb::NativeVerdict& v,int result,bool fault);
+bool fd57_second(bool ready,uint32_t event,float cursor);bool fd57_end(uint32_t event,bool normal);void fd57_configure(const wchar_t* ini);
 bool preflight(unsigned i){auto& s=sides[i];Resolved r{};
- if(const char* why=npc13p_reason()){gate(why);return false;} // DUELNPC13P
+ if(const char* why=npc13p_reason()){gate(why);return false;}
  if(!hit_gate_ready){gate("native_hit_guard");return false;}
  if(!resolve(request.side[i].key,r)){gate(resolve_why);return false;}
  if(r.actor.shape!=request.side[i].shape){gate("native_weapon_shape");return false;}
  s={};s.key=request.side[i].key;s.shape=r.actor.shape;s.pose_generation=r.cache->generation;s.build=r.build;s.fp=r.fp;
- const auto names=kja_duelfx::clips(kja_duelfx::Shape(s.shape),request.variant);const char* wanted=i?names.parry:names.attack;if(!wanted){gate("clip_family");return false;}strcpy_s(s.clip,wanted);
+ const auto names=kja_duelfx::clips(kja_duelfx::Shape(s.shape),request.variant);const char* wanted=i?names.parry:names.attack;if(!wanted){gate("clip_family");return false;}if(const char* f57=fd57_clip(i,r.gob))wanted=f57;  strcpy_s(s.clip,wanted);
  const auto clip=lookup(r.gob,s.clip);if(!clip){gate("clip_missing");return false;}const float length=kja_vfx_native::at<float>(clip,0x50);
  if(!std::isfinite(length)||std::abs(length-1.466670f)>.002f){gate("clip_length_pin");return false;}
  kja_blaster02_native::NativeRuns op;if(!op.available()){gate("native_run_capability");return false;}const auto scan=kja_runown::Lease::scan(op,r.gob,s.clip,0x4b);
@@ -324,7 +328,7 @@ bool start(unsigned i){auto& s=sides[i];Resolved r{};if(!resolve(s.key,r)){start
  const auto clip=lookup(r.gob,s.clip);if(!clip){start_why="clip_lookup";return false;}kja_blaster02_native::NativeRuns op;
  const auto prior=kja_runown::Lease::scan(op,r.gob,s.clip,0x4b);if(!prior.valid||prior.names){start_why="prior_run";return false;}
  const auto model=kja_vfx_native::at<uintptr_t>(r.gob,0x84),root=kja_vfx_native::at<uintptr_t>(r.gob,0x98);
- const auto t=timeline13o(request.variant,s.shape,i==0);const float speed=rate(t,0,cfg.duration); // DUELSYNC13O: uniform authored clock
+ const auto t=timeline13o(request.variant,s.shape,i==0);const float speed=rate(t,0,cfg.duration); // Uniform authored clock
  kja_vfx_native::vf<void(__thiscall*)(void*,const char*,float,unsigned,float)>(r.gob,0x18)(reinterpret_cast<void*>(r.gob),s.clip,speed,0x4b,.001f);
  if(!s.lease.capture(op,r.gob,model,root,clip,s.clip,0x4b)){start_why="lease_capture";return false;}
  s.initial=s.cursor=kja_vfx_native::at<float>(s.lease.run,0x10);if(!(std::isfinite(s.cursor)&&s.cursor>=0&&s.cursor<.05f)){start_why="cursor_initial";return false;}note13o(i,speed,kja_vfx_native::at<float>(clip,0x50));return true;
@@ -343,35 +347,36 @@ bool release(unsigned i){auto& s=sides[i];if(!s.lease.valid())return true;
  kja_blaster02_native::NativeRuns op;const bool was_owned=s.lease.presence(op,current,s.clip)==kja_runown::Presence::owned;
  const bool ok=s.lease.release(op,current,s.clip);if(was_owned&&!ok)faulted=true;s.lease.clear();return ok;
 }
-#include "dueldmg_DUELDMG13O_v001.inl" // DUELDMG13O: one K2 attack outcome per exchange
+#include "dueldmg_DUELDMG13O_v001.inl" // One K2 attack outcome per exchange
+#include "featduel57_v001.inl" // KOTOR Critical Strike / Flurry / Power Attack exchanges
 void end(const char* why,bool normal=false){if(controller.stage==Stage::idle)return;
  const bool npc13p_start_failed=npc13p_pair()&&(!dmg13o.active||dmg13o.event!=request.event);
  bool a=false,b=false;__try{a=release(0);b=release(1);}__except(EXCEPTION_EXECUTE_HANDLER){sides[0].lease.clear();sides[1].lease.clear();}
  if(!a)retire_hit(sides[0].key.id);if(!b)retire_hit(sides[1].key.id);
- ret13n.active=false; // DUEL13N: the player's displayed yaw returns from the last shown exchange yaw
+ ret13n.active=false; // The player's displayed yaw returns from the last shown exchange yaw
  if(return13n_ms&&motion.active)for(unsigned i=0;i<2;++i)if(shown[i]&&sides[i].key.id==polled_equipment.player_id){ret13n={sides[i].key.id,shown_yaw[i],kja::now(),true};
   if(cfg.trace)log("DUEL13N return event=%u side=%u yaw=%.3f ms=%u reason=%s",request.event,i,double(shown_yaw[i]),return13n_ms,why?why:"none");}
  shown[0]=shown[1]=false;
- hold13n2_ms0=0;holding13n2=false;grace13n2_until=0;cfg.receiver_state&=~1u; // DUEL13N2
+ hold13n2_ms0=0;holding13n2=false;grace13n2_until=0;cfg.receiver_state&=~1u;
  motion.active=false;cfg.ack_state=(cfg.ack_state|2)&~4u;cfg.lock_until_qpc=0;
  if(mapping.data){cfg.qpc=kja::now();write(mapping.data->cfg,cfg);} // same-call revocation, including render-time aborts
  if(cfg.trace)log("DUELFX13L unlock event=%u frame=%u reason=%s both=1",request.event,frame,why);
  if(normal)log("DUELFX01 end pair=%08x:%08x event=%u reason=complete elapsed_ms=%llu release_a=%s release_b=%s",sides[0].key.id,sides[1].key.id,request.event,GetTickCount64()-controller.began,a?"ack":"retired_or_fault",b?"ack":"retired_or_fault");
  else log("DUELFX01 abort pair=%08x:%08x event=%u reason=%s keep_ja=1 release_a=%s release_b=%s",sides[0].key.id,sides[1].key.id,request.event,why,a?"ack":"retired_or_fault",b?"ack":"retired_or_fault");
  if(npc13p_start_failed){++npc13p_refused;if(cfg.trace)log("DUELNPC13P refuse side=k2 event=%u pair=%08x:%08x damage=0 reason=%s",request.event,request.side[0].key.id,request.side[1].key.id,why?why:"native_start_rollback");npc13p_status("start_rollback");}
- dmg13o_end(why,normal); // DUELDMG13O
+ dmg13o_end(why,normal);
  log("DUELFX01 events event=%u native_hit_events_suppressed=%u damage_dispatch_added=%u contact_parry_clash_sounds=original",request.event,hit_suppressed-hit_at_begin,dmg13o_added());
  controller.reset();
 }
 const char* live_reason(){
  Status latest{};if(mapping.data&&read(mapping.data->status,latest))status=latest;
- const int h13n2=hold13n2_step();if(h13n2==2)return "menu_pause"; // DUEL13N2: a short K2 pause/menu holds the exchange
+ const int h13n2=hold13n2_step();if(h13n2==2)return "menu_pause"; // A short K2 pause/menu holds the exchange
  if(h13n2!=1){if(const char* t=scope_term())return reasons13n2?why13n2_fmt("scope",t):"scope_or_view";}
  if(status.host!=combat_stream.state.host_epoch||status.area!=combat_stream.state.area_id)return reasons13n2?"area_change":"host_or_area";
- if(status.session!=producer||(!fresh(status.qpc,kja::now(),kja::frequency())&&!holding13n2&&GetTickCount64()>=grace13n2_until))return "stale_producer"; // DUEL13N2: JA pauses with K2
+ if(status.session!=producer||(!fresh(status.qpc,kja::now(),kja::frequency())&&!holding13n2&&GetTickCount64()>=grace13n2_until))return "stale_producer"; // JA pauses with K2
  const Actor* a=find(status.actors,status.count,sides[0].key);const Actor* b=find(status.actors,status.count,sides[1].key);
  if(!a||!b)return "actor_key_or_equipment";
- if(const char* why=npc13p_reason())return why; // DUELNPC13P
+ if(const char* why=npc13p_reason())return why;
  if(!continuation(cfg,*a)||!continuation(cfg,*b))return reasons13n2?continuation13n2():"actor_pain_lock_hold_or_death";
  if(a->shape!=sides[0].shape||b->shape!=sides[1].shape)return "weapon_shape";
  if(motion.active){if(!locked_pair(status,request,*a,*b))return "pair_lock_lost";}
@@ -394,7 +399,7 @@ bool sample(unsigned i,uint64_t ms,bool tune){auto& s=sides[i];Resolved r{};
  // Only a proven post-Animate body draw supplies a current native cursor.
  // Cull/tick keep all identity/ownership/cursor/weight checks, but cannot compare
  // a previous animation tick to the new frame's wall clock.
- const double q13o=phase13o(i);const double sampled_phase=cfg.cursor_phase?(q13o>=0?q13o:double(s.animated_ms-controller.began)/cfg.duration):phase; // DUELSYNC13O: QPC
+ const double q13o=phase13o(i);const double sampled_phase=cfg.cursor_phase?(q13o>=0?q13o:double(s.animated_ms-controller.began)/cfg.duration):phase; // QPC
  if((!cfg.cursor_phase||(!tune&&s.animated_frame==frame))&&s.progressed&&!cursor13o_ok(i,(phase_at(t,cursor)-sampled_phase)*cfg.duration)){
   sample_why="native_cursor_phase";
   if(cfg.trace)log("DUELFX13L sample event=%u side=%u frame=%u phase=%.4f cursor=%.4f previous=%.4f weight=%.3f reason=%s",request.event,i,frame,sampled_phase,double(cursor),double(previous),double(native_weight),sample_why);
@@ -406,7 +411,7 @@ bool sample(unsigned i,uint64_t ms,bool tune){auto& s=sides[i];Resolved r{};
 float weight_raw(uintptr_t body,uint32_t render_frame){if(controller.stage==Stage::idle)return 0;
  unsigned side=2;for(unsigned i=0;i<2;++i)if(sides[i].lease.gob==body)side=i;if(side==2)return 0;
  const auto now=GetTickCount64();if(const char* why=live_reason()){end(why);return 0;}
- if(holding13n2)return sides[side].fp?0.f:controller.weight(cfg,hold13n2_ms0); // DUEL13N2: frozen through a short pause
+ if(holding13n2)return sides[side].fp?0.f:controller.weight(cfg,hold13n2_ms0); // Frozen through a short pause
  if(controller.expired(now,cfg.duration)){end("complete",true);return 0;}
  if(!sample(0,now,false)||!sample(1,now,false)){end(sample_why);return 0;}
  controller.progress(sides[0].progressed,sides[1].progressed,now);
@@ -435,7 +440,7 @@ void ready(){cfg.count=0;if(!hit_gate_ready)return;Resolved r{};Key k{polled_equ
  auto& rt=kja_enemy::runtime;for(unsigned i=0;i<KJA_NPC_SLOTS&&cfg.count<Actors;++i){const auto& g=rt.slot[i].grant;
   k={g.object_id,g.generation,g.owner_epoch,g.loadout_revision};if(resolve(k,r))cfg.actors[cfg.count++]=r.actor;}
 }
-// DUEL13M: transport state, scope term and producer summary, each logged on change only.
+// Transport state, scope term and producer summary, each logged on change only.
 Wire wire_last=Wire(0xff);unsigned wire_logs=0;uint64_t stale_since=0,probe_next=0;bool legacy_seen=false;const char* scope_last="init";
 void wire(Wire w,uint32_t age_ms){const auto now=GetTickCount64();
  if(w==Wire::status_stale||w==Wire::mapping_open_fail){if(!stale_since)stale_since=now;
@@ -462,31 +467,31 @@ void summary(bool force){
  sum_last=c;
 }
 const char* sub(const char* step,const char* why){sprintf_s(why_buf,"%s.%s",step,why?why:"unknown");return why_buf;}
-void tick_raw(){dmg13o_service(); /* DUELDMG13O */if(!mapping.open()){wire(mapping.state,0);return;}cfg.qpc=kja::now();cfg.host=combat_stream.state.host_epoch;cfg.area=combat_stream.state.area_id;
- // DUELNPC13P: bit 1 is NPC-only first-person scope (bit 0 remains the DUEL13N2 pause hold).
+void tick_raw(){dmg13o_service();  if(!mapping.open()){wire(mapping.state,0);return;}cfg.qpc=kja::now();cfg.host=combat_stream.state.host_epoch;cfg.area=combat_stream.state.area_id;
+ // Bit 1 is NPC-only first-person scope (bit 0 remains the DUEL13N2 pause hold).
  if(cfg.npc_pairs&&!(pose_stream.paired.flags&KJA_JA_THIRD_PERSON))cfg.receiver_state|=2u;else cfg.receiver_state&=~2u;
- const char* term=scope_term();cfg.on=term?0:1;const int h13n2=hold13n2_step();if(h13n2==2)end("menu_pause"); // DUEL13N2: keeps Cfg.on, receiver_state and the deadline while holding
+ const char* term=scope_term();cfg.on=term?0:1;const int h13n2=hold13n2_step();if(h13n2==2)end("menu_pause"); // Keeps Cfg.on, receiver_state and the deadline while holding
  if(cfg.admit&&cfg.trace&&std::strcmp(term?term:"ok",scope_last)){scope_last=term?term:"ok";log("DUEL13M scope on=%u term=%s",cfg.on,scope_last);}
  if(cfg.area!=sum_area){if(sum_area)summary(true);sum_area=cfg.area;}
  Status next{};const bool got=read(mapping.data->status,next);const auto qnow=kja::now(),qf=kja::frequency();
  wire(!got?Wire::status_torn:!fresh(next.qpc,qnow,qf)?Wire::status_stale:(next.host!=cfg.host||next.area!=cfg.area)?Wire::host_area:Wire::ok,
   got&&qf&&next.qpc&&qnow>=next.qpc?uint32_t(std::min<uint64_t>((qnow-next.qpc)*1000/qf,0xffffffffu)):0xffffffffu);
- if(controller.stage!=Stage::idle&&(h13n2==1||GetTickCount64()<grace13n2_until)&&(!got||!fresh(next.qpc,kja::now(),kja::frequency()))&&(!got||(next.host==cfg.host&&next.area==cfg.area))){write(mapping.data->cfg,cfg);return;} // DUEL13N2
+ if(controller.stage!=Stage::idle&&(h13n2==1||GetTickCount64()<grace13n2_until)&&(!got||!fresh(next.qpc,kja::now(),kja::frequency()))&&(!got||(next.host==cfg.host&&next.area==cfg.area))){write(mapping.data->cfg,cfg);return;}
  if(!got||!fresh(next.qpc,kja::now(),kja::frequency())||next.host!=cfg.host||next.area!=cfg.area){if(controller.stage!=Stage::idle)end(!reasons13n2?"stale_or_area_load":got&&(next.host!=cfg.host||next.area!=cfg.area)?"area_change":"stale_producer");cfg.count=0;write(mapping.data->cfg,cfg);return;}
  if(producer!=next.session){end("producer_session");controller.seen=0;producer=next.session;}
  status=next;summary(false);
  if(controller.stage!=Stage::idle){const auto ms=GetTickCount64();
   if(const char* why=live_reason())end(why);
-  else if(holding13n2){} // DUEL13N2: frozen through a short pause (no expiry, no cursor test)
+  else if(holding13n2){} // Frozen through a short pause (no expiry, no cursor test)
   else if(controller.expired(ms,cfg.duration))end("complete",true);
   else if(!sample(0,ms,true)||!sample(1,ms,true))end(sample_why);
   else if(controller.timed_out(ms))end("progress_timeout");
-  else dmg13o_step(); // DUELDMG13O: the attack clip reached its Hit event
+  else dmg13o_step(); // The attack clip reached its Hit event
  }
  const auto& q=status.request;
  if(q.event&&q.event!=controller.seen&&controller.stage==Stage::idle){request=q;cfg.ack_event=q.event;cfg.ack_session=status.session;cfg.ack_state=0;
   const char* why=(!npc13p_pair()&&(cfg.receiver_state&2u))?"first_person":request_reason(cfg,status,q,kja::now(),kja::frequency());
-  const bool ok=!why&&preflight(0)&&preflight(1)&&(!npc13p_pair()||dmg13o.on); // DUELNPC13P: no damage-free NPC presentation
+  const bool ok=!why&&preflight(0)&&preflight(1)&&(!npc13p_pair()||dmg13o.on); // No damage-free NPC presentation
   if(!controller.begin(q.event,GetTickCount64(),ok)){cfg.ack_state=2;if(why)gate(why);
    if(npc13p_pair()){++npc13p_refused;if(cfg.trace)log("DUELNPC13P refuse side=k2 event=%u pair=%08x:%08x damage=0 reason=%s",
     q.event,q.side[0].key.id,q.side[1].key.id,why?why:!dmg13o.on?"damage_off":"native_preflight");npc13p_status("refused");}
@@ -495,33 +500,34 @@ void tick_raw(){dmg13o_service(); /* DUELDMG13O */if(!mapping.open()){wire(mappi
    if(!acquire_motion())end(cfg.admit?sub("pair_lock_acquire",acquire_why):"pair_lock_acquire");
    else if(!start(0))end(cfg.admit?sub("native_start_rollback.a",start_why):"native_start_rollback");
    else if(!start(1))end(cfg.admit?sub("native_start_rollback.b",start_why):"native_start_rollback");
-   else {dmg13o_begin(); /* DUELDMG13O */if(npc13p_pair()){++npc13p_admitted;if(cfg.trace)log("DUELNPC13P admit side=k2 event=%u pair=%08x:%08x damage=0 reason=native_pair_ready max=1 round_gate=both_verified camera=unchanged",q.event,sides[0].key.id,sides[1].key.id);npc13p_status("admit");}gate("preflight_pass");if(cfg.contact_start)log("DUEL13J contact_start event=%u source=JA_contact readiness=direct_native_pair k2_round_pose=unused third_person=1 hit_guard=%d",q.event,int(hit_gate_ready));log("DUELFX01 prepare pair=%08x:%08x event=%u a=%s b=%s pins=ok contact_fit=ok result=ready pin_scope=name_length_model_run contact_fit_basis=offline_estimate",sides[0].key.id,sides[1].key.id,q.event,sides[0].clip,sides[1].clip);}
+   else {dmg13o_begin();  if(npc13p_pair()){++npc13p_admitted;if(cfg.trace)log("DUELNPC13P admit side=k2 event=%u pair=%08x:%08x damage=0 reason=native_pair_ready max=1 round_gate=both_verified camera=unchanged",q.event,sides[0].key.id,sides[1].key.id);npc13p_status("admit");}gate("preflight_pass");if(cfg.contact_start)log("DUEL13J contact_start event=%u source=JA_contact readiness=direct_native_pair k2_round_pose=unused third_person=1 hit_guard=%d",q.event,int(hit_gate_ready));log("DUELFX01 prepare pair=%08x:%08x event=%u a=%s b=%s pins=ok contact_fit=ok result=ready pin_scope=name_length_model_run contact_fit_basis=offline_estimate",sides[0].key.id,sides[1].key.id,q.event,sides[0].clip,sides[1].clip);}
   }
  }
  if(cfg.contact_start){cfg.count=0;npc13p_peers();}else ready();if(!cfg.contact_start&&cfg.on&&cfg.count<2&&GetTickCount64()>=gate_next){gate_next=GetTickCount64()+5000;log("DUELFX01 gate reason=readiness pair=none detail=pose_or_round_suppression ready_actors=%u keep_ja=1",cfg.count);}write(mapping.data->cfg,cfg);
 }
 void tick(){__try{tick_raw();}__except(EXCEPTION_EXECUTE_HANDLER){faulted=true;end("tick_exception");}}
 unsigned integer(const wchar_t* ini,const wchar_t* key,int def,int lo,int hi){wchar_t s[32]{},d[32]{};_snwprintf_s(d,32,_TRUNCATE,L"%d",def);GetPrivateProfileStringW(L"kja",key,d,s,32,ini);return unsigned(std::clamp(_wtoi(s),lo,hi));}
-// DUELSYNC13O: switches, the clip-sized window and the pose-composition seam (one config line per configure).
+// Switches, the clip-sized window and the pose-composition seam (one config line per configure).
 void configure13o(const wchar_t* ini){base13o_ms=cfg.duration;sync13o=integer(ini,L"duelsync13o",1,0,1)!=0;rate13o_pct=integer(ini,L"duelsync13o_rate_pct",100,100,150);
  cursor13o=integer(ini,L"duelsync13o_cursor",1,0,1)!=0;kja_duelfx02_pose::ground13o_on=integer(ini,L"duelsync13o_ground",1,0,1)!=0;kja_duelfx02_pose::ground13o=ground13o_seen;
  if(sync13o)cfg.duration=std::clamp(unsigned(clip13o_s*100000.0/double(rate13o_pct)+.5),600u,1600u);
  log("DUELSYNC13O config on=%d clip_s=%.6f rate_pct=%u window_ms=%u duelfx01_duration_ms=%u%s timeline=%s ground=%d cursor=%d clock=%s",int(sync13o),clip13o_s,rate13o_pct,cfg.duration,
   base13o_ms,sync13o?"(unused)":"(used)",sync13o?"uniform_authored":"13n_markers",int(kja_duelfx02_pose::ground13o_on),int(cursor13o),cursor13o?"qpc_first_lead":"tick");}
 void configure(const wchar_t* ini){end("configure");cfg={};cfg.session=kja::now();if(!cfg.session)cfg.session=1;
- // DUELNPC13P: default NPC pairs on; single existing controller bounds all exchanges to one pair.
+ // Default NPC pairs on; single existing controller bounds all exchanges to one pair.
  cfg.admit=integer(ini,L"duelfx13m_admit",1,0,1);cfg.max_turn_deg=integer(ini,L"duelfx13m_max_turn_deg",100,0,180);cfg.speed_cap=integer(ini,L"duelfx13m_speed_cap",275,0,2000);
  cfg.pain_window_ms=integer(ini,L"duelfx13m_pain_window_ms",250,0,1000);cfg.slot=integer(ini,L"duelfx13m_slot",1,0,1);cfg.slot_max_units=integer(ini,L"duelfx13m_slot_max_units",16,0,16);
  cfg.first_per_opponent=integer(ini,L"duelfx13m_first_per_opponent",1,0,1);cfg.npc_pairs=integer(ini,L"duelfx13m_npc_pairs",1,0,1);kja_enemy::duelnpc13p=cfg.npc_pairs!=0;cfg.summary_s=integer(ini,L"duelfx13m_summary_s",10,0,600);
- creature13n=integer(ini,L"duel13n_creature",1,0,1)!=0;return13n_ms=integer(ini,L"duel13n_return_ms",200,0,1000);ret13n={};shown[0]=shown[1]=false; // DUEL13N
- pause13n2=integer(ini,L"duel13n2_pause",1,0,1)!=0;pause13n2_ms=integer(ini,L"duel13n2_pause_hold_ms",0,0,5000);buffer13n2=integer(ini,L"duel13n2_buffer",1,0,1)!=0; // DUEL13N2
+ creature13n=integer(ini,L"duel13n_creature",1,0,1)!=0;return13n_ms=integer(ini,L"duel13n_return_ms",200,0,1000);ret13n={};shown[0]=shown[1]=false;
+ pause13n2=integer(ini,L"duel13n2_pause",1,0,1)!=0;pause13n2_ms=integer(ini,L"duel13n2_pause_hold_ms",0,0,5000);buffer13n2=integer(ini,L"duel13n2_buffer",1,0,1)!=0;
  replay13n2_ms=integer(ini,L"duel13n2_replay_ms",350,0,2000);reasons13n2=integer(ini,L"duel13n2_reasons",1,0,1)!=0;hold13n2_ms0=0;holding13n2=false;hold13n2_total=0;grace13n2_until=0;
  wire_last=Wire(0xff);scope_last="init";sum_last={};sum_next=0;
  cfg.pair_lock=integer(ini,L"duelfx13l_lock",1,0,1);cfg.cursor_phase=integer(ini,L"duelfx13l_cursor_phase",1,0,1);
- dmg13o_configure(ini); // DUELDMG13O
+ dmg13o_configure(ini);
+ fd57_configure(ini);
  trace13k=integer(ini,L"dueltrig13k_trace",1,0,1)!=0;enabled=integer(ini,L"duelfx01",1,0,1)!=0;cfg.contact_start=integer(ini,L"duelfx13j_contact",1,0,1);faulted=false;cfg.chance=integer(ini,L"duelfx01_chance_pct",40,0,100);
  cfg.pair_cd=integer(ini,L"duelfx01_pair_cooldown_ms",3000,1000,30000);cfg.roll_cd=integer(ini,L"duelfx01_roll_cooldown_ms",600,100,5000);
- cfg.duration=integer(ini,L"duelfx01_duration_ms",1000,600,1600);configure13o(ini); /* DUELSYNC13O: may size cfg.duration from the clips */cfg.in_ms=integer(ini,L"duelfx01_blend_in_ms",100,0,int(cfg.duration/2)-1);slide41_cm_s=integer(ini,L"duel41_slide_cm_per_s",250,0,2000);slide41_max_ms=integer(ini,L"duel41_slide_max_ms",350,0,800);cfg.out_ms=integer(ini,L"duelfx01_blend_out_ms",120,0,int(cfg.duration/2)-1);
+ cfg.duration=integer(ini,L"duelfx01_duration_ms",1000,600,1600);configure13o(ini); /* May size cfg.duration from the clips */cfg.in_ms=integer(ini,L"duelfx01_blend_in_ms",100,0,int(cfg.duration/2)-1);slide41_cm_s=integer(ini,L"duel41_slide_cm_per_s",250,0,2000);slide41_max_ms=integer(ini,L"duel41_slide_max_ms",350,0,800);cfg.out_ms=integer(ini,L"duelfx01_blend_out_ms",120,0,int(cfg.duration/2)-1);
  cfg.melee=integer(ini,L"duelfx01_melee",1,0,1);cfg.trace=integer(ini,L"duelfx01_trace",1,0,1);const unsigned fp_requested=integer(ini,L"duelfx01_fp_arms",0,0,1);cfg.fp_arms=0; // qualified FP arm mask is deferred; use ordinary FP arms
  bool hit_guard=false;__try{hit_guard=install_hit_gate();}__except(EXCEPTION_EXECUTE_HANDLER){hit_guard=false;}hit_gate_ready=hit_guard;const bool generation=kja_run_generation_native::bind();if(!generation)gate("run_generation_capability");
  kja_duelfx02_pose::animated=animated;kja_duelfx02_pose::transform=transform;kja_duelfx02_pose::weight=weight;kja_duelfx02_pose::applied=applied;kja_duelfx02_pose::presenting=presenting;
@@ -579,6 +585,6 @@ void tick() {
 void duelfx02_configure(const wchar_t* ini){duelfx02_native::configure(ini);unarmed_retail268_probe::configure(ini);}
 void duelfx02_tick(){duelfx02_native::tick();unarmed_retail268_probe::tick();}
 void duelfx02_stop(){duelfx02_native::end("lifecycle");}
-// DUEL13N2: force_DROIDWHEEL01 asks whether an F-cast press must wait for the end of a duel exchange, and for how long at most.
+// force_DROIDWHEEL01 asks whether an F-cast press must wait for the end of a duel exchange, and for how long at most.
 bool duelfx02_buffer_cast(){return duelfx02_native::buffer13n2&&duelfx02_native::controller.stage!=kja_duelfx02::Stage::idle&&kja_duelnpc13p::includes(duelfx02_native::request,polled_equipment.player_id);}
 unsigned duelfx02_buffer_window_ms(){return duelfx02_native::cfg.duration+duelfx02_native::replay13n2_ms;}

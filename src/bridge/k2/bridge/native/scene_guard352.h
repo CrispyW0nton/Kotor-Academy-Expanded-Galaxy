@@ -2,20 +2,53 @@
 #include <cstdint>
 
 namespace scene352 {
-enum class Why { unknown, loading, focus, paused, movie, approach, dialogue, stunt,
-                 cutscene, fade, modal, vm, timer, queue, transition, boundary, settling, clear, native_input };
+enum class Why {
+    unknown,
+    loading,
+    focus,
+    paused,
+    movie,
+    approach,
+    dialogue,
+    stunt,
+    cutscene,
+    fade,
+    modal,
+    vm,
+    timer,
+    queue,
+    transition,
+    boundary,
+    settling,
+    clear,
+    native_input
+};
 inline const char* name(Why w) {
-    const char* const names[] = {"unknown","loading","focus","pause","movie","approach","dialogue",
-        "stunt","cutscene","fade","panel","script-running","delayed-script","action-queue",
-        "transition","native-consumer","settling","quiet","native-input-down"};
+    const char* const names[] = {"unknown",
+                                 "loading",
+                                 "focus",
+                                 "pause",
+                                 "movie",
+                                 "approach",
+                                 "dialogue",
+                                 "stunt",
+                                 "cutscene",
+                                 "fade",
+                                 "panel",
+                                 "script-running",
+                                 "delayed-script",
+                                 "action-queue",
+                                 "transition",
+                                 "native-consumer",
+                                 "settling",
+                                 "quiet",
+                                 "native-input-down"};
     return names[static_cast<unsigned>(w)];
 }
 struct Identity {
     uintptr_t module{}, area{};
     uint32_t player{};
-    bool operator!=(const Identity& o) const {
-        return module != o.module || area != o.area || player != o.player;
-    }
+    bool operator!=(const Identity& o) const { return module != o.module || area != o.area || player != o.player; }
 };
 struct Facts {
     Identity world{};
@@ -44,20 +77,35 @@ struct Guard {
         const bool changed = new_world || world != f.world;
         const bool gap = !observed || now < last || now - last > max_gap_ms;
         const bool new_panel = panel != f.panel || owner != f.owner || entry != f.entry;
-        if (changed) { ++visit; ++scene; new_world = false; world = f.world; }
+        if (changed) {
+            ++visit;
+            ++scene;
+            new_world = false;
+            world = f.world;
+        }
         if (!changed && held() && panel && f.panel && new_panel) ++scene;
         if (gap || changed || new_panel || !f.orphan) timing_orphan = false;
         if (changed || new_panel || !f.panel) attempted = false;
         if (gap || changed || f.reason != Why::clear) clearing = false;
         if (!held() && (gap || changed || f.reason != Why::clear) && !changed) ++scene;
-        last = now; observed = true; panel = f.panel; owner = f.owner; entry = f.entry;
+        last = now;
+        observed = true;
+        panel = f.panel;
+        owner = f.owner;
+        entry = f.entry;
         reason = f.reason;
         if (reason == Why::clear) {
-            if (!clearing) { quiet_since = now; clearing = true; }
+            if (!clearing) {
+                quiet_since = now;
+                clearing = true;
+            }
             if (now - quiet_since < quiet_ms) reason = Why::settling;
         }
         if (!f.orphan || attempted || recovering) return false;
-        if (!timing_orphan) { orphan_since = now; timing_orphan = true; }
+        if (!timing_orphan) {
+            orphan_since = now;
+            timing_orphan = true;
+        }
         if (now - orphan_since < orphan_ms) return false;
         attempted = true;
         return true;

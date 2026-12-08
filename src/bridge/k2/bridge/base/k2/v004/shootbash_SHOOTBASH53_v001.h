@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: GPL-2.0-only
-// SHOOTBASH53: game-thread VFX intake, then the normal DOORBASH01 frame.
+//  SPDX-License-Identifier: GPL-2.0-only
+//  SHOOTBASH53: game-thread VFX intake, then the normal DOORBASH01 frame.
 #pragma once
 #include "../../protocol/kja_vfx_mapping_VFX01_v002.h"
 #include "../../protocol/kja_vfx_VFX01_v003.h"
@@ -35,18 +35,21 @@ struct Relay {
             return;
         }
         if (shot.projectile != e.projectile ||
-            (e.kind != KJA_VFX_IMPACT && e.kind != KJA_VFX_DEFLECT && e.kind != KJA_VFX_END)) return;
+            (e.kind != KJA_VFX_IMPACT && e.kind != KJA_VFX_DEFLECT && e.kind != KJA_VFX_END))
+            return;
         const Shot original = shot;
         shot = Shot{}; // every terminal event consumes the original shot
-        if (e.kind != KJA_VFX_IMPACT || ready.hit.object || original.owner != player ||
-            e.owner != original.owner || e.revision != original.revision || e.item_id != original.item ||
-            e.weapon_class != original.weapon || (e.flags & KJA_VFX_HITSCAN) || !mapping.valid()) return;
+        if (e.kind != KJA_VFX_IMPACT || ready.hit.object || original.owner != player || e.owner != original.owner ||
+            e.revision != original.revision || e.item_id != original.item || e.weapon_class != original.weapon ||
+            (e.flags & KJA_VFX_HITSCAN) || !mapping.valid())
+            return;
 
         kja_vfx_hit::Hit hit{};
         if (!mapping.read(e.projectile, hit) || hit.session != session || hit.epoch != e.epoch ||
-            hit.sim_ms != e.sim_ms || hit.qpc < original.fired || hit.qpc > e.qpc ||
-            !kja_vfx::fresh(hit.qpc) || !hit.object || hit.object >= 0x7f000000u ||
-            (hit.kind != kja_vfx_hit::door && hit.kind != kja_vfx_hit::placeable)) return;
+            hit.sim_ms != e.sim_ms || hit.qpc < original.fired || hit.qpc > e.qpc || !kja_vfx::fresh(hit.qpc) ||
+            !hit.object || hit.object >= 0x7f000000u ||
+            (hit.kind != kja_vfx_hit::door && hit.kind != kja_vfx_hit::placeable))
+            return;
         ready = {hit, player, area, e.weapon_class, e.sequence};
     }
     Contact take() {

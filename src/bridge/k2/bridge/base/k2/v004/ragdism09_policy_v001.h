@@ -5,10 +5,13 @@
 
 namespace kja_ragdism09 {
 using namespace kja_ragdism07;
-struct BodyClass {std::string_view model; Family family;};
-// Source: DISMALL01/02 hosted censuses plus the Foundry appearance/body map.
-// Conflicts and new models are resolved by live mesh evidence at fit time.
-inline constexpr BodyClass bodyClasses[]={
+struct BodyClass {
+    std::string_view model;
+    Family family;
+};
+// Source: DISMALL01/02 hosted censuses plus the Foundry appearance/body map. Conflicts and new models are resolved by
+// live mesh evidence at fit time.
+inline constexpr BodyClass bodyClasses[] = {
     {"c_bantha", creature},
     {"c_bomabeast", creature},
     {"c_bomabeastv", creature},
@@ -892,34 +895,34 @@ inline constexpr BodyClass bodyClasses[]={
     {"watersuit", humanoid},
     {"yutharabody", humanoid},
 };
-inline Family model_class(std::string_view model){
+inline Family model_class(std::string_view model) {
     // This installed HK-50 variant uses the mechanical fit and proxy cap.
-    if(model=="p_hk50_uc182")return droid;
-    const auto named=family(model);
-    if(named!=unknown)return named;
-    const auto* it=std::lower_bound(std::begin(bodyClasses),std::end(bodyClasses),model,
-        [](const BodyClass& entry,std::string_view key){return entry.model<key;});
-    return it!=std::end(bodyClasses)&&it->model==model?it->family:unknown;
+    if (model == "p_hk50_uc182") return droid;
+    const auto named = family(model);
+    if (named != unknown) return named;
+    const auto* it = std::lower_bound(std::begin(bodyClasses), std::end(bodyClasses), model,
+                                      [](const BodyClass& entry, std::string_view key) { return entry.model < key; });
+    return it != std::end(bodyClasses) && it->model == model ? it->family : unknown;
 }
-inline constexpr Family fit_class(Family observed,bool headHook,bool headAttached,bool humanoidFrame){
-    if(observed==droid)return droid;
-    if(observed==modular||(headHook&&headAttached))return modular;
-    if(observed!=unknown)return observed;
-    return humanoidFrame?humanoid:creature;
+inline constexpr Family fit_class(Family observed, bool headHook, bool headAttached, bool humanoidFrame) {
+    if (observed == droid) return droid;
+    if (observed == modular || (headHook && headAttached)) return modular;
+    if (observed != unknown) return observed;
+    return humanoidFrame ? humanoid : creature;
 }
-inline constexpr bool may_fit(unsigned mask,Family observed){
-    return observed==unknown?mask==familyMask:enabled(mask,observed);
+inline constexpr bool may_fit(unsigned mask, Family observed) {
+    return observed == unknown ? mask == familyMask : enabled(mask, observed);
 }
-inline constexpr bool usable_fit(Family fit,bool headAttached,unsigned proxies){
-    return (fit!=modular||headAttached)&&proxies>=(fit==droid?1u:2u);
+inline constexpr bool usable_fit(Family fit, bool headAttached, unsigned proxies) {
+    return (fit != modular || headAttached) && proxies >= (fit == droid ? 1u : 2u);
 }
-inline constexpr bool exact_policy(bool legacy,unsigned mask,Family value,bool reviewedCap){
-    return !legacy||(reviewedCap&&enabled(mask,value));
+inline constexpr bool exact_policy(bool legacy, unsigned mask, Family value, bool reviewedCap) {
+    return !legacy || (reviewedCap && enabled(mask, value));
 }
-inline constexpr bool grip_candidate(bool detached,bool parked,bool severed,double delta){
-    return !detached&&!parked&&!severed&&delta>=0&&delta<=.25;
+inline constexpr bool grip_candidate(bool detached, bool parked, bool severed, double delta) {
+    return !detached && !parked && !severed && delta >= 0 && delta <= .25;
 }
-inline constexpr bool seam_near_contact(double distance,double plane,double reach){
-    return distance>=0&&distance<=.15&&distance<=reach&&plane>=0&&plane<=.012;
+inline constexpr bool seam_near_contact(double distance, double plane, double reach) {
+    return distance >= 0 && distance <= .15 && distance <= reach && plane >= 0 && plane <= .012;
 }
 }

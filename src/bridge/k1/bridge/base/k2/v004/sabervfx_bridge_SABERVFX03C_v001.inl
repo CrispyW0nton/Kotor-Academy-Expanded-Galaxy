@@ -137,7 +137,7 @@ void npcs(uint64_t now,uint64_t freq){
   bool action=(st.flags&KJA_NPC_S_ATTACKING)&&kja_sabervfx03c::blade_attack(st.saber_move);
   const bool duel=kja_duelfx02_pose::presenting&&kja_duelfx02_pose::presenting(g.object_id);
   if(kja_eai05_k2::rt.motion_selected(int(i))){auto& m=kja_eai05_k2::rt.motion;action=m.permits(int(i),g,m.peer.slot[i].key.sequence,s.qpc);}
-  action=action||duel; // DUELFX02: native exchange beats keep trails alive after the authoritative JA bounce
+  action=action||duel; // Native exchange beats keep trails alive after the authoritative JA bounce
   unsigned mask=0;if(st.flags&KJA_NPC_S_SABER_R)mask|=g.right.weapon_class==KJA_W_STAFF?3u:1u;
   if(st.flags&KJA_NPC_S_SABER_L)mask|=g.left.weapon_class==KJA_W_STAFF?12u:4u;
   const uint32_t word=kja_sabervfx02::tag|(mask<<10)|(action?kja_sabervfx02::action_bit:0);
@@ -175,7 +175,7 @@ unsigned probe_objects(uint32_t actor){
  }__except(EXCEPTION_EXECUTE_HANDLER){return 0;}
 }
 bool cue(const char* resource,V p){__try{return kja_vfx_native::sound_gain(resource,kja_fpmuzzle::native(p),15,throw_gain);}__except(EXCEPTION_EXECUTE_HANDLER){return false;}}
-// 005A8ED2..005A8EE7 speed = total_path / CastTime * 2000;
+// 005A8ED2..005A8EE7 speed = total_path / CastTime * 2000.
 // 005A915B..005A916C leg_ms = leg_distance / speed * 2000.
 // The factors cancel: total flight is the loaded CastTime, NOT throwback's
 // zero-length hold clip. The analytic two-leg presentation divides it equally.
@@ -354,7 +354,7 @@ void throws(uint64_t now,uint64_t freq,const kja_fpmuzzle::Camera& camera){
  }
  for(unsigned blade=0;blade<4;++blade){if(!(flight.mask&(1u<<blade)))continue;
   const unsigned side=blade/2;
-  // Each hand starts at its own hilt, converging to two separated lanes. The
+  // Each hand starts at its own hilt. The
   // return follows the current held hilt when available, avoiding a stale catch.
   const V home=catch_home[side];
   const V lane=flight.normal*((flight.handmask==3?(side?-.12:.12):0)*fraction);

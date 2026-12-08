@@ -3,34 +3,70 @@
 #include <cstring>
 #include "kja_brain_motion_BRAINMOTION01_v001.h"
 namespace kja_bmotion {
-template<class T> inline bool read(const T& src,T& dst){
-    for(int i=0;i<8;++i){const uint32_t seq=src.seq;MemoryBarrier();if(seq&1u){YieldProcessor();continue;}
-        memcpy(&dst,&src,sizeof(T));MemoryBarrier();if(src.seq==seq)return true;}return false;
+template <class T> inline bool read(const T& src, T& dst) {
+    for (int i = 0; i < 8; ++i) {
+        const uint32_t seq = src.seq;
+        MemoryBarrier();
+        if (seq & 1u) {
+            YieldProcessor();
+            continue;
+        }
+        memcpy(&dst, &src, sizeof(T));
+        MemoryBarrier();
+        if (src.seq == seq) return true;
+    }
+    return false;
 }
-template<class T> inline void write(T& dst,const T& src){
-    uint32_t seq=dst.seq;if(seq&1u)++seq;
-    InterlockedExchange(reinterpret_cast<volatile LONG*>(&dst.seq),LONG(seq+1));
-    memcpy(reinterpret_cast<char*>(&dst)+4,reinterpret_cast<const char*>(&src)+4,sizeof(T)-4);
-    InterlockedExchange(reinterpret_cast<volatile LONG*>(&dst.seq),LONG(seq+2));
+template <class T> inline void write(T& dst, const T& src) {
+    uint32_t seq = dst.seq;
+    if (seq & 1u) ++seq;
+    InterlockedExchange(reinterpret_cast<volatile LONG*>(&dst.seq), LONG(seq + 1));
+    memcpy(reinterpret_cast<char*>(&dst) + 4, reinterpret_cast<const char*>(&src) + 4, sizeof(T) - 4);
+    InterlockedExchange(reinterpret_cast<volatile LONG*>(&dst.seq), LONG(seq + 2));
 }
 struct Mapping {
-    HANDLE handle=nullptr;Shared* data=nullptr;
-    void close(){if(data)UnmapViewOfFile(data);if(handle)CloseHandle(handle);data=nullptr;handle=nullptr;}
-    bool open(){
-        if(!data){char name[128]{},suffix[48]{};strcpy_s(name,Name);
-            const DWORD n=GetEnvironmentVariableA("KJA_TEST_SHM_SUFFIX",suffix,sizeof suffix);
-            if(n){if(n>=sizeof suffix)return false;
-                for(DWORD i=0;i<n;++i)if(!((suffix[i]>='a'&&suffix[i]<='z')||(suffix[i]>='A'&&suffix[i]<='Z')||
-                    (suffix[i]>='0'&&suffix[i]<='9')||suffix[i]=='_'))return false;
-                strcat_s(name,".");strcat_s(name,suffix);}
-            handle=CreateFileMappingA(INVALID_HANDLE_VALUE,nullptr,PAGE_READWRITE,0,sizeof(Shared),name);
-            if(!handle)return false;const bool created=GetLastError()!=ERROR_ALREADY_EXISTS;
-            data=static_cast<Shared*>(switch08::ipc::map_slot(handle,data,FILE_MAP_ALL_ACCESS,0,0,sizeof(Shared),"kja_brain_motion_win_BRAINMOTION01_v001.h:28",[this]{return open();}));
-            if(!data){close();return false;}
-            if(created){data->version=Version;data->total_size=sizeof(Shared);data->slots=Slots;
-                MemoryBarrier();InterlockedExchange(reinterpret_cast<volatile LONG*>(&data->magic),LONG(Magic));}
+    HANDLE handle = nullptr;
+    Shared* data = nullptr;
+    void close() {
+        if (data) UnmapViewOfFile(data);
+        if (handle) CloseHandle(handle);
+        data = nullptr;
+        handle = nullptr;
+    }
+    bool open() {
+        if (!data) {
+            char name[128]{}, suffix[48]{};
+            strcpy_s(name, Name);
+            const DWORD n = GetEnvironmentVariableA("KJA_TEST_SHM_SUFFIX", suffix, sizeof suffix);
+            if (n) {
+                if (n >= sizeof suffix) return false;
+                for (DWORD i = 0; i < n; ++i)
+                    if (!((suffix[i] >= 'a' && suffix[i] <= 'z') || (suffix[i] >= 'A' && suffix[i] <= 'Z') ||
+                          (suffix[i] >= '0' && suffix[i] <= '9') || suffix[i] == '_'))
+                        return false;
+                strcat_s(name, ".");
+                strcat_s(name, suffix);
+            }
+            handle = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Shared), name);
+            if (!handle) return false;
+            const bool created = GetLastError() != ERROR_ALREADY_EXISTS;
+            data = static_cast<Shared*>(switch08::ipc::map_slot(handle, data, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Shared),
+                                                                "kja_brain_motion_win_BRAINMOTION01_v001.h:28",
+                                                                [this] { return open(); }));
+            if (!data) {
+                close();
+                return false;
+            }
+            if (created) {
+                data->version = Version;
+                data->total_size = sizeof(Shared);
+                data->slots = Slots;
+                MemoryBarrier();
+                InterlockedExchange(reinterpret_cast<volatile LONG*>(&data->magic), LONG(Magic));
+            }
         }
-        MemoryBarrier();return header_ok(*data);
+        MemoryBarrier();
+        return header_ok(*data);
     }
 };
 }

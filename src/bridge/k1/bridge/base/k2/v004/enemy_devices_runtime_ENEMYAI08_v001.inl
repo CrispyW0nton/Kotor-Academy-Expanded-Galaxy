@@ -134,7 +134,7 @@
         const bool droid53=!party&&enemy_device53(i);
         const bool live53=droid53&&droidlive53_ability(i);
         auto& tell=slot[i].droidlive53_tell;
-        const bool tactical=droidtac53_peer(slot[i]); // DROIDTAC53
+        const bool tactical=droidtac53_peer(slot[i]);
         if (tactical) {
             const auto& g=slot[i].grant;
             const auto* close=regular_droid_record(g.object_id,g.generation);
@@ -198,7 +198,7 @@
                     if (chosen>=0) index=source[chosen];
                 } else index=devices08.choose(g.object_id,g.generation,items,count,cx,now);
                 if(live53) {
-                    const unsigned seat=kja_droidlive::target_seat(slot[i].status.force_requests)&15u; // DROIDCLOSE53: strip receipt bits
+                    const unsigned seat=kja_droidlive::target_seat(slot[i].status.force_requests)&15u; // Strip receipt bits
                     const bool matches=seat==1?id==player:
                         seat>=2&&seat<2+KJA_NPC_SLOTS&&slot[seat-2].active_echo&&
                         slot[seat-2].grant.object_id==id&&slot[seat-2].grant.generation==generation;

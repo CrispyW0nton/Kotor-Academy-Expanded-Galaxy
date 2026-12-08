@@ -11,8 +11,8 @@ namespace kja_throwfix02 { struct SaberImage; }
 #include "campaign_startup_EGPROFILE01_v002.h"
 #include "menu_switch_core_MENUSWITCH02_v001.h"
 namespace kja_menuhost02 {void set_reporter(void(*)(const char*));}
-#include "menu_navigation_MENUIMPL03_v001.h" // BRIDGEGAPS01: compile guarded callback surface; native owner still required
-#include "campaign_chargen_K1CCIMPL01_v003.h" // BRIDGEGAPS01: no native capability asserted
+#include "menu_navigation_MENUIMPL03_v001.h" // Compile guarded callback surface; native owner still required
+#include "campaign_chargen_K1CCIMPL01_v003.h" // No native capability asserted
 #include "spawnui02_pixels_v001.h"
 #include <intrin.h>
 #include <deque>
@@ -45,18 +45,18 @@ namespace {bool devcon_capture();bool console01_noclip_active();void console01_g
 #include "../../protocol/kja_equipment_v001.h"
 #include "../../protocol/kja_form_rules_FORM02_v001.h"
 #include "../../protocol/kja_style_buffs_FORM02_v001.h"
-#include "../../protocol/kja_kickkey_KICKKEY01_v001.h" // KICKKEY01 v001 (c010 r20): RMB = JKA alt-attack kick whenever not armed
+#include "../../protocol/kja_kickkey_KICKKEY01_v001.h" // (c010 r20): RMB = JKA alt-attack kick whenever not armed
 #include "fp_gpu327.h"
-#include "perf_io_PERF106_v001.h" // PERF106 v001: cached INI sampling, kept-open CSVs, PERF01 slow-frame breadcrumbs
+#include "perf_io_PERF106_v001.h" // Cached INI sampling, kept-open CSVs, PERF01 slow-frame breadcrumbs
 #define KJA_TAKEOVER_V003 1
-// v003 (Claude, 2026-10-04): native takeover on top of K201's v002. Each world frame, before Camera::Render, the
+// Each world frame, before Camera::Render, the
 // player transform comes from JA and the camera goes through the engine's own override (0x00435F00 reads
 // 0x00A32A58 pos / 0x00A32A70 quat when 0x00A32A54 != 0; RE01). INI switches: native, mask_keys.
-#include "authority_MODRT02_v001.h" // MODRT02 (c008 A3): supersedes authority_v002.h (DLG01 strict ack, defect D2)
+#include "authority_MODRT02_v001.h" // (c008 A3): supersedes authority_v002.h (DLG01 strict ack, defect D2)
 #include "authority_INT04_v001.h" // INT04 (c009 r15): kja_int04::Authority = MODRT02 + lease, no resume over 0x10, yaw fast-accept
-#include "authority_B2HANDZ_v001.h" // B2HANDZ v002 (Claude 2026-10-08, telos BLOCKER 2): kja_b2z::Authority = INT04 + the plain-mode K2->JA ground gate (DL13 resume, lease/classic release, TELEPORT re-sync)
+#include "authority_B2HANDZ_v001.h" // kja_b2z::Authority = INT04 + the plain-mode K2->JA ground gate (DL13 resume, lease/classic release, TELEPORT re-sync)
 #include "overlay_guard_v001.h"
-#include "bink_guard_BINK01_v001.h" // BINK01 v001 (R17 crash): IAT guard for binkw32 BinkGetSummary's TotalReadSpeed overflow (0xC0000095 @ binkw32+0x12296); [kja] bink_summary_guard, default 0
+#include "bink_guard_BINK01_v001.h" // (R17 crash): IAT guard for binkw32 BinkGetSummary's TotalReadSpeed overflow (0xC0000095 @ binkw32+0x12296); [kja] bink_summary_guard, default 0
 #include "handoff_runtime_VERT02_v001.h"
 #include "handoff_process_VERT05a_v001.h"
 #include "handoff_boundary_VERT05a_v001.h"
@@ -79,9 +79,9 @@ namespace {bool devcon_capture();bool console01_noclip_active();void console01_g
 #include "interact_approach_native_INTFIX01_v001.inl"
 #include "interact_flow_INT04_v001.h" // INT04: frame driver (lease, drained/stall hold, selector dispatch, Bash waiver arm)
 #include "minedoor01_tutorial_v001.h"
-#include "mines_native_MINES01_v001.h" // MINES01 v001 (v017): Disarm/Recover mines in JKA 3P/FP + blaster bolts fire mines natively
-#include "ranged_mode_key_RMODE01_v002.h" // RMODE02 (FIREMODE13M): supersedes ranged_mode_key_RMODE01_v001.h (never include both: C2084)
-#include "keymap_INTERACT01_v001.h" // INTERACT01 (c010 r19): post-resolve R bind in the Action context (signature unchanged)
+#include "mines_native_MINES01_v001.h" // Disarm/Recover mines in JKA 3P/FP + blaster bolts fire mines natively
+#include "ranged_mode_key_RMODE01_v002.h" // (FIREMODE13M): supersedes ranged_mode_key_RMODE01_v001.h (never include both: C2084)
+#include "keymap_INTERACT01_v001.h" // (c010 r19): post-resolve R bind in the Action context (signature unchanged)
 #include "retreat_native_INT04_v001.h" // INT04: K2-side retreat when JA reports its hull not clear at the hand-back spot
 #include "pose_runtime_v004.h"
 #include "../../protocol/kja_party_PARTY02_v002.h"
@@ -97,35 +97,35 @@ namespace {bool devcon_capture();bool console01_noclip_active();void console01_g
 #include "jkaready13r_policy_v002.h"
 #include "engine13s_policy_v001.h"
 #include "jkaswitch13s1_policy_v002.h"
-#include "module_runtime_MODCOV01_v001.h" // MODCOV01 (R16): MODRT01 v002 (MODRT02 D1 entry settle) + module classes, PLAYTEST tier, mini-game refusal, coverage notice
-#include "dlg01_sidecar_MODRT02_v001.h" // MODRT02 (c008 A3): VERT02 sidecar resume hold for the DLG01 strict ack (D2)
+#include "module_runtime_MODCOV01_v001.h"
+#include "dlg01_sidecar_MODRT02_v001.h" // (c008 A3): VERT02 sidecar resume hold for the DLG01 strict ack (D2)
 #include "jkaready13r_wire_bridge_v001.h"
 #include "engine13s_wire_bridge_v001.h"
 #include "baton_native_BATON01_runtime_v001.h"
-#include "playdroid_native_DROIDWHEEL01_v001.h" // DROIDWHEEL01 v001 (c010 r19): supersedes playdroid_native_PLAYDROID01_v001.h (facts + pure enumerate, native feat abilities)
-#include "droidsnd_native_DROIDSND01_v002.h" // DROIDSND01 v002 (R19, supersedes v001): K2's own droid servo for the JA-driven Live player; hand-back restore + K2 state gates; animator feed opt-in
+#include "playdroid_native_DROIDWHEEL01_v001.h" // (c010 r19): supersedes playdroid_native_PLAYDROID01_v001.h (facts + pure enumerate, native feat abilities)
+#include "droidsnd_native_DROIDSND01_v002.h" // K2's own droid servo for the JA-driven Live player; hand-back restore + K2 state gates; animator feed opt-in
 #include "../../protocol/kja_actor_equipment_COMP01c_v001.h"
 #include "../base/protocol/wristvis233_tracks_v001.h"
 #include "wristvis233_media_v001.h"
 #include "vfx_native_VFX01_v003.h"
-#include "blaster02_native_DUALBLAST03_v001.h" // DUALBLAST03 (R15): BLASTER02 v002 + client body via ServerToClientObjectId (PC dual pistols)
-#include "third_person_actions_native_TPACTION01_v001.h" // TPACTION01: lower-priority inspect/heat presentation
-#include "grenade13n_core_GRENADE13N_v001.h" // GRENADE13N v001: grenade knobs, charge strength, tumble (pure; before IT01 draw_grenade)
+#include "blaster02_native_DUALBLAST03_v001.h"
+#include "third_person_actions_native_TPACTION01_v001.h" // Lower-priority inspect/heat presentation
+#include "grenade13n_core_GRENADE13N_v001.h" // Grenade knobs, charge strength, tumble (pure; before IT01 draw_grenade)
 #include "items_runtime_IT01_v002.h"
-#include "../../protocol/kja_grenade_GRENADE01_v001.h" // GRENADE01 v001: shared K2/JA grenade types + aim/arc channel
-#include "combat_runtime_CB01_v002.h" // CB01 v002 (DISM13M 2026-11-14): corpse ledger keyed on the DISM04 outcome, saber-throw kills, finisher flag
+#include "../../protocol/kja_grenade_GRENADE01_v001.h" // Shared K2/JA grenade types + aim/arc channel
+#include "combat_runtime_CB01_v002.h" // Corpse ledger keyed on the DISM04 outcome, saber-throw kills, finisher flag
 #include "combat_config_COMBAT01_v001.h"
 #include "combat_config_COMBAT02_v001.h"
-#include "dism_native_DISM04_v004.h" // DISM04 v004 (DISM13M 2026-11-14): own weapon travels with the limb, contact-bone limb, piece flight, DISMTEX v002 routes; was v002: // DISM04b v002 (Claude 2026-10-06, c007 F6): corpse-follow identity after the server delete, dispose reasons, long-lived cap; DISM04 (Claude 2026-10-05): DISM02b v003 runtime + rigid subtree route, paired pass hiding
+#include "dism_native_DISM04_v004.h"
 #include "mesh_collision_native_MESHCOLL01_v001.h"
-#include "crsaber_native_CRSABER13N_v001.h" // CRSABER13N v001: blade radius config + creature saber split line
+#include "crsaber_native_CRSABER13N_v001.h" // Blade radius config + creature saber split line
 #include "fp_universal_native_FPUNI01_v001.h"
-#include "dism_droid_native_DISMDROID01_v001.h" // DISMDROID01 (Claude 2026-10-07): mining-droid mechanical layer (torch break, K2-origin cuts, K2-native FX)
-#include "footstep_native_FOOTSTEP01_v001.h" // FOOTSTEP01 v001 (R19): K2 PlayFootstep on JA foot contacts for Live bodies (no hook)
+#include "dism_droid_native_DISMDROID01_v001.h" // Mining-droid mechanical layer (torch break, K2-origin cuts, K2-native FX)
+#include "footstep_native_FOOTSTEP01_v001.h" // (R19): K2 PlayFootstep on JA foot contacts for Live bodies (no hook)
 #include "hud_target_core_HUD02_v001.h"
-#include "items_present_ITEMANIM02_v001.h" // ITEMANIM02 (R15): native item use state played on the K2 body during the IT02 hold
+#include "items_present_ITEMANIM02_v001.h" // (R15): native item use state played on the K2 body during the IT02 hold
 #include "first_person_core_FPV01_v001.h"
-#include "first_person_debounce_FPV07_v002.h" // FPV07 v002 (C008A-FIX, review D1): v001 stale-blip debounce + 100 ms invalid-pose bridge
+#include "first_person_debounce_FPV07_v002.h"
 #include "first_person_visibility_FPV02_v001.h"
 #include "first_person_race_native_FPV06_v001.h"
 #include "fp365_mesh_plan.h"
@@ -135,91 +135,92 @@ namespace {bool devcon_capture();bool console01_noclip_active();void console01_g
 #include "sbseam03_native_v001.h"
 #include "space_campaign158_v001.h"
 #include "telos_return203_native.h"
-#include "dlgnull355_v001.h" // DLGNULL355: talkers without a model
-#include "areafix355_v001.h" // AREAFIX355: room map overrun in LoadArea
-#include "varlimit355_v001.h" // VARLIMIT355: global variable limits
+#include "dlgnull355_v001.h" // Talkers without a model
+#include "areafix355_v001.h" // Room map overrun in LoadArea
+#include "varlimit355_v001.h" // Global variable limits
 #include "galaxy_travel204_native.h"
 #include "dxun_origin161_v001.h"
-#include "first_person_arms_FPV03-PERAGUS_v001.h" // FPV03-PERAGUS: data-driven FP arm bodies ([kja] first_person_body_arms, default 0)
+#include "first_person_arms_FPV03-PERAGUS_v001.h" // Data-driven FP arm bodies ([kja] first_person_body_arms, default 0)
 #include "first_person_presentation_FPV03_v001.h"
-#include "first_person_presentation_FPV05_v001.h" // FPV05 (c007 F4): [kja] first_person_hfov (default 90) + two-sided FP arm draw
-// FPWEAP01 v002 quick wins (Claude 2026-10-09): FPV09 Hor+ FOV/near/torso (QW1/QW2), FPWEAP02 FP weapon layer (QW3/QW4),
-// DROIDEYE01 droid optics (QW6). Pure headers here; bridge glue after the CAM01 include. All keys default to v015 behaviour.
+#include "first_person_presentation_FPV05_v001.h" // (c007 F4): [kja] first_person_hfov (default 90) + two-sided FP arm draw
+// DROIDEYE01 droid optics (QW6). Pure headers here; bridge glue after the CAM01 include.
+
 #include "first_person_fov_FPV09_v001.h"
 #include "fp_sabers_FP19B_v001.h"
-#include "first_person_weapon_FPWEAP02_v003.h" // FPRIFLE01 v002: per-family pose rows, species scale, off-hand rotation, pistol off-hand lock
+#include "first_person_weapon_FPWEAP02_v003.h" // Per-family pose rows, species scale, off-hand rotation, pistol off-hand lock
 #include "fp_human_runtime_FPHUMAN_v001.h"
 #include "fpfix_grips_FPFIX01_v001.h"
 #include "fp_grip_FPGRIP01_v001.h" // FPANIM02 FPGRIP01: per weapon model first-person hand contacts ([kja] fp_grip01, default 0)
 #include "fp_hand_shot_FPACTION03_v001.h"
-#include "fp_flourish_route_FPRIFLE01_v001.h" // FPRIFLE01 v002: first-person X queue / clip route
+#include "fp_flourish_route_FPRIFLE01_v001.h" // First-person X queue / clip route
 #include "droid_optics_DROIDEYE01_v001.h"
 #include "first_person_gui_FPV08_v002.h"
-#include "cursor_native_CURSOR01_v001.h" // CURSOR01: native software/hardware cursor gates
-#include "first_person_continuity_FPCONT01_v001.h" // FPV08 v002 (c010, R02/P6.1 + review fixes): pure rule, FP kept for K2 GUIs/popups and in-range interactions
-#include "crash354_capture.h" // K2CAP01: K2 host crash capture (txt + minidump in patches/)
+#include "cursor_native_CURSOR01_v001.h" // Native software/hardware cursor gates
+#include "first_person_continuity_FPCONT01_v001.h" // Pure rule, FP kept for K2 GUIs/popups and in-range interactions
+#include "crash354_capture.h" // K2 host crash capture (txt + minidump in patches/)
 #include "../../protocol/kja_input_win_INPUT02b_v001.h"
 #include "input_core_INPUT02b_v001.h"
 #include "force_tiers_native_FORCETIER01_v002.h"
 #include "wheel_text_INPUT02b_v001.h"
-#include "force_selector_native_HUD03_v002.h" // HUD03: native K2-control Force selector (GL bar = force_bar_gl fallback)
+#include "force_selector_native_HUD03_v002.h" // Native K2-control Force selector (GL bar = force_bar_gl fallback)
 #include "ordnance243_aim_v001.h"
 #include "ordnance243_input_v001.h"
-#include "quickslot_native_QUICKSLOT01_v002.h" // QUICKSLOT01 v002: keys 2-7 -> native quick-slot click 0x007516B0 (cycle 0x00752450 with AlternateActions) + KOTOR-font digit labels
-#include "force_selector_quickbar_QUICKSLOT01_v002.h" // QUICKSLOT01 v002: HUD03 selector in the quick bar's frame/arrows/slot size
-#include "gl_quickbar_QUICKSLOT01_v002.h" // QUICKSLOT01 v002: quick-bar-styled GL fallback in the same gap ([kja] force_selector_style=0 = v015 bar)
+#include "bench57_v001.h" // Hosted-K1 workbench lists tier-0 items
+#include "quickslot_native_QUICKSLOT01_v002.h" // Keys 2-7 -> native quick-slot click 0x007516B0 (cycle 0x00752450 with AlternateActions) + KOTOR-font digit labels
+#include "force_selector_quickbar_QUICKSLOT01_v002.h" // HUD03 selector in the quick bar's frame/arrows/slot size
+#include "gl_quickbar_QUICKSLOT01_v002.h" // Quick-bar-styled GL fallback in the same gap
 #include "force_gl_icons_FORCETIER01_v001.h"
 #include "force_gate_FP02_v002.h"
 #include "saber_gate_v004u.h"
 #include "drawsnd01_native_v001.h"
 #include "blade_draw_BLADE13K_v001.h" // existing ring diagnostic latches
-#include "blade_core_BLADE13L_v004.h" // BLADE13M: v003 + fill_any (any qualified player-blade draw without a real core)
-#include "attack_gate_INT04_v001.h" // INT04: supersedes attack_gate_v004v.h (v004v + the target-scoped Bash waiver)
-#include "flourish_FLOURISH04_v001.h" // PT6 FL04-1 (Claude 2026-10-05): FLOURISH04, custom clip as the Live flourish + latched body yaw (replaces FLOURISH03; never include both)
-#include "rage_present_RAGEANIM01_v001.h" // RAGEANIM01 v001 (Claude 2026-11-07): Wookiee Rage + SION01 revival play K2's native forcerage on the body in JKA mode
+#include "blade_core_BLADE13L_v004.h"
+#include "attack_gate_INT04_v001.h" // INT04: supersedes attack_gate_v004v.h
+#include "flourish_FLOURISH04_v001.h" // Custom clip as the Live flourish + latched body yaw (replaces FLOURISH03; never include both)
+#include "rage_present_RAGEANIM01_v001.h" // Wookiee Rage + SION01 revival play K2's native forcerage on the body in JKA mode
 #include "native_cast_observer_CASTOBS01_v001.h"
 #include "native_cast_pose_CASTOBS01_v001.h"
 #include "native_cast_receipt_CASTOBS02_v001.h"
 #include "native_cast_trace_CASTTRACE01_v001.h"
 #include "native_cast_application_CASTOBS01_v001.h"
 #include "gui_native_GUI03_v001.h"
-#include "camera_distance_native_DUELCAM13O_v001.h" // DUELCAM13O v001: Gameplay options "Camera Distance" row (GUI03 method)
-#include "options_native_OPTMENU13P_v003.h" // OPTMENU13P: native clone subpage and footer entry
-#include "mdcam13s1_decl_v004.h" // MDCAM13S1: camera presentation declarations
+#include "camera_distance_native_DUELCAM13O_v001.h" // Gameplay options "Camera Distance" row (GUI03 method)
+#include "options_native_OPTMENU13P_v003.h" // Native clone subpage and footer entry
+#include "mdcam13s1_decl_v004.h" // Camera presentation declarations
 #include "headtex_native_HEADTEX01_v011.h" // HEADTEX01 exact-registry preview qualification
 #include "headtex_registry_HEADREG01_v001.h"
 #include "s1_invocation_native_JR01_v001.h" // Fixed root-admitted S1 owner transaction; default off.
 extern "C" void __cdecl KjaS1ConsoleGateV1(const char*);
 #include "chargen_native_CHARGEN05_v003_RACE01UI_v005.h"
 #include "chargen_drag_CHARGEN07_v001.h"
-#include "c4_runtime_v004.h" // CCZABHAIR13M: C4 v004 = v003 + HAIRSWAP01 v002 creator record / attach trace. CHARGEN05 v003 (LOG08): v002 + one "CHARGEN05 step" line per arrow step; v002: native-styled option/value chargen rows ([kja] chargen_v2, default 0; replaces CHARGEN02)
-#include "input_log_LOG08_v001.h" // LOG08 v001 (c008 A6): "LOG08 key=..." press/release lines for the test-plan keys ([kja] input_log, default 1)
-#include "doorbash_DOORBASH01_v002.h" // DOORBASH01 v002 (c010, R16 + review fixes): a drawn melee swing on a DOOR08 door/placeable runs K2's own Bash (INT04 path)
-#include "bashproxy_BASH02_v001.h" // BASH02: hit proxies for bashable doors/placeables JA cannot trace (locked footlockers, crates); DOORBASH01 path unchanged
-#include "race_package_native_RACE01_v005.h" // RACE01-PKG c010: default off, Claude trust, no subscription
+#include "c4_runtime_v004.h" // Native-styled option/value chargen rows ([kja] chargen_v2, default 0; replaces CHARGEN02)
+#include "input_log_LOG08_v001.h" // (c008 A6): "LOG08 key=..." press/release lines for the test-plan keys ([kja] input_log, default 1)
+#include "doorbash_DOORBASH01_v002.h" // A drawn melee swing on a DOOR08 door/placeable runs K2's own Bash (INT04 path)
+#include "bashproxy_BASH02_v001.h" // Hit proxies for bashable doors/placeables JA cannot trace (locked footlockers, crates); DOORBASH01 path unchanged
+#include "race_package_native_RACE01_v005.h"
 #include "lock_feats_native_LOCKFEAT01_v001.h"
 #include "transition_abort_native_TRABORT01_v001.h"
 #include "testkit_native_TESTKIT01_v001.h"
 #include "../base/protocol/kja_bh_channel_v004.h"
-#include "racial_traits_native_RACEBUFF01_v001.h" // TESTKIT01: TEST ONLY level-1 kit through native CreateItemOnObject ([kja] testkit_vk, default 0)
-#include "testkit_kit01_KIT01_v001.h" // KIT01: "already given", S1 Stealth rank and K2 messages on top of TESTKIT01 ([kja] testkit_vk)
-#include "../../protocol/kja_throw_THROWNATIVE_v001.h" // THROWNATIVE v001 (namespace-free include; see below)
-#include "saberunlock_SABERUNLOCK01_v002.h" // SABERUNLOCK01 v002 (r15 + review fixes): a lit-saber swing on a locked door runs K2's own Use Lightsaber (INT04 path); FP shows it through the K2 camera
-#include "bash03_BASH03_v001.h" // BASH03 v001 (R16 item 2): threat-evidence combat rule, world-click hold during holds, scene-free bash round, same-target coalescing (all [kja] keys default off)
-#include "bashlive_BASHLIVE01_v001.h" // BASHLIVE01 v001 (R17 item 6): a live melee swing on a locked door/container applies K2's melee damage directly (no Bash action, hold or lease; [kja] bash_live default 0 = v003)
-#include "saber_gui_native_SABERGUI02_v001.h" // SABERGUI02 v001 (Claude 2026-10-07, R17 item 15): SABERGUI01 v002 + live drag-rotate preview, v2 layouts, chargen design -> KJA_SBR_* globals + playtest grant once in the new game (replaces the SABERGUI01 include; [kja] saber01_gui, default 0)
+#include "racial_traits_native_RACEBUFF01_v001.h" // TEST ONLY level-1 kit through native CreateItemOnObject ([kja] testkit_vk, default 0)
+#include "testkit_kit01_KIT01_v001.h" // "already given", S1 Stealth rank and K2 messages on top of TESTKIT01 ([kja] testkit_vk)
+#include "../../protocol/kja_throw_THROWNATIVE_v001.h" // See below)
+#include "saberunlock_SABERUNLOCK01_v002.h" // A lit-saber swing on a locked door runs K2's own Use Lightsaber (INT04 path); FP shows it through the K2 camera
+#include "bash03_BASH03_v001.h" // (R16 item 2): threat-evidence combat rule, world-click hold during holds, scene-free bash round, same-target coalescing (all [kja] keys default off)
+#include "bashlive_BASHLIVE01_v001.h" // (R17 item 6): a live melee swing on a locked door/container applies K2's melee damage directly
+#include "saber_gui_native_SABERGUI02_v001.h" // [kja] saber01_gui, default 0)
 #include "saber_preview_steady_FLICKER01_v001.h" // GP1110 row 33: picker-only current blade history at RenderParts
 #include "saber_gui_lifecycle_native_FOUNDATION01_v001.h" // Accepted GUI -> sole RACE Saber consumer; qualified resources required, default off
 #include "outfit_lifecycle_native_FOUNDATION01_v001.h" // Qualified default-clothing grant via the sole RACE owner; default off
 #include "../../protocol/kja_camera_core_CAM01_v001.h"
-#include "ua_frame_native_UA12_v002.h" // UA12: default-inert supervisor-owned post-frame evidence
+#include "ua_frame_native_UA12_v002.h" // Default-inert supervisor-owned post-frame evidence
 #include "switch09_support/SWITCH08/bridge_owner_switch08_v008.h" // SWITCH07 after original headers; lean flag kept
 
 namespace {
 kja_pose::Runtime pose_stream;
-kja_livekeep::State livekeep01; // LIVEKEEP01: player intent, never ownership
+kja_livekeep::State livekeep01; // Player intent, never ownership
 void livekeep01_configure(const wchar_t*);
-kja_modrt::Runtime module_rt; // MODRT01: READY manifest row + JA READY + pose ack, or native K2 control
+kja_modrt::Runtime module_rt; // READY manifest row + JA READY + pose ack, or native K2 control
 bool jkaswitch13s1_enabled=true;
 void jkaswitch13s1_begin(uint64_t,const char*);void jkaswitch13s1_request(bool);
 void jkaswitch13s1_hide_attempt();void jkaswitch13s1_hide_done();void jkaswitch13s1_service(const kja_ja_block*);
@@ -228,9 +229,9 @@ bool engine13s_on_hide(const uint32_t*);void engine13s_service(const kja_ja_bloc
 bool jkaready13r_enabled=true,jkaready13r_done=false;uint64_t jkaready13r_seen_ready=0;
 kja_ready13r_wire::Mapping jkaready13r_map;kja_ready13r_wire::Request jkaready13r_request{};
 void jkaready13r_observe(unsigned,uintptr_t,const uint32_t*);void jkaready13r_tick(bool);
-kja_dlg02::SidecarResume dlg02_sidecar; // MODRT02 (D2): sidecar in mode=resume while the DL13 Authority resumes
-bool modrt_reason_injected=false; // C007: this frame's scripted_reason is only MODRT01's module hold (TESTKIT01 ignores it)
-bool testkit_native_busy=false; // C007 v002 (L7): native item animation or interact approach this frame (masked by that hold)
+kja_dlg02::SidecarResume dlg02_sidecar; // (D2): sidecar in mode=resume while the DL13 Authority resumes
+bool modrt_reason_injected=false; // This frame's scripted_reason is only MODRT01's module hold (TESTKIT01 ignores it)
+bool testkit_native_busy=false; // (L7): native item animation or interact approach this frame (masked by that hold)
 bool party02_enabled=false;
 kja_party02::Rebind party02;
 bool party02_writes_allowed();
@@ -261,15 +262,15 @@ bool native_enabled=true,mask_keys=true,override_on=false,wrote_player=false;
 uint64_t camera_override_version=1; // increments before every compiled KJA camera override write
 bool trabort_enabled=true; // additive Harbinger abort anchor; exact native resources required
 kja_vec3 written_feet{};
-// v004b: root transform written this frame, re-applied in KjaPoseBeforeSkin after K2's render-time re-snap.
-// v004d: cull override. RE01: gobs with byte +0x12 set are drawn even outside the frustum (cull 0x00499610 tests the
+// Root transform written this frame, re-applied in KjaPoseBeforeSkin after K2's render-time re-snap.
+// Cull override. Gobs with byte +0x12 set are drawn even outside the frustum (cull 0x00499610 tests the
 // K2-floored position, so above a certain height the player was culled = the height flicker).
 uintptr_t cull_gob=0;uint8_t cull_saved=0;
-// v004i: the head and hand-held items are separate Gobs attached with CAurBehaviorAttach (0x00504810), which registers
+// The head and hand-held items are separate Gobs attached with CAurBehaviorAttach (0x00504810), which registers
 // "propagaterender" (handler 0x005046E0, context = the child Gob) and "propagateviewvolume" on the body. Each is listed
 // for drawing on its own (+0x11 in view, model flag 0x40, or +0x12 always-draw), so they get +0x12 like the body.
 // Handler table: Gob +0x1BC (entries), +0x1C0 (count); entry = name[0x20], +0x20 function, +0x24 context.
-// (v004f walked Parts for "reference" slots instead; Part vtable +0x2C is AsMesh, so it flagged mesh nodes. Removed.)
+
 struct CullEntry{uintptr_t gob;uint8_t saved;};CullEntry cull_list[24]{};int cull_count=0;uint32_t cull_scan_frame=0;
 bool cull_has(uintptr_t g){for(int i=0;i<cull_count;++i)if(cull_list[i].gob==g)return true;return false;}
 void cull_add(uintptr_t g){if(!g||cull_has(g)||cull_count>=24)return;__try{cull_list[cull_count].gob=g;cull_list[cull_count].saved=*reinterpret_cast<uint8_t*>(g+0x12);++cull_count;*reinterpret_cast<volatile uint8_t*>(g+0x12)=1;}__except(EXCEPTION_EXECUTE_HANDLER){}}
@@ -295,7 +296,7 @@ void cull_refresh(uintptr_t body,bool add){
     cull_count=k;if(add)for(int j=0;j<n;++j)cull_add(now[j]);
 }
 void cull_restore_all(){for(int i=0;i<cull_count;++i){__try{*reinterpret_cast<volatile uint8_t*>(cull_list[i].gob+0x12)=cull_list[i].saved;}__except(EXCEPTION_EXECUTE_HANDLER){}}cull_count=0;}
-// v004g (Claude, playtest 2026-10-04: "the higher I get the more likely my head is to disappear"): attached Gobs (head,
+// Attached Gobs (head,
 // hair, hand-held weapons) are world-space Gobs. K2 places each one from a body socket through CAurBehaviorAttach (slot
 // +0x20 = 0x005047B0 -> Part::GetWorldTransform 0x00457510, which reads the body's live +0xA4/+0xB0). The bridge writes
 // the body's transform directly, so attachments kept K2's floored transform and were culled/drawn at the floor. After
@@ -309,18 +310,36 @@ void update_dependents(uintptr_t g){
     __except(EXCEPTION_EXECUTE_HANDLER){++dependents_faults;}
 }
 uintptr_t root_gob=0,cal_gob=0;kja_vec3 root_feet{};float root_q[4]{1,0,0,0};uint32_t root_frame=0xffffffffu;float camera_q[4]{};
-// v004h: KjaBeforeCull state (armed by the takeover, consumed by the first scene cull of the frame = the world scene).
+// KjaBeforeCull state (armed by the takeover, consumed by the first scene cull of the frame = the world scene).
 uint32_t cull_hook_frame=0xffffffffu;uint32_t cull_hook_hits=0;
-// v004h: the live skeleton of a body the pose maps reject is written once per model to kja_skeleton_<model>.txt.
+// The live skeleton of a body the pose maps reject is written once per model to kja_skeleton_<model>.txt.
 char skeleton_dumped[33]{};
 kja::Keymap filter_map; // K2-side mask: JA keys minus the ones K2 keeps seeing (W/S, so K2 still plays its run anim)
 HMODULE module_handle;
 wchar_t directory[MAX_PATH]{};
 SRWLOCK input_lock=SRWLOCK_INIT;
 uint32_t keys[8]{},buttons=0,dx=0,dy=0,wheel=0;
+// `buttons` = LOGICAL mouse state (what every reader uses); bind55::phys = PHYSICAL buttons.
+// [bindings] in the player-owned patches\kja_gameplay_options.ini (Setup / updates never restore it), read by bind55_configure.
+namespace bind55 {
+constexpr bool block_on_rmb_default=true; // Caps Lock stays)
+uint32_t phys=0;int block_key=0,block_mouse=-1,alt_mouse=-1,alt_key=-1;bool on_rmb=false,found=false;volatile bool armed=false;
+volatile bool ranged=false;bool alt_default=false;char prompt_prefix[24]="Click/R";
+bool keyalt=false;int throw_key=-1;unsigned throw_hold_ms=300; // Left Alt = alt attack, hold R = saber throw
+inline bool key_down(int k){return k>0&&k<256&&((keys[k>>5]>>(k&31))&1u)!=0;}
+inline uint32_t logical(){
+    uint32_t b=phys;
+    if(block_mouse>=0)b&=~(1u<<block_mouse); // The block button is never alt attack (RMB aims with blasters later)
+    if(alt_mouse>=0){b&=~(1u<<alt_mouse);if(phys&(1u<<alt_mouse))b|=2u;}
+    if(key_down(alt_key)){if(!ranged)b|=2u;else if(b&1u)b=(b&~1u)|2u;} // Blaster alt fire = alt key + LMB; key alone = nothing
+    return b;
+}
+inline bool block_down(){return block_mouse>=0&&(phys&(1u<<block_mouse))!=0;}
+}
+void bind55_log_bindings();
 volatile LONG toggle_pending=0;
 volatile LONG scene352_granted=0;
-// FIX13R: startup switches; all input paths consult current area ownership.
+// Startup switches; all input paths consult current area ownership.
 bool fix13r_cursor_enabled=true,fix13r_dancer_enabled=true;
 volatile LONG fix13r_raw_mouse=0;
 bool scene352_passive();
@@ -331,20 +350,20 @@ bool scene352_consumer(unsigned,const uint32_t*);
 bool fix13r_area_mode();bool fix13r_mouse_gate();bool fix13r_cursor_requested();void fix13r_cursor_tick();void fix13r_dancer_skin(uintptr_t);
 volatile PVOID game_window=nullptr;
 UINT toggle_vk=VK_F10;
-// v004k: Kotor Academy pause key (default middle mouse; Space is JA's jump). It toggles K2's own player pause (server
+// Kotor Academy pause key (default middle mouse; Space is JA's jump). It toggles K2's own player pause (server
 // SetPauseState 0x0051C760, mask 1), which puts the bridge in full KOTOR mode: free cursor, K2 input, JA frozen.
 UINT pause_vk=VK_MBUTTON;volatile LONG pause_pending=0;bool pause_was=false;uint8_t last_pause_mask=0xff;
-// v004t: the pause key now injects K2's own Space press (key down + up) into the buffered DirectInput keyboard events at
-// the KjaKeyboard hook. The v004k server toggle 0x0051C760 did not stick: the client mask flipped 0->1 and the client
-// reverted it the next frame (live 2026-10-04, frames 37586-37588), because the client owns the player pause request.
+// The pause key now injects K2's own Space press (key down + up) into the buffered DirectInput keyboard events at
+// the KjaKeyboard hook.
+// reverted it the next frame, because the client owns the player pause request.
 volatile LONG k2_space_inject=0;
-// v004l (director 2026-10-04): key 1 toggles the JA lightsaber (KJA_JA_SABER_LIT); KOTOR's blade follows through the native
-// SetLightsaberPowered client path 0x0077DB10(override=1, powered, transition=0) (thiscall on the client creature,
+// Key 1 toggles the JA lightsaber (KJA_JA_SABER_LIT); KOTOR's blade follows through the native
+// SetLightsaberPowered client path 0x0077DB10(override=1, powered, transition=0) (thiscall on the client creature.
 // ret 0Ch; EQUIP01 research/equip01_v001). Called only on changes so K2 never replays its ignite effect every frame.
 int saber_power_state=-1;uint32_t saber_power_rev=0;
-// v004l: X stays KOTOR's flourish. The JA pose yields while K2 plays it (until 3.2 s pass or a JA move/attack input).
-// v004z (FLOURISH): in Action mode the bridge owns X (masked from K2) and starts K2's native flourish itself
+// X stays KOTOR's flourish. The JA pose yields while K2 plays it (until 3.2 s pass or a JA move/attack input).
 // (flourish_FLOURISH_v001.h): JA input is withheld, K2's animation plays from its start and the pose crossfades JA -> K2 -> JA.
+
 kja_flourish::Machine flourish;kja_flourish::Config flourish_cfg;bool flourish_was=false;
 kja_flourish::DirectLease flourish_direct;uint32_t flourish_revision=0;
 bool flourish_draw_committed=false; // set only by the controlled holster slot in this frame
@@ -352,17 +371,17 @@ kja_flourish::DrawIntent flourish_draw_intent;
 kja_input02::Edge flourish_fallback_toggle;
 float flourish_ja_yaw=0,flourish_k2_yaw=0;
 uint32_t flourish_keys_was[8]{},flourish_buttons_was=0;
-bool gob_yaw_measured=false; // v004z (FLOURISH): [kja] gob_yaw_measured=1 restores the v003 per-discovery measured Gob yaw offset
+bool gob_yaw_measured=false;
 uint32_t frame=0;
 DWORD game_thread=0;
 bool initialized=false,registered_console=false,failed=false;
 HANDLE mapping=nullptr,owner=nullptr;
 kja_shared* shared=nullptr;
 kja_k2_block output{};
-kja_b2z::Authority control; // B2HANDZ v002 (authority_B2HANDZ_v001.h): INT04 + K2->JA ground gate; INT04 (authority_INT04_v001.h): MODRT02 + lease, unsafe-resume refusal, yaw fast-accept, retreat request
+kja_b2z::Authority control; // (authority_B2HANDZ_v001.h): INT04 + K2->JA ground gate; INT04 (authority_INT04_v001.h): MODRT02 + lease, unsafe-resume refusal, yaw fast-accept, retreat request
 kja_int04::Stuck int04_stuck;kja_int04::StuckConfig int04_stuck_cfg;unsigned int04_heal_frames=0,int04_lease_draws=0; // INT04 D
-int int04_toggle_phase=0;bool int04_active_was=false; // INT04 review D2 (F10 off/on escalation) / D1 (hand-back edge)
-// C009-FIX A1: real-hand-back signature (non-heal lease releases + DL13 resume accepts), Live-on edge, pending arm; B2 heal keep.
+int int04_toggle_phase=0;bool int04_active_was=false;
+// Real-hand-back signature (non-heal lease releases + DL13 resume accepts), Live-on edge, pending arm; B2 heal keep.
 uint32_t int04_hb_sig=0,int04_heal_syncs_seen=0;bool int04_hb_pending=false,int04_requested_was=false;
 kja_int04::Retreat int04_retreat;kja_int04::RetreatConfig int04_retreat_cfg; // INT04 A3/B
 kja_handoff::Runtime handoff;
@@ -412,30 +431,31 @@ void playerWristStop(bool);
 void playerWristCapture(uintptr_t,uint32_t);
 void playerWristLayer(kja_pose::Cache&,kja_pose::PartTRS*,void*);
 }
-namespace kja_speeder40 { void configure(const wchar_t*); } // SPEEDER40
+namespace kja_speeder40 { void configure(const wchar_t*); }
 namespace kja_calo_host { void paidWristPush(uint32_t,uint32_t,uint32_t); void configureHunterAim(const wchar_t*); void frame(bool,bool); void before_skin(uintptr_t); bool busy(unsigned,const kja_npc_grant&); }
 namespace playerjet148_pose { void start(DWORD,DWORD,DWORD,DWORD); void stop(bool); }
 namespace mdjet13s1 {void configure(const wchar_t*);void frame(const kja_ja_block*,bool,bool);bool owned(uintptr_t);void cut(uint32_t);void before_skin(uintptr_t);bool command(const std::string&);}
-void holster01_configure(const wchar_t*);void holster01_tick(const kja_ja_block*,bool,bool,bool,bool);void holster01_before_skin(uintptr_t); // HOLSTER13M v002: kjk holster system (holster_bridge_HOLSTER01_v002.inl)
+void holster01_configure(const wchar_t*);void holster01_tick(const kja_ja_block*,bool,bool,bool,bool);void holster01_before_skin(uintptr_t); // Kjk holster system (holster_bridge_HOLSTER01_v002.inl)
 void fpv02_status();void fpv06_status();void fp1_status();extern bool fpv06_enabled;
 void camera_entities_CAM01();
 void release_camera();
 void formstance01_configure(const wchar_t*,const wchar_t*);
 void fp19b_configure(const wchar_t* ini);void fp19b_status();
 void fp19b_mask_begin(uintptr_t gob,uintptr_t bp);void fp19b_mask_end(uintptr_t bp);void fp19b_mask_release();
-void cam03_configure(const wchar_t* ini);void cam03_status(); // CAM03 v001 (camera_k2match_CAM03_v001.h): K2-match 3P camera
+void talk56_configure(const wchar_t* ini); // (scene_bridge_SCENESAFE01_v001.inl, patch_talk56_v001)
+void cam03_configure(const wchar_t* ini);void cam03_status(); // (camera_k2match_CAM03_v001.h): K2-match 3P camera
 bool camint13r_cut_seed(); // camera-only scene return; false when camint13r=0
 bool camint13r_freeze_fp_gui();
 bool camint13r_workbench_gui(uint32_t);
-void camstab13n_configure(const wchar_t* ini); // CAMSTAB13N v001 (camera_stability_CAMSTAB13N_v001.inl): one final camera owner per frame
-void aim13n_configure(const wchar_t* ini);void aim13n_tick(); // AIM13N v002 (aim13n_bridge_AIM13N_v002.inl): 3P crosshair, aim wire, 3P bolt, cursor line
+void camstab13n_configure(const wchar_t* ini); // (camera_stability_CAMSTAB13N_v001.inl): one final camera owner per frame
+void aim13n_configure(const wchar_t* ini);void aim13n_tick(); // (aim13n_bridge_AIM13N_v002.inl): 3P crosshair, aim wire, 3P bolt, cursor line
 namespace saberthrow02 { void tick(bool); }
 void release_visuals();
 void dlgpose13s_finish();bool dlgpose13s_poll();void dlgpose13s_release_player();void dlgpose13s_restored();void dlgpose13s_render();void dlgpose13s_configure(const wchar_t*);
 kja_scene_safe::Guard scene_safe_guard;
 bool scripted_barrier();
 void scene_safe_sample(const kja_script::Sample&,bool=false);
-void talk355(const kja_script::Sample&); // TALK355
+void talk355(const kja_script::Sample&);
 static bool scene_safe_grip_impact(uint32_t id);
 bool scene_safe_admit_npc(const char*,const char*);
 bool scene_safe_protected(const char*,const char*);
@@ -447,7 +467,7 @@ void frame(uint32_t,uint32_t,const char*,bool,bool);
 void gunplay01_configure(const wchar_t*);void gunplay01_frame();
 namespace wristvis233_host { inline void configure(const wchar_t*); }
 namespace hunterav162_host { void frame(bool,bool,bool,uint32_t,uint32_t,uint32_t,const kja_ja_block*); void before_skin(uintptr_t); void capture_nozzles(uintptr_t,kja_vec3); }
-void blaster13n_configure(const wchar_t*);void blaster13n_tick(); // BLASTER13N v001: defined in blaster13n_feel_BLASTER13N_v001.inl (global scope)
+void blaster13n_configure(const wchar_t*);void blaster13n_tick(); // Defined in blaster13n_feel_BLASTER13N_v001.inl (global scope)
 namespace hitfx01 {void configure(const wchar_t*);void boundary();void camera(float&,float&);}
 namespace sabervfx03d {void configure(const wchar_t*);}
 namespace sabervfx02 {void configure(const wchar_t*);}
@@ -463,62 +483,62 @@ bool event(const kja_vfx_event&,const kja_loadout&);
 void camera(float&,float&);void fp_camera(uintptr_t);void draw(const kja_fpmuzzle::Camera&);
 }
 namespace sabervfx03b {void configure(const wchar_t*);}
-namespace crsaber13n_fx {void configure(const wchar_t*);} // CRSABER13N v001 (crsaber_feedback_CRSABER13N_v001.inl)
+namespace crsaber13n_fx {void configure(const wchar_t*);} // (crsaber_feedback_CRSABER13N_v001.inl)
 namespace saberspray13m {void body_hit(uint32_t,float,float,float,float,float,float,const char*,unsigned);} // SABERBODY13M SPRAY: called by score13l_body_v003.inl, defined in saberspray_bridge_SABERBODY13M_v002.inl
 namespace forcevisible139_host { inline void configure(const wchar_t*); inline void frame_flame_shell(); inline void frame_impact(bool); }
 void sabervfx01_configure(const wchar_t*);
 void sabervfx01_boundary();
-namespace slice13n {void configure(const wchar_t*);} // SLICE13N: glowing saber slice lines on creature/enemy bodies (slice13n_bridge_SLICE13N_v001.inl)
-void orbit01_configure(const wchar_t*); // ORBIT01: source-only dual kata
+namespace slice13n {void configure(const wchar_t*);} // Glowing saber slice lines on creature/enemy bodies (slice13n_bridge_SLICE13N_v001.inl)
+void orbit01_configure(const wchar_t*); // Source-only dual kata
 void pblast01_configure(bool enabled,bool light);
 void gunplay01_prepare(const kja_fpmuzzle::Context&,uint64_t,const kja_fpmuzzle::Camera&);
 void gunplay01_draw(const kja_fpmuzzle::Context&,uint64_t);
 void gunplay01_disruptor(const kja_vfx_event&,const kja_fpmuzzle::Emission*);
-kja_vfx_native::Runtime vfx01; // VFX01b: KOTOR bolts/muzzle/impacts/sounds from JA projectile events ([kja] vfx01)
+kja_vfx_native::Runtime vfx01; // KOTOR bolts/muzzle/impacts/sounds from JA projectile events ([kja] vfx01)
 kja_cb_native::Runtime combat_stream;
 kja_vert::Runtime vertical;
-kja_fp02::Gate force_gate; // v004z FP02: acquisition-only Saber Throw producer ([kja] force_throw_gate, default 0)
-// v004u: the player's saber items (right, left) and the powered state Action mode keeps on them (-1 = not owned).
+kja_fp02::Gate force_gate;
+// The player's saber items (right, left) and the powered state Action mode keeps on them (-1 = not owned).
 uintptr_t saber_owned_items[2]{};int saber_owned_state=-1;
-bool k2_scripted_scene=false;bool brief50_interaction=false; // FOLLOWKEEP50 // v004v: dialogue/cutscene/movie/stunt/approach this frame (scripts may order the PC to attack)
+bool k2_scripted_scene=false;bool brief50_interaction=false;
 bool hud_enabled=true;
-// v004w: TEST ONLY ([kja] debug_form_vk, default 0 = off). Cycles the player creature CurrentForm (+0x1110: none, 258..264)
+// TEST ONLY ([kja] debug_form_vk, default 0 = off). Cycles the player creature CurrentForm (+0x1110: none, 258..264)
 // so ST01 form->stance mapping can be checked without driving K2's form UI. Native form effects are not re-applied.
 UINT debug_form_vk=0;bool debug_form_was=false;int debug_form_index=0;
-// v004y: TEST ONLY ([kja] debug_script_vk / debug_script, debug_script2_vk / debug_script2; default 0 = off): run a test
+// TEST ONLY ([kja] debug_script_vk / debug_script, debug_script2_vk / debug_script2; default 0 = off): run a test
 // NCS through CVirtualMachine::RunScript 0x006FD8D0 (thiscall on [0x00A1B4A8], (CExoString*, OBJECT_ID self, BOOL), ret 0xC)
 // with the player as OBJECT_SELF. Used to spawn KIT02's opponents without driving K2's console UI.
-UINT debug_script_vk[2]{};bool debug_script_was[2]{};char debug_script[2][17]{}; // v004v: [kja] action_hud=0 disables the Action-mode HUD
-// TESTKIT01 v001 (c007 test-kit, Claude worker 2026-10-06): TEST ONLY ([kja] testkit_vk, default 0 = off). One press grants
+UINT debug_script_vk[2]{};bool debug_script_was[2]{};char debug_script[2][17]{}; // [kja] action_hud=0 disables the Action-mode HUD
+// TEST ONLY ([kja] testkit_vk, default 0 = off). One press grants
 // the level-1 Peragus kit (clothing, stealth field generator, 2 energy shields, medpacs, stims) to the controlled player
 // through K2's native CreateItemOnObject handler, topping up to the target counts so repeats never duplicate. Refused in
-// Classic, dialogue/cutscenes, menus, pause, droid control and while a script runs. [kja] testkit_items overrides the kit;
+// Classic, dialogue/cutscenes, menus, pause, droid control and while a script runs. [kja] testkit_items overrides the kit.
 // testkit_hide_message=1 hides K2's item-received feedback. "kja testkit" on the console queues the same grant.
 UINT testkit_vk=0;bool testkit_was=false,testkit_console=false,testkit_hide=false;kja_testkit::Kit testkit_kit{};
-// KIT01 v001 (c007 fixes, FIX_PLAN_c007 F8; Claude worker 2026-10-06), TEST ONLY with TESTKIT01: a second press reports
+// TEST ONLY with TESTKIT01: a second press reports
 // "already given" (generator possessed or a Stealth_Unit in the belt slot) and grants nothing; after a first grant, S1 adds
 // +1 Stealth rank only from 0 ([kja] testkit_stealth_rank, default 1); grant/already/refusal text reaches the player
 // through K2's SendMessageToPC ([kja] testkit_messages, default 1). Bridge-log lines stay the evidence.
 kja_kit01::Config kit01_cfg{};
-int enemy_saber_state(uintptr_t item); // ENEMY01 v002 (defined after enemy_runtime_ENEMY01_v002.h)
+int enemy_saber_state(uintptr_t item); // (defined after enemy_runtime_ENEMY01_v002.h)
 static bool player_saber_authority(){
     return kja_intfix01::owns_saber(control.requested,control.active,output.player_owner==KJA_OWNER_JA,
         classic_cursor,host.gui||host.paused||host.scripted_reason!=0);
 }
 static int saber_owned(uintptr_t item){
-    if(const int npc=enemy_saber_state(item);npc>=0)return npc; // ENEMY01: an owned NPC's blade follows its JA saber
+    if(const int npc=enemy_saber_state(item);npc>=0)return npc; // An owned NPC's blade follows its JA saber
     if(saber_owned_state<0||!item||(item!=saber_owned_items[0]&&item!=saber_owned_items[1])||
         GetCurrentThreadId()!=game_thread||!player_saber_authority()||
         kja_script::reason(kja_script::read(),true)!=KJA_SCRIPT_NONE)return -1;
     return saber_owned_state;
 }
-// v004v: refuse native add-attack actions for the player while Action mode owns combat (attack_gate_v004v.h).
+// Refuse native add-attack actions for the player while Action mode owns combat (attack_gate_v004v.h).
 uint64_t castcontrol241_until=0;
 bool castcontrol241_plant_enabled=true;
 void castcontrol241_trace(bool render,bool peer=false,bool valid_pose=false,double age_ms=-1.);
-bool force_cast_window=false; // Claude 2026-10-04: an accepted F-cast is resolving (set each frame after kja_force02::tick)
-bool throw_upper13k=true; // THROWMOVE13K: native upper body/hooks over live JA locomotion
-bool throw_move=true; // THROWMOVE01 (Claude 2026-10-31): [kja] saber_throw_move, a native saber throw keeps JA locomotion
+bool force_cast_window=false;
+bool throw_upper13k=true; // Native upper body/hooks over live JA locomotion
+bool throw_move=true; // [kja] saber_throw_move, a native saber throw keeps JA locomotion
 bool player_combat_lease02(){
     if(GetCurrentThreadId()!=combat_stream.game_thread||!control.requested||!control.active||
         control.combat_mode!=KJA_COMBAT_ACTION||output.player_owner!=KJA_OWNER_JA||
@@ -569,12 +589,12 @@ kja::InputContext input_context=kja::InputContext::gui;
 uint32_t routed_dx=0,routed_dy=0,routed_wheel=0;
 uint32_t pre_render_frame=0,pre_render_hits=0,pre_render_other=0,keyboard_polls=0;
 kja_vec3 camera_observed{},client_observed{};
-// v004x: read-only test telemetry for Claude's playtest tools (project world points to the screen, camera-inside-mesh
 // checks). Local\KotorJABridge.testcam.v1 = {magic 'KJAC', seq, qpc, pos[3], quat WXYZ[4], fov_deg, the camera object's
 // render pos} written from the pre-render camera sample (the global 0x00A32A48 is 0 outside the override).
+
 struct TestCam{uint32_t magic,seq;uint64_t qpc;float pos[3],q[4],fov;uint32_t valid;};
 TestCam* testcam=nullptr;HANDLE switch08_testcam_handle=nullptr;
-// SWITCH10: keep SEH in a trivial leaf, separate from map_slot object unwinding.
+// Keep SEH in a trivial leaf, separate from map_slot object unwinding.
 static __declspec(noinline) void switch10_publish_testcam_sample(uintptr_t camera){
     __try{testcam->magic=0x43414a4b;memcpy(testcam->pos,reinterpret_cast<void*>(camera+0xa8),12);memcpy(testcam->q,reinterpret_cast<void*>(camera+0xb4),16);
         testcam->fov=*reinterpret_cast<float*>(camera+0x204);testcam->qpc=kja::now();testcam->valid=1;InterlockedIncrement(reinterpret_cast<volatile LONG*>(&testcam->seq));}
@@ -598,9 +618,9 @@ uint32_t ua12_poll_completed_frame=0;
 uint64_t last_csv=0;
 
 void path(wchar_t* dst,const wchar_t* file) {swprintf_s(dst,MAX_PATH,L"%s\\%s",directory,file);}
-// PT6 LOG-01 (Claude 2026-10-05): rotation split out of append_file() unchanged (same size rule and rotated name), so
+// Rotation split out of append_file unchanged (same size rule and rotated name), so
 // the kept-open bridge log below rotates exactly like before.
-// LOGKEEP355: the four newest old pieces stay. Their names carry the time, so name order is age order.
+// The four newest old pieces stay. Their names carry the time, so name order is age order.
 void logkeep355(const wchar_t* full) {
     wchar_t pattern[MAX_PATH],names[32][MAX_PATH];swprintf_s(pattern,L"%s.2*",full);
     WIN32_FIND_DATAW f{};const HANDLE h=FindFirstFileW(pattern,&f);if(h==INVALID_HANDLE_VALUE)return;
@@ -633,7 +653,7 @@ FILE* append_file(const wchar_t* name,uint64_t limit,bool* empty=nullptr) {
     if(f&&empty) {_fseeki64(f,0,SEEK_END);*empty=_ftelli64(f)==0;}
     return f;
 }
-// PT6 LOG-01 (Claude 2026-10-05): FOLLOW_PLAN side item. Opening, stat-ing and closing kja_bridge.log for every line cost
+// FOLLOW_PLAN side item. Opening, stat-ing and closing kja_bridge.log for every line cost
 // about 10 ms per line (a 2-ally grant frame spanned 60-113 ms). The log now stays open. Each line is formatted into a
 // local buffer first (no lock is held while caller data is formatted, so an SEH-caught fault there cannot strand the lock)
 // and goes out in one WriteFile with FILE_APPEND_DATA: not buffered, so a crash still keeps every line (K2CAP01 relies on
@@ -641,16 +661,16 @@ FILE* append_file(const wchar_t* name,uint64_t limit,bool* empty=nullptr) {
 // FILE_SHARE_DELETE lets another K2 instance (inert writer) still rotate the file.
 SRWLOCK log_lock=SRWLOCK_INIT;HANDLE log_handle=INVALID_HANDLE_VALUE;uint64_t log_size=0;
 constexpr uint64_t log_limit=5ull*1024*1024;
-// SWITCH10: explicit alias avoids the global cmath log overload hiding this logger.
+// Explicit alias avoids the global cmath log overload hiding this logger.
 void log(const char* fmt,...);
 inline constexpr auto switch10_bridge_logger=&log;
 void log(const char* fmt,...);
-// EXIT49 (Nov 30 2026): at 13:39 KOTOR II stayed behind after closing (one idle thread) until it was ended by hand. Once
+// At 13:39 KOTOR II stayed behind after closing (one idle thread) until it was ended by hand. Once
 // ExitProcess has ended the other threads, a lock one of them held is never released (SRW locks have no owner): on the way
 // out the logger only tries its lock and the file hooks call straight through.
 static BOOLEAN(NTAPI* const exit49_fn)()=reinterpret_cast<BOOLEAN(NTAPI*)()>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"),"RtlDllShutdownInProgress"));
 inline bool exit49_down(){return exit49_fn&&exit49_fn();}
-#include "iowarm47_v001.inl" // IOWARM47: file-read timing on slow frames + read-ahead of what live play loads
+#include "iowarm47_v001.inl" // File-read timing on slow frames + read-ahead of what live play loads
 void log(const char* fmt,...) {
     constexpr size_t cap=1024;char stack[cap];char* line=stack;size_t len=0;
     int h=snprintf(stack,cap,"qpc=%llu frame=%u ",kja::now(),frame);if(h<0)h=0;
@@ -663,11 +683,11 @@ void log(const char* fmt,...) {
     va_end(aq);
     line[len++]='\n';
     if(!exit49_down())AcquireSRWLockExclusive(&log_lock);
-    else if(!TryAcquireSRWLockExclusive(&log_lock)){if(line!=stack)free(line);return;} // EXIT49: the line is dropped, the exit goes on
+    else if(!TryAcquireSRWLockExclusive(&log_lock)){if(line!=stack)free(line);return;} // The line is dropped, the exit goes on
     if(log_handle!=INVALID_HANDLE_VALUE&&log_size>=log_limit){CloseHandle(log_handle);log_handle=INVALID_HANDLE_VALUE;}
     if(log_handle==INVALID_HANDLE_VALUE){
         wchar_t full[MAX_PATH];path(full,L"kja_bridge.log");
-        const bool rotated355=rotate_full(full,log_limit); // LOG355: someone else has the file open: keep writing, try again after 256 KB
+        const bool rotated355=rotate_full(full,log_limit); // Someone else has the file open: keep writing, try again after 256 KB
         {
             log_handle=CreateFileW(full,FILE_APPEND_DATA,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
             LARGE_INTEGER s{};log_size=(log_handle!=INVALID_HANDLE_VALUE&&GetFileSizeEx(log_handle,&s))?uint64_t(s.QuadPart):0;
@@ -684,8 +704,8 @@ void log(const char* fmt,...) {
 #define KJA_FORM_LOG(...) log(__VA_ARGS__)
 #include "forms_runtime_FORM02_v001.h"
 bool forms_requested(){return native_enabled&&control.requested;}
-// FORM02: CB04 and CB06 own these capability switches.
-bool combat_tempo_active(){return combat_stream.enabled&&combat_stream.native_damage&&combat_stream.tempo.active();} // TEMPO01 (R16)
+// CB04 and CB06 own these capability switches.
+bool combat_tempo_active(){return combat_stream.enabled&&combat_stream.native_damage&&combat_stream.tempo.active();} // (R16)
 bool staff_offhand_roll_active(){return false;}
 void forms_tick(bool loading,bool valid,bool gui) {
     kja_form_native::context(loading,valid);
@@ -705,25 +725,25 @@ bool forms_handoff_boundary(kja_handoff::Reason why,bool forced){
     return handoff_boundary(why,forced);
 }
 #include "gui_bridge_GUI03_v001.h"
-#include "camera_distance_DUELCAM13O_v001.inl" // DUELCAM13O v001: CameraDistance preference, push to JA, kja camdist
-// v004z (FLOURISH, research/claude_wf_v003/FLOURISH): X in Action mode starts K2's native flourish (0x007408A0) with JA
-// input withheld and a JA->K2->JA pose crossfade; the Gob yaw offset is K2's -90 deg convention (v003 measured it after
+#include "camera_distance_DUELCAM13O_v001.inl" // CameraDistance preference, push to JA, kja camdist
+// X in Action mode starts K2's native flourish (0x007408A0) with JA
+// input withheld and a JA->K2->JA pose crossfade; the Gob yaw offset is K2's -90 deg convention
 // JA's yaw was already written); K2 key states are tracked in KOTOR mode so masked releases cannot stick in K2.
-// v004y: TEST-ONLY debug_script hotkeys (RunScript a fixture NCS).
-// v004x: Local\KotorJABridge.testcam.v1 camera telemetry for playtest tools.
-// v004w: ST01 integrated (forms -> JA styles); TEST-ONLY debug_form_vk hotkey.
-// v004v: attack gate on 0x00568540 (no K2 round-based attacks for the player in Action mode); HUD debounce.
-// v004v: Action-mode HUD (workflow RE, research/claude_wf_v001/HUD_RE_v001.md): hide K2's target action buttons, combat
+// TEST-ONLY debug_script hotkeys (RunScript a fixture NCS).
+// ST01 integrated (forms -> JA styles); TEST-ONLY debug_form_vk hotkey.
+// Attack gate on 0x00568540 (no K2 round-based attacks for the player in Action mode); HUD debounce.
+// Action-mode HUD: hide K2's target action buttons, combat
 // queue, Cancel Combat and action description in Action mode by swapping those controls to bridge-owned vtable copies
 // whose Render/HitTest are no-ops; the target name and health bar stay. Classic/pause/scripts restore the native vtables.
+
 } // anonymous namespace; HUD02 core and native adapter share their global namespace
 #define KJA_HUD_LOG(...) log(__VA_ARGS__)
 #include "hud_action_mode_HUD02_v001.h"
 #include "target_INPUT02b_INT03_v001.h" // INT03 (c008 A1): supersedes target_INPUT02b_HUD05_v001.h (HUD05 hold kept; RC1 fix)
 #include "hud_target_FPV01_v003.h"
-#include "hud_target_INT03_v001.h" // INT03b (c008 A2): holstered interact prompt, chained in front of fpv01_overlay
+#include "hud_target_INT03_v001.h" // (c008 A2): holstered interact prompt, chained in front of fpv01_overlay
 #include "hud_prompt_INT04_v001.h" // INT04: the action ring as the INT03b prompt text (3P and FP)
-#include "quickslot_overlay_QUICKSLOT01_v002.h" // QUICKSLOT01 v002: digit overlay arms HUD02's main copy only when main_render cannot un-hide K2's combat UI
+#include "quickslot_overlay_QUICKSLOT01_v002.h" // Digit overlay arms HUD02's main copy only when main_render cannot un-hide K2's combat UI
 namespace {
 bool hud02_boundary() {
     if(!kja_hud02::allowed(hud_enabled&&native_enabled,control.requested,control.active,host.foreground,
@@ -732,29 +752,29 @@ bool hud02_boundary() {
     const auto s=kja_script::read();
     return kja_script::reason(s,true)==KJA_SCRIPT_NONE;
 }
-// THROWNATIVE v001 (workflow 2026-10-04): saber throw gated on K2's Lightsaber Throw power (spells.2da 49/4, native
 // GetSpellAcquired 0x006BD9C0) and, in Action mode, cast natively through AddCastSpellActions 0x00565310 at the hostile
 // under the JA crosshair; the JA pose yields to K2's throw animation for the cast window. [kja] throw_mode 2/1/0.
+
 #define KJA_THROW_LOG(...) log(__VA_ARGS__)
-#define KJA_LOS_LOG(...) log(__VA_ARGS__) // THROWPLAT01 (Claude 2026-10-04)
+#define KJA_LOS_LOG(...) log(__VA_ARGS__)
 #include "los_waiver_THROWPLAT01_v001.h"
-#include "freeze_bridge_FREEZE02_v001.inl" // FREEZE02 v001 (c009 v003 fix build): "JA owns but the body is immobile" watchdog (replaces INT04 Stuck when [kja] freeze02=1) + the JA nudge link
-#include "handback_bridge_B2HANDZ_v002.inl" // B2HANDZ v002 (Claude 2026-10-08, telos BLOCKER 2): K2-valid feet at every JA->K2 edge and every K2->JA hand-back ([kja] handback_z, default 1)
+#include "freeze_bridge_FREEZE02_v001.inl" // "JA owns but the body is immobile" watchdog (replaces INT04 Stuck when [kja] freeze02=1) + the JA nudge link
+#include "handback_bridge_B2HANDZ_v002.inl" // K2-valid feet at every JA->K2 edge and every K2->JA hand-back ([kja] handback_z, default 1)
 #include "throw_native_THROWNATIVE_v001.h"
 #define KJA_THROW_TRACE_LOG(...) log(__VA_ARGS__)
 #include "throw_trace_native_THROWNATIVE02_v001.h"
 namespace kja_classic_throw02 { void observe(bool,uint32_t,uint32_t); void harvest(); void action_frame51(bool); }
 namespace classic_slam294 { void boundary(); void tick(); void configure(const wchar_t*,bool); extern bool setterInstalled; }
 namespace classic_impact { void frame(bool); void invalidate(); void configure(); bool world_clear(); bool admit_target(uint32_t); }
-#include "dism_throw_kill_DISM13M_v001.inl" // DISM13M: THROWNATIVE02 lethal returns -> combat_stream.note_throw_kill (read-only)
+#include "dism_throw_kill_DISM13M_v001.inl" // THROWNATIVE02 lethal returns -> combat_stream.note_throw_kill (read-only)
 #define KJA_SABERTHROW_LOG(...) log(__VA_ARGS__)
-#include "saber_throw_SABERTHROW01_v001.h" // SABERTHROW01 v001 (v018 live fix): saber throw damage floor at the thrown weapon's dice
-#include "speed_native_SPEED01_v001.h" // SPEED01 v001: K2 player movement factor/tier -> TN01 flags bits 8..15/28..31
+#include "saber_throw_SABERTHROW01_v001.h" // Saber throw damage floor at the thrown weapon's dice
+#include "speed_native_SPEED01_v001.h" // K2 player movement factor/tier -> TN01 flags bits 8..15/28..31
 kja_speed_native::Config speed01;
-#include "force_DROIDWHEEL01_v001.h" // DROIDWHEEL01 v001: supersedes force_INPUT02b_v001.h (droid feat entries, icon stems, entry log)
+#include "force_DROIDWHEEL01_v001.h" // Supersedes force_INPUT02b_v001.h (droid feat entries, icon stems, entry log)
 
 
-// FORCEWHEEL50: game-thread ownership, real-time input and clock restoration.
+// Game-thread ownership, real-time input and clock restoration.
 #include "forcejka_wire_SPEEDFX13J_v002.h"
 namespace forcewheel50 {
 constexpr int default_key=0x21;
@@ -773,6 +793,18 @@ uint32_t pending=~0u,active=~0u,pad_x=0,pad_y=0,last_pad_x=0,last_pad_y=0;
 float x=0,y=0;
 int hovered=-1;
 wchar_t options_path[MAX_PATH]{};
+// The style choice lives in the player-owned
+// patches\kja_gameplay_options.ini of BOTH campaigns (Setup / updates never replace it); kja_bridge.ini is only read as a fallback.
+wchar_t pref_path[MAX_PATH]{},pref_other[MAX_PATH]{};
+void pref_paths(const wchar_t* ini){ // ini = <install>\<game|k1game>\patches\kja_bridge.ini
+    pref_path[0]=pref_other[0]=0;wchar_t p[MAX_PATH];wcscpy_s(p,ini);wchar_t* a=wcsrchr(p,L'\\');if(!a)return;
+    *a=0;swprintf_s(pref_path,L"%s\\kja_gameplay_options.ini",p); // <camp>\patches\kja_gameplay_options.ini
+    wchar_t* b=wcsrchr(p,L'\\');if(!b)return;*b=0;wchar_t* c=wcsrchr(p,L'\\');if(!c)return; // p = <install>\<camp>
+    const wchar_t* other=!_wcsicmp(c+1,L"game")?L"k1game":!_wcsicmp(c+1,L"k1game")?L"game":nullptr;if(!other)return;
+    *c=0;wchar_t dir[MAX_PATH];swprintf_s(dir,L"%s\\%s\\patches",p,other);
+    const DWORD at=GetFileAttributesW(dir);if(at==INVALID_FILE_ATTRIBUTES||!(at&FILE_ATTRIBUTE_DIRECTORY))return;
+    swprintf_s(pref_other,L"%s\\kja_gameplay_options.ini",dir);
+}
 char binding_label[32]="Alt+F";
 std::vector<uint32_t> learned,entries;
 kja_forcewheel50_wire::Mapping wire;
@@ -887,16 +919,22 @@ const char* binding_name(){return binding_label;}
 bool toggle_option(){
     const bool next=!wheel_mode;
     if(next&&!install_clock())return false;
-    if(!WritePrivateProfileStringW(L"kja",L"force_selection_wheel",next?L"1":L"0",options_path)){
+    if(!pref_path[0]||!WritePrivateProfileStringW(L"kja",L"force_selection_wheel",next?L"1":L"0",pref_path)){
         if(next)uninstall_clock();return false;
     }
+    const bool both=pref_other[0]&&WritePrivateProfileStringW(L"kja",L"force_selection_wheel",next?L"1":L"0",pref_other)!=0;
     if(!next){stop("option");uninstall_clock();}
     wheel_mode=next;
-    log("FORCEWHEEL50 preference_saved selection=%s",next?"wheel":"scroll");return true;
+    log("FORCEWHEEL54 preference_saved selection=%s both_campaigns=%d",next?"wheel":"scroll",int(both));return true;
 }
 void configure(const wchar_t* ini,kja_input::MenuKey choice,bool exact){
     wcscpy_s(options_path,ini);
-    wheel_mode=GetPrivateProfileIntW(L"kja",L"force_selection_wheel",0,ini)!=0;
+    pref_paths(ini); // Own gameplay options first, then the old kja_bridge.ini line, then scroll
+    {int v=pref_path[0]?int(GetPrivateProfileIntW(L"kja",L"force_selection_wheel",-1,pref_path)):-1;const char* src="gameplay_options";
+     if(v<0){v=int(GetPrivateProfileIntW(L"kja",L"force_selection_wheel",-1,ini));src=v<0?"default":"bridge_ini";}
+     bool moved=false; // an old kja_bridge.ini choice is copied into this campaign's gameplay options once, so a later Repair cannot lose it
+     if(v>=0&&src[0]=='b'&&pref_path[0])moved=WritePrivateProfileStringW(L"kja",L"force_selection_wheel",v>0?L"1":L"0",pref_path)!=0;
+     wheel_mode=v>0;log("FORCEWHEEL54 kept selection=%s source=%s other_campaign=%d migrated=%d",wheel_mode?"wheel":"scroll",src,int(pref_other[0]!=0),int(moved));}
     rate=std::clamp<unsigned>(GetPrivateProfileIntW(L"kja",L"force_wheel_percent",20,ini),10,90);
     key=choice.saved?choice.dik:default_key;
     if(key==1||key==0x38||key==0xb8||key==input01.special("toggle")||key>=256)key=-1;
@@ -1038,15 +1076,15 @@ void route_pad(uint32_t dx,uint32_t dy){
 }
 #include "kja_forcefix03_v001.h"
 #include "kja_forcefix03_k2_v001.inl"
-#include "cast_armor_FCAST01_v001.h" // FCAST01 (Claude 2026-10-04): K2's native forbidden-armour gate honours force_ignore_armor
-// CGGUARD01 (Claude 2026-11-10). Director, showcase 12h: "The game just crashed as I was testing character creator, when I hit
+#include "cast_armor_FCAST01_v001.h" // K2's native forbidden-armour gate honours force_ignore_armor
 // the back button". Windows fault record: swkotor2.exe c0000005 at 0x0091609B = CSWGuiQuickPanel::OnSelectPortraitButton
 // (0x00915F60). After it opens the portrait panel it plays "pause2" on preview parts 0xFF and 0xFE of the creature's animation
 // base (panel +0x68 creature -> +0x68 -> vfunc +8 = part -> vfunc +0x18 = play) and never tests the part. A whole-body species
-// (the crash: Weequay, recipe row 18593) has no 0xFE (head) part: mov edx,[eax] with eax = 0. CSWGuiCustomPanel::
+// (the crash: Weequay, recipe row 18593) has no 0xFE (head) part: mov edx,[eax] with eax = 0. CSWGuiCustomPanel:.
 // OnSelectPortraitButton (0x00914BF0) carries the same two blocks. Each 35-byte block is rewritten in place to the same call
 // behind a null test (a missing part is skipped); the four stack arguments ("pause2", 1.0f, 0, 0.0f) and the callee clean-up
 // are unchanged, [ebp-0x14] is not read afterwards. Exact-byte gated per site: a site that differs is left native and counted.
+
 namespace kja_cgguard01 {
 constexpr uintptr_t sites[4]={0x91603f,0x916082,0x914ccf,0x914d12}; // quick body, quick head, custom body, custom head
 constexpr uint8_t lead[22]={0x89,0x45,0xEC,0x51,0xD9,0xEE,0xD9,0x1C,0x24,0x6A,0x00,0x51,0xD9,0xE8,0xD9,0x1C,0x24,0x68,0x54,0xF3,0x99,0x00};
@@ -1073,12 +1111,12 @@ void dominion_edge_route_sample(bool routedPhysicalF);
 #include "MDUI13S1_native_v007.inl"
 #include "jump13r_bridge_v004.inl" // JUMP13R raw press sidecar
 bool fpv03_paused();
-bool fpv04_hud_hidden(); // PAUSE02/FPV04 (first_person_pause_FPV04_v001.inl): full native HUD while a FP pause holds
-// c007 review fix M2 (Claude 2026-10-06): KjaFrame stamps the frame of a K2 item use animation hold (item_holding ->
+bool fpv04_hud_hidden(); // (first_person_pause_FPV04_v001.inl): full native HUD while a FP pause holds
 // KJA_SCRIPT_CLASSIC); FPV04 keeps the frozen FP camera through one that starts on its resume bridge.
+
 bool fpv04_item_anim_seen=false;uint32_t fpv04_item_anim_frame=0;
 float fpv03_fov=95.f; // Unreviewed wider candidate, at shipped cg_fov 80 baseline.
-// FPWEAP01 v002 (Claude 2026-10-09): defined in first_person_weapon_native_FPWEAP02_v001.inl, first_person_fov_native_FPV09_v001.inl
+// Defined in first_person_weapon_native_FPWEAP02_v001.inl, first_person_fov_native_FPV09_v001.inl
 // and droid_optics_native_DROIDEYE01_v001.inl (included around camera_native_FPV01_v003.h).
 void fpsuper01_configure(const wchar_t* ini);
 void duelfx02_configure(const wchar_t*);void duelfx02_tick();void duelfx02_stop();
@@ -1096,23 +1134,23 @@ void fpvm01_release_pass();bool fpvm01_exclusive();bool fpvm01_world_weapon(uint
 
 bool fpfix01_body_owner(uintptr_t gob,const char* model);
 void fpvm01_configure(const wchar_t* ini);void fpvm01_frame();void fpvm01_status();bool fpvm01_block_fire();void fpvm01_recover_draw_input(bool draw_block,bool busy);bool fpvm01_request_flourish(const kja_flourish::Input& input);uint64_t fp10_flourish_request=0;
-// HEAT01 v001 (Claude 2026-10-09): heat arc + crosshair dim (heat_hud_HEAT01_v001.inl, included after FPV08), status line.
+// Heat arc + crosshair dim (heat_hud_HEAT01_v001.inl, included after FPV08), status line.
 void heat01_overlay(float dt);float heat01_crosshair_alpha();void heat01_status();
-#include "quickslot_bridge_QUICKSLOT01_v002.inl" // QUICKSLOT01 v002: config, key claim (table untouched), gate, poll swallow+latch, dispatch, digit overlay
-#include "force_selector_bridge_QUICKSLOT01_v002.inl" // QUICKSLOT01 v002: supersedes force_selector_bridge_HUD03_v003.inl (never include both)
-#include "heat_hud_HEAT01_v001.inl" // HEAT01 v001: heat arc at the crosshair (fpv01_overlay calls heat01_overlay)
-#include "first_person_bridge_FPV08_v002.inl" // FPV08 v002 (c010): supersedes INT04 first_person_bridge_FPV01_v004.inl (GUI keep || FPV04 pause || keep || v004 live with D4; lease within fpv08_approach_m)
-#include "window_WIN01_v001.inl" // WIN01 v001 (c007 F3): [kja] window_borderless test option (default 0 = untouched)
-#include "first_person_minimal_hud_HUD04_v001.inl" // HUD04 v001 (c007 F3): FP quickbar backdrop + native stealth toggle
-#include "hud_fit_HUD06_v001.inl" // HUD06 v001 (c008 A5, D5): bottom HUD groups fit the work area in windowed mode ([kja] hud_fit_work_area, default 1)
-#include "first_person_hud_bridge_FPHUD02_v001.inl" // FPHUD02 v001: FP party portraits + top-right menu bar + swap button (native draws), key caps, F2/F3 party keys, H swap confirmation
-#include "ranged_mode_bridge_RMODE01_v002.inl" // RMODE02 (FIREMODE13M): supersedes ranged_mode_bridge_RMODE01_v001.inl (never include both)
+#include "quickslot_bridge_QUICKSLOT01_v002.inl" // Config, key claim (table untouched), gate, poll swallow+latch, dispatch, digit overlay
+#include "force_selector_bridge_QUICKSLOT01_v002.inl" // Supersedes force_selector_bridge_HUD03_v003.inl (never include both)
+#include "heat_hud_HEAT01_v001.inl" // Heat arc at the crosshair (fpv01_overlay calls heat01_overlay)
+#include "first_person_bridge_FPV08_v002.inl" // (c010): supersedes INT04 first_person_bridge_FPV01_v004.inl
+#include "window_WIN01_v001.inl" // (c007 F3): [kja] window_borderless test option (default 0 = untouched)
+#include "first_person_minimal_hud_HUD04_v001.inl" // (c007 F3): FP quickbar backdrop + native stealth toggle
+#include "hud_fit_HUD06_v001.inl" // (c008 A5, D5): bottom HUD groups fit the work area in windowed mode ([kja] hud_fit_work_area, default 1)
+#include "first_person_hud_bridge_FPHUD02_v001.inl" // FP party portraits + top-right menu bar + swap button (native draws), key caps, F2/F3 party keys, H swap confirmation
+#include "ranged_mode_bridge_RMODE01_v002.inl" // (FIREMODE13M): supersedes ranged_mode_bridge_RMODE01_v001.inl (never include both)
 bool ordnance243_player_air_steering(uint32_t actor,uint32_t area,uint32_t epoch);
-#include "grenade_bridge_GRENADE01_v002.inl" // GRENADE01 v002 = v001 + BH13M v001: wrist rockets/darts/mag-sling on G via the GRENADE03 K2-native route
-#include "tame_feedback_TAME13N_v001.inl" // TAME13N v001: Beast Tame result + busy-hold notices ([kja] beast_tame_feedback/_weardown/_spells, cast_busy_hold_ms)
+#include "grenade_bridge_GRENADE01_v002.inl"
+#include "tame_feedback_TAME13N_v001.inl" // Beast Tame result + busy-hold notices ([kja] beast_tame_feedback/_weardown/_spells, cast_busy_hold_ms)
 bool appear01_player(uintptr_t creature,uintptr_t gob);
-} // anonymous namespace; ENEMY01 v002 headers declare their own namespaces at global scope
-// ENEMY01 v002 (research/claude_wf_v007/ENEMY01_DESIGN_v002.md): the KIT02 Sith fights like a JKA Reborn. JA owns the
+} // anonymous namespace;
+// The KIT02 Sith fights like a JKA Reborn. JA owns the
 // body, blocking and Force decisions; K2's d20 decides every contact that gets through, both directions. [kja]
 // npc_takeover=1 (default 0) installs L3/L5/L7; with 0 nothing below runs and every CB01 hook stays null.
 #include "enemy_runtime_ENEMY01_v002.h"
@@ -1150,7 +1188,7 @@ void compfollow_render_camera(uintptr_t camera,const kja_ja_block& j){
 #include "ragdoll01_visible_v001.inl"
 #include "hk50_recovery_native_HK50REC01_v001.h"
 #include "fp_visibility_FPVIS01_v001.h"
-#include "fp_viewmodel_native_FPVM01_v001.h" // FPVM01: dedicated private arm scene, default off
+#include "fp_viewmodel_native_FPVM01_v001.h" // Dedicated private arm scene, default off
 #include "fp_weapon_native_FPWEAPON01_v001.h"
 #include "fp_flash_render_FP7_v002.h"
 #include "fp_muzzle_render_FPMUZZLE01_v005.h"
@@ -1160,42 +1198,42 @@ void compfollow_render_camera(uintptr_t camera,const kja_ja_block& j){
 #include "fp_muzzle_obstruction_native_FPMUZZLE03_v001.h" // owned copy, dependent-first cleanup
 #include "fp_weapon_idpins_FPWEAPON01_v001.h" // existing native client-ID map, complete spans
 #include "echani_duel_ECHANI01_v001.h" // Existing duel rules and Min1HP owner.
-#include "enemy_boss_native_ENEMYAI08B_v003.h" // ENEMYAI08B: native floor handoff, bounded observations
+#include "enemy_boss_native_ENEMYAI08B_v003.h" // Native floor handoff, bounded observations
 #include "throwfix02_host_v001.inl"
 #include "enemy_scale_native_SCALEALL01_v001.h"
 #include "sionboss13q_native_v003.h" // SIONBOSS13Q exact test scope; no new native detour // SCALEALL01 (SCALEALL13O): one enemy HP rule for the whole game in JKA mode (after ENEMYAI08B, ECHANI01)
-#include "lethality_min1hp_DAMAGE01_v001.h" // DAMAGE01 v003: player Min1HP clamp outside any duel (log / clear), ECHANI01 natives
-#include "melee_native_MELEE01_v001.h" // MELEE01: progression, per-opponent tiers and native grab/throw effects.
-#include "acro_feats_native_FEATS02_v001.h" // FEATS02: acrobatics feat chain (GetHasFeat by label) + DODGE01 eligibility bits
+#include "lethality_min1hp_DAMAGE01_v001.h" // Player Min1HP clamp outside any duel (log / clear), ECHANI01 natives
+#include "melee_native_MELEE01_v001.h" // Progression, per-opponent tiers and native grab/throw effects.
+#include "acro_feats_native_FEATS02_v001.h" // Acrobatics feat chain (GetHasFeat by label) + DODGE01 eligibility bits
 #include "mdmove13s1_decl_v001.h"
-#include "grip_native_GRIP02_v001.h" // GRIP02 (c007 F5): status-7 Choke attribution, soft-stop retention, Suspended echo
+#include "grip_native_GRIP02_v001.h" // (c007 F5): status-7 Choke attribution, soft-stop retention, Suspended echo
 #include "forcefix05_summon_host_v001.inl"
 #include "forcejka_native_SPEEDFX13J_v004.h" // SPEEDFX13J clock continuity, real FOV and temporal history
-#include "mobility_fx_native_MOBFX13M_v002.h" // MOBFX13M v002: sprint/dash lens, HUD02-underlay screen quads, dust, 3P sprint bob; after SPEEDFX13J (yields to it)
+#include "mobility_fx_native_MOBFX13M_v002.h" // Sprint/dash lens, HUD02-underlay screen quads, dust, 3P sprint bob; after SPEEDFX13J (yields to it)
 #include "force_hand_beam_native_FORCEFX01_v001.h"
 #include "native_crush_CRUSH02_v001.inl"
 #include "repulse147_native_v001.inl"
-#include "triggers_bridge_TRIG01_v001.inl" // TRIG01 v001 (c010 r19): native trigger enter/exit (transitions, OnEnter/OnExit, traps, encounters) in Live
+#include "triggers_bridge_TRIG01_v001.inl" // (c010 r19): native trigger enter/exit (transitions, OnEnter/OnExit, traps, encounters) in Live
 #include "mode_global_MODEGLOBAL01_v001.inl"
 #include "../../protocol/kja_rancor02_v001.h"
 #include "force_power_status_FORCEPWR13J_v001.h"
-#include /* RANCOR02 capture owner */ "creature_bridge_CREATURE02_v002.inl" /* CREATURE13M v001: KNOCK02, red rule, ride, hold v002, TOUGH01 fix */ // CREATURE02 v001 (H-K2-1): creature layer on ENEMY01-owned creatures ([kja] creature02, default off)
+#include /* RANCOR02 capture owner */ "creature_bridge_CREATURE02_v002.inl"   // (H-K2-1): creature layer on ENEMY01-owned creatures ([kja] creature02, default off)
 #include "slamheld242_vm_v001.h"
 #include "aj308_observe_v001.inl"
 namespace { namespace kja_calo_host { unsigned jetPoweredCue(unsigned,const kja_npc_grant&); } }
 #include "force_power_native_FORCEPWR13J_v001.h"
 #include "forcevisible139_draw_v001.h"
 #include "mesh_surface_native_MESHCOLL02_v001.h"
-#include "topstab_feedback_TOPSTAB13M_v001.h" // TOPSTAB13N (TOPSTAB13M v001 file): stamped top-stab K2 burst + result log
+#include "topstab_feedback_TOPSTAB13M_v001.h" // Stamped top-stab K2 burst + result log
 #include "holster_native_HOLSTER01_v002.h" // holster core, rows and native adapter
 #include "force_judgment_trace_native_JUDGMENT294_v001.inl"
-#include "saber_special_SPECIALRC01_v001.h" // SPECIALRC01
+#include "saber_special_SPECIALRC01_v001.h"
 #include "vibrosfx13r_bridge_v004.inl" // VIBROSFX13R sole audible contact owner
 void saber_ring_fix(uintptr_t gob); // global scope (defined after KjaBeforeCull)
 bool blade13k_player_part(uintptr_t part); // same draw ownership gates as the player attachment solve
 namespace {
 #include "hk50_recovery_bridge_HK50REC01_v001.inl"
-#include "grenade13n_bridge_GRENADE13N_v001.inl" // GRENADE13N v001: fuse light on player IT01 + NPCMODES01 grenades, credit, status
+#include "grenade13n_bridge_GRENADE13N_v001.inl" // Fuse light on player IT01 + NPCMODES01 grenades, credit, status
 bool gob_match(uintptr_t g,const kja_vec3& pos);
 int enemy_saber_state(uintptr_t item){return kja_enemy::runtime.saber_state(item);}
 bool forcefx01_owned_caster(uint32_t id){
@@ -1208,8 +1246,8 @@ uint32_t shield_owner_epoch(uint32_t id){
     const auto& rt=kja_enemy::runtime;const int i=rt.owner.find(id);
     return i>=0?rt.owner.slot[i].owner_epoch:0;
 }
-// WF1 review (THROWPLAT01 target side / THROWAIM): an ENEMY01-owned NPC's position is its JA-published feet, not the K2
-// server z that SetPosition 0x00543F50 commits and the walkmesh snap rewrites (kja_los::npc_feet, read by waive()/pick()).
+// server z that SetPosition 0x00543F50 commits and the walkmesh snap rewrites (kja_los::npc_feet, read by waive/pick).
+
 bool enemy_feet_THROWPLAT01(uint32_t id,kja_vec3& out){
     auto& r=kja_enemy::runtime;if(!r.live())return false;const int i=r.owner.find_owning(id);
     if(i<0||!r.slot[i].have_transform||!kja_cb::finite(r.slot[i].feet))return false;
@@ -1248,15 +1286,15 @@ bool foreground() {
     return w&&GetForegroundWindow()==w&&!kja::space_window251::inputHeld();
 }
 #include "trace_host_v001.inl"
-// Claude 2026-10-04 (live, EnableHardwareMouse=1): K2 reads hardware-mouse buttons from window messages, which the
 // DirectInput mask never sees, so Live-mode swings also reached K2 (combat queue, tutorials, round attacks). While Live
 // control owns the mouse, swallow button and wheel messages; the bridge itself polls GetAsyncKeyState.
+
 volatile LONG mouse_mask_live=0,wm_wheel_total=0; /* wm_wheel_total: INPUT02b power wheel when raw input is off */WNDPROC mouse_prev_proc=nullptr;HWND mouse_hooked=nullptr;bool mouse_hook_unicode=true;
-#include "pause_mouse_PAUSE02_v001.inl" // PAUSE02 (Claude 2026-10-06): pause-time mouse policy, RMB-UP tracker, latch repair
+#include "pause_mouse_PAUSE02_v001.inl" // Pause-time mouse policy, RMB-UP tracker, latch repair
 // BASH03 RC2 ([kja] bash_click_hold): while an INT04/DOORBASH01/SABERUNLOCK01 hold or an INT04 lease is in flight, the
 // world-click button's window messages (K2's ActivateWorldClick path) are kept from K2; published once per KjaFrame.
 volatile LONG bash03_hold=0;kja_bash03::ClickFilter bash03_click;
-volatile LONG interact01_swallow=0;bool interact01_r_bound=false; // INTERACT01: R presses kept from K2 while a hold runs
+volatile LONG interact01_swallow=0;bool interact01_r_bound=false; // R presses kept from K2 while a hold runs
 bool bash03_filter(UINT m,WPARAM wp){
     return bash03_click.on_message(kja_pause02::classify(m,uintptr_t(wp)),InterlockedCompareExchange(&bash03_hold,0,0)!=0,
         kja_pause02::Filter::click_button(InterlockedCompareExchange(&pause02_swap,0,0)!=0));
@@ -1288,6 +1326,7 @@ LRESULT CALLBACK mouse_filter_proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
             classic_slam294::boundary();
             ordnance_host::windowBlur();
         }
+        if (m==WM_SYSCOMMAND && (wp&0xfff0u)==SC_KEYMENU && lp==0 && bind55::keyalt) return 0; // A lone Alt tap (Left / Right) never opens the window menu
         if (initialized && !failed && ordnance_host::windowMessage(m,wp,lp)) return 0;
         const bool picking=ordnance_host::keyboard.picker();
         if ((m==WM_LBUTTONDOWN || m==WM_LBUTTONUP || m==WM_LBUTTONDBLCLK) &&
@@ -1312,7 +1351,7 @@ LRESULT CALLBACK mouse_filter_proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
     if(mdcam13s1_message(m,wp,lp))return 0;
     if(devcon_window_message(m,wp,lp))return 0;
     // The wheel already reaches INPUT02 through KjaMouse (K2's DirectInput read); counting WM_MOUSEWHEEL doubled each notch.
-    // PAUSE02: same Live swallow set, except the RMB UP of a press K2 saw (g_RightMouseButtonDown never sticks), orphan
+    // Same Live swallow set, except the RMB UP of a press K2 saw (g_RightMouseButtonDown never sticks), orphan
     // LMB UPs (no ActivateWorldClick for a Live press released in a pause) and RMB DOWNs in a first-person pause.
     if(!bash03_filter(m,wp))return 0; // BASH03 RC2: in front of PAUSE02 (a swallowed press never enters its K2-held tracker)
     if(!pause02_filter(m,wp))return 0;
@@ -1326,7 +1365,7 @@ void mouse_filter_install(HWND w){
     if(prev){mouse_prev_proc=reinterpret_cast<WNDPROC>(prev);mouse_hooked=w;mouse_hook_unicode=uni;dominion_return_edges.invalidate();pause02_installed();log("MOUSEFILTER installed hwnd=%p unicode=%d",w,int(uni));}
 }
 void clear_input() {
-    AcquireSRWLockExclusive(&input_lock);memset(keys,0,sizeof(keys));buttons=0;ReleaseSRWLockExclusive(&input_lock);
+    AcquireSRWLockExclusive(&input_lock);memset(keys,0,sizeof(keys));buttons=0;bind55::phys=0;ReleaseSRWLockExclusive(&input_lock);
 }
 LRESULT CALLBACK raw_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
     if(msg==WM_TIMER) {if(!foreground())clear_input();return 0;}
@@ -1336,6 +1375,9 @@ LRESULT CALLBACK raw_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
     RAWINPUT ri{};UINT bytes=sizeof(ri);
     if(GetRawInputData(reinterpret_cast<HRAWINPUT>(lp),RID_INPUT,&ri,&bytes,sizeof(RAWINPUTHEADER))==UINT(-1))
         return DefWindowProcW(w,msg,wp,lp);
+    // Real mouse activity for "the mouse wins" (SendInput events, the pad cursor included, carry no device handle)
+    if(ri.header.dwType==RIM_TYPEMOUSE&&ri.header.hDevice!=nullptr&&(ri.data.mouse.lLastX||ri.data.mouse.lLastY||ri.data.mouse.usButtonFlags))
+        InterlockedIncrement64(&pad53_phys_mouse);
     AcquireSRWLockExclusive(&input_lock);
     if(!InterlockedCompareExchange(&scene352_granted,0,0)) {
         ReleaseSRWLockExclusive(&input_lock);
@@ -1349,6 +1391,7 @@ LRESULT CALLBACK raw_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
             UINT dik=static_cast<UINT>(code); uint32_t mask=1u<<(dik&31);
             bool was=(keys[dik>>5]&mask)!=0,down=(k.Flags&RI_KEY_BREAK)==0;
             if(down)keys[dik>>5]|=mask;else keys[dik>>5]&=~mask;
+            if(bind55::alt_key>0&&int(dik)==bind55::alt_key)buttons=bind55::logical();
             if((k.VKey==toggle_vk||dik==keymap.toggle_dik)&&down&&!was) InterlockedExchange(&toggle_pending,1);
         }
     } else if(ri.header.dwType==RIM_TYPEMOUSE) {
@@ -1358,9 +1401,10 @@ LRESULT CALLBACK raw_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
         if(!(m.usFlags&MOUSE_MOVE_ABSOLUTE)) {dx+=uint32_t(m.lLastX);dy+=uint32_t(m.lLastY);}
         if(m.usButtonFlags&RI_MOUSE_WHEEL)wheel+=uint32_t(int32_t(SHORT(m.usButtonData)));
         for(unsigned i=0;i<5;++i) {
-            if(m.usButtonFlags&(1u<<(i*2)))buttons|=1u<<i;
-            if(m.usButtonFlags&(2u<<(i*2)))buttons&=~(1u<<i);
+            if(m.usButtonFlags&(1u<<(i*2)))bind55::phys|=1u<<i;
+            if(m.usButtonFlags&(2u<<(i*2)))bind55::phys&=~(1u<<i);
         }
+        buttons=bind55::logical(); // Physical -> logical (block / alt_attack bindings)
     }
     ReleaseSRWLockExclusive(&input_lock);
     return DefWindowProcW(w,msg,wp,lp);
@@ -1450,7 +1494,7 @@ bool open_mapping() {
     }
     return true;
 }
-// PERF106 v001: both 10 Hz CSVs keep their handle open (LOG-01 pattern). Before, every row did a stat, an
+// Both 10 Hz CSVs keep their handle open (LOG-01 pattern). Before, every row did a stat, an
 // _wfopen("ab"), a seek/tell, fprintf and fclose on a 7-10 MB file on the K2 game thread (1.0-1.2 ms median, 16-19 ms
 // tails measured, and a file-open that real-time AV scanning can intercept). Same rows, header and rotation rule.
 kja_perf106::KeptAppender telemetry_csv,pose_csv;
@@ -1472,8 +1516,8 @@ void telemetry(const kja_ja_block* j,bool h) {
         camera_valid?camera_observed.x:nan,camera_valid?camera_observed.y:nan,camera_valid?camera_observed.z:nan,
         camera_valid?camera_fov:nan,InterlockedCompareExchange(&raw_ready,0,0));
 }
-// DROIDSND01 v001/v002: appearance row, FootstepType and footstepsounds.Rolling of the armed body, for its arm log line only
 // (read once per body on the game thread; same C2DA reader as PLAYDROID01).
+
 static bool droidsnd_describe(uintptr_t cc,kja_droidsnd2_native::Info& out){
     __try{
         const auto rules=*reinterpret_cast<uintptr_t*>(0xa1b4d0),arrays=rules?*reinterpret_cast<uintptr_t*>(rules+0x130):0;
@@ -1485,17 +1529,23 @@ static bool droidsnd_describe(uintptr_t cc,kja_droidsnd2_native::Info& out){
         return true;
     }__except(EXCEPTION_EXECUTE_HANDLER){return false;}
 }
-// SCRIPTJUMP53 (Dec 4 2026, ticket case-a81cb14736, KOTOR I Taris duel ring: "no teleport back to Ajuur after a win" in JKA mode).
 // The duel-end script queues ActionJumpToObject on the player about 1 s AFTER its dialogue closed; JA owns the player again by then
-// and takeover() wrote JA's feet over K2's +0x94 the next frame, undoing the jump. The bridge's own K2 commits move the player at
-// most ~5 m (B2HANDZ / INT04 repairs, FindNearbyValidPosition 5 m), so a K2 position more than min_m from takeover()'s own last
-// write (same player, same area, write fresh) is a game / script move: keep it and re-sync JA onto it (the party-switch re-sync,
+// and takeover wrote JA's feet over K2's +0x94 the next frame, undoing the jump. The bridge's own K2 commits move the player at
+// most ~5 m (B2HANDZ / INT04 repairs, FindNearbyValidPosition 5 m), so a K2 position more than min_m from takeover's own last
+// write (same player, same area, write fresh) is a game / script move: keep it and re-sync JA onto it (the party-switch re-sync.
 // need_sync -> TELEPORT). [kja] scriptjump53=1, scriptjump53_m=8, scriptjump53_fresh_ms=400, scriptjump53_cooldown_ms=1500.
+
 struct ScriptJump53{bool enabled=true,valid=false,pending=false,waiting_logged=false;uint32_t id=0,area=0,count=0;
     kja_vec3 feet{},to{};uint64_t at=0,pending_at=0,last_resync=0;float min_m=8.f;uint32_t fresh_ms=400,cooldown_ms=1500;};
 static ScriptJump53 sj53;
-// ROLLARMS53 (Dec 4 2026, director after the K1 Taris duel: "the roll animations are messed up while holding a blaster"): the gate
-// of the BLASTER02 ready-arms clip and the head aim had no JA body-move test, so both kept their arm / head pose on top of JA's rolls,
+// SCRIPTJUMP53's re-sync was fire-and-forget; a CM01 /
+// INT04 release in the same frames cleared need_sync without the TELEPORT and takeover wrote JA's old feet over the jump.
+// An issued re-sync now HOLDS the game's position until JA reports feet within ack_cm of it; a hand-back without the TELEPORT
+// re-issues it, a new game jump re-targets it, no cooldown while unconfirmed. [kja] scriptjump56=1 (0 = SCRIPTJUMP53 only).
+struct ScriptJump56{bool enabled=true,hold=false;uint32_t ack_cm=200,hold_ms=10000,restart_ms=400,restarts=0;uint64_t hold_at=0,req_at=0;};
+static ScriptJump56 sj56;
+// The gate
+// of the BLASTER02 ready-arms clip and the head aim had no JA body-move test, so both kept their arm / head pose on top of JA's rolls.
 // flips, dodges, cartwheels, wall runs, knockdowns and get-ups (with a saber that layer is off, so rolls looked right). While JA's
 // legs or torso anim is one of those, both stand down; the arm clip is stopped and swept as on any other gate drop.
 // [kja] rollarms53=1. Log: "ROLLARMS53 config", "ROLLARMS53 stand down legs_anim=.. torso_anim=..", "ROLLARMS53 resume".
@@ -1504,7 +1554,7 @@ static RollArms53 ra53;
 static bool rollarms53_body_move(int a){ // kja_fp4_anim ids (fp_live_anim_FP4_v001.h)
     return a==856||a==914||(a>=1163&&a<=1170)||(a>=1175&&a<=1186)||(a>=1201&&a<=1253);
 }
-// DROIDSND01 v001: the client player creature (CClientExoApp 0x0073F450), the body takeover() writes; 0 when none.
+// The client player creature (CClientExoApp 0x0073F450), the body takeover writes; 0 when none.
 static uintptr_t droidsnd_client_player(){
     __try{const uintptr_t app=*reinterpret_cast<uintptr_t*>(0xa1b4a4);void* client=app?*reinterpret_cast<void**>(app+4):nullptr;
         return client?reinterpret_cast<uintptr_t(__thiscall*)(void*)>(0x73f450)(client):0;}
@@ -1588,7 +1638,7 @@ void initialize() {
         !pin ? "refused_unpinned_bridge" : kja_stunt_fade::install(&log);
     log("K1STUNT01 K2 fade guard %s", fade347);
     kja_tame_native::configure(directory,&log);
-    kja_mindtrick_native::configure(ini,&log); // MINDTRICK13O v001: [kja] mind_trick_ally / _turn / _cadence_ms / _flip_window_ms
+    kja_mindtrick_native::configure(ini,&log); // [kja] mind_trick_ally / _turn / _cadence_ms / _flip_window_ms
     kja_race_native::config.enabled=GetPrivateProfileIntW(L"kja",L"race_pkg_enable",0,ini)==1;
     kja_race_native::config.native_ready=false;
     {wchar_t wide[512]{};const DWORD count=GetPrivateProfileStringW(L"kja",L"race_pkg_species",L"",wide,512,ini);
@@ -1601,16 +1651,16 @@ void initialize() {
     kja_stealth_runtime::configure(ini,game_thread,log);
     {wchar_t baton_ini[MAX_PATH];path(baton_ini,L"kja_baton_BATON01_runtime_v001.ini");
      kja_baton_native::guard=GetPrivateProfileIntW(L"baton01",L"guard_unqualified",0,baton_ini)==1;}
-    // DAMAGE01 v002/v003 (Claude 2026-10-09): [kja] kja_lethality preset (v002 name combat_lethality; absent = intense), read before
     // BLASTER01/TEMPO01/ENEMY01 configure.
+
     kja_lethality_native::configure(ini,log);
     {wchar_t blasters[MAX_PATH];path(blasters,L"kja_blasters.ini");
-     kja_heat_keys::configure(ini,blasters,log); // HEAT01 v001: [kja] heat01* + [heat.*] (before BLASTER01: d20 family of repeater/heavy LMB)
+     kja_heat_keys::configure(ini,blasters,log); // [kja] heat01* + [heat.*] (before BLASTER01: d20 family of repeater/heavy LMB)
      kja_blaster_native::configure(blasters);
      combat_stream.diagnostic=log;log("BLASTER01 configured enabled=%d",kja_blaster_native::enabled);}
     log("BINK01 guard v001 enabled=%ld installed=%ld layout=%ld stamp=%08x reason=%s summaries_before_init=%ld",
         kja_bink01::g_state.enabled,kja_bink01::g_state.installed,kja_bink01::g_state.layout,kja_bink01::g_state.stamp,
-        kja_bink01::g_state.reason?kja_bink01::g_state.reason:"not_run",kja_bink01::g_state.calls); // BINK01 v001 (installed in DllMain)
+        kja_bink01::g_state.reason?kja_bink01::g_state.reason:"not_run",kja_bink01::g_state.calls); // (installed in DllMain)
     toggle_vk=GetPrivateProfileIntW(L"kja",L"toggle_vk",VK_F10,ini);
     pause_vk=GetPrivateProfileIntW(L"kja",L"pause_vk",VK_MBUTTON,ini);if(pause_vk>254)pause_vk=VK_MBUTTON;
     if(toggle_vk<1||toggle_vk>254||toggle_vk==VK_ESCAPE||toggle_vk==VK_OEM_3)toggle_vk=VK_F10;
@@ -1621,8 +1671,8 @@ void initialize() {
         kja::read(shared->k2,prior);kja::read(shared->ja,peer);
         control.seed_sequence(prior.command_seq,peer.ack_command_seq);
     }
-    // AIM13N v001: with the CSWGuiFade rule CURSOR01 really hides the cursor in play, so the bridge console / spawn window (mouse
-    // clicks) and Classic mode (cursor targeting) keep the stock cursor; aim13n_cursor_fade=0 restores the v071 predicate.
+    // With the CSWGuiFade rule CURSOR01 really hides the cursor in play, so the bridge console / spawn window (mouse
+    // clicks) and Classic mode (cursor targeting) keep the stock cursor.
     fix13r_cursor_enabled=GetPrivateProfileIntW(L"kja",L"fix13r_cursor",1,ini)!=0;
     fix13r_dancer_enabled=GetPrivateProfileIntW(L"kja",L"fix13r_dancer",1,ini)!=0;
     log("FIX13R dancer enabled=%d policy=measured_missing_bind native_timing=unchanged",int(fix13r_dancer_enabled));
@@ -1633,9 +1683,12 @@ void initialize() {
     combat_stream.game_thread=game_thread;
     combat_stream.lock_feats=kja_lock_feats_native::sample;
     kja_fb::runtime.game_thread=game_thread; kja_fb::runtime.diag=&log;
-    // THROWNATIVE02: diagnostic only, default off; exact EXE gate already passed.
+    // Diagnostic only, default off; exact EXE gate already passed.
     const bool force_audit_requested=GetPrivateProfileIntW(L"kja",L"force_damage_trace",0,ini)!=0;
     kja_forcefix03_k2::classic_enabled=GetPrivateProfileIntW(L"kja",L"forcefix03_classic",0,ini)!=0;
+    kja_force02::tutaremove57=GetPrivateProfileIntW(L"kja",L"tuta57_removed",1,ini)!=0; // New key, default removed
+    log("TUTAREMOVE57 config removed=%d classic_passive=%d",int(kja_force02::tutaremove57),
+        int(kja_forcefix03_k2::classic_enabled&&!kja_force02::tutaremove57));
     kja_forcefix03_k2::forcefix08_native_ward_enabled=GetPrivateProfileIntW(L"kja",L"forcefix08_native_ward",1,ini)!=0;
     kja_forcefix03_k2::placeholder_enabled=GetPrivateProfileIntW(L"kja",L"forcefix03_placeholder",0,ini)!=0;
     log("FORCEFIX05 ward slot=%s provider=%s", kja_forcefix05::ward_slot,
@@ -1654,19 +1707,19 @@ void initialize() {
         kja_throw_trace::ward_damage_dispatch=&kja_forcefix03_k2::dispatch;
     kja_force02::forcefix03_visual=&kja_forcefix03_k2::ward_event;
     log("FORCEAUDIT01 enabled=%d budget=512 (native damage unchanged; unknown attribution stays unknown)",int(kja_throw_trace::force_damage_trace));
-    // SABERTHROW01 v001 (Claude 2026-10-10, v018 live fix; DEFLECT02 measured "dice count=0 sides=6 raw=0", hp 9 -> 9):
     // K2's throw handler rolls floor(level/2)d6, 0 at level 1. [kja] saber_throw_damage 1 (default) = at least the thrown
     // weapon's own baseitems dice, vanilla level dice once they are larger; 2 = both added; 0 = ROLLBACK (no patch at all).
+
     kja_saberthrow::mode=kja_saberthrow::parse(GetPrivateProfileIntW(L"kja",L"saber_throw_damage",1,ini));
     log("THROWFIX06 native_throw_adjustment=off held_damage_mode=%d", kja_saberthrow::mode);
-    // THROWPLAT01 (Claude 2026-10-04; director: "the throw lightsaber doesn't work from the platform"): K2's cast range/LOS
+    // K2's cast range/LOS
     // re-check 0x00585CC0 treats the placeable a JA-driven player stands on as a wall (call 0x00585E77).
     if(GetPrivateProfileIntW(L"kja",L"throw_los_waiver",1,ini))
         log("THROWPLAT01 los waiver install=%d (call 0x00585E77 -> TraceLineOfSight 0x0052BB60)",int(kja_los::install(game_thread)));
-    kja_los::npc_feet=enemy_feet_THROWPLAT01; // WF1 review: owned-NPC target feet for the waiver and the throw aim
-    // FCAST01 (Claude 2026-10-04): AIActionCastSpell's forbidden-armour gate (call 0x005B9B86 -> 0x0058AD80) silently drops
+    kja_los::npc_feet=enemy_feet_THROWPLAT01;
+    // AIActionCastSpell's forbidden-armour gate (call 0x005B9B86 -> 0x0058AD80) silently drops
     // Lightning/Shock/Storm/Drain/Speed in armour; the thunk waives armour bits for the Live player only.
-    // WF1 review: [kja] fcast_armor_waiver=0 is the kill switch (no call-site patch at all), like throw_los_waiver.
+
     if(GetPrivateProfileIntW(L"kja",L"fcast_armor_waiver",1,ini))
         log("FCAST01 armor gate %s site=0x005B9B86",kja_cast_armor::install()?"installed":"REFUSED (bytes differ)");
     else log("FCAST01 armor gate off ([kja] fcast_armor_waiver=0; K2's forbidden-armour test stays native)");
@@ -1675,10 +1728,10 @@ void initialize() {
     kja_item_runtime::animate_self=GetPrivateProfileIntW(L"kja",L"item_use_animation",1,ini)!=0;
     kja_item_runtime::animation_boundary=item_animation_boundary;kja_item_runtime::animation_epoch_source=item_animation_epoch;
     kja_item_runtime::animation_log=log;
-    kja_item_present::enabled=GetPrivateProfileIntW(L"kja",L"item_use_direct",1,ini)!=0;kja_item_present::diag=log; // ITEMANIM02 (R15)
+    kja_item_present::enabled=GetPrivateProfileIntW(L"kja",L"item_use_direct",1,ini)!=0;kja_item_present::diag=log; // (R15)
     castcontrol241_plant_enabled=GetPrivateProfileIntW(L"kja",L"slam_pose",1,ini)!=0;
-    kja_rageanim::diag=log;kja_rageanim::configure(ini); // RAGEANIM01 v001: [kja] rage_anim, rage_anim_npc, rage_anim_in_ms, rage_anim_out_ms
-    // SHIELD01: initialize only inside the existing exact-EXE startup gate.
+    kja_rageanim::diag=log;kja_rageanim::configure(ini); // [kja] rage_anim, rage_anim_npc, rage_anim_in_ms, rage_anim_out_ms
+    // Initialize only inside the existing exact-EXE startup gate.
     kja_shield_native::configure(GetPrivateProfileIntW(L"kja",L"shield_diagnostics",0,ini)!=0,game_thread,log,
         item_animation_epoch,shield_owner_epoch,GetPrivateProfileIntW(L"kja",L"shield_log_limit",2048,ini),
         GetPrivateProfileIntW(L"kja",L"shield_poll_ms",250,ini));
@@ -1689,12 +1742,21 @@ void initialize() {
     if (kja_intfix02::enabled) kja_int04_flow::observe_dispatch = kja_intfix02::arm;
     if (kja_intfix02::run_observer) kja_classic_native::gate::observe = intfix02_run_actions;
     handoff.enabled=GetPrivateProfileIntW(L"kja",L"safe_handoff",0,ini)!=0;
-    sj53.enabled=GetPrivateProfileIntW(L"kja",L"scriptjump53",1,ini)!=0; // SCRIPTJUMP53
+    sj53.enabled=GetPrivateProfileIntW(L"kja",L"scriptjump53",1,ini)!=0;
     {const int m=int(GetPrivateProfileIntW(L"kja",L"scriptjump53_m",8,ini));sj53.min_m=float(m<4?4:m>200?200:m);}
     sj53.fresh_ms=GetPrivateProfileIntW(L"kja",L"scriptjump53_fresh_ms",400,ini);
     sj53.cooldown_ms=GetPrivateProfileIntW(L"kja",L"scriptjump53_cooldown_ms",1500,ini);
     log("SCRIPTJUMP53 config enabled=%d min_m=%.0f fresh_ms=%u cooldown_ms=%u",int(sj53.enabled),double(sj53.min_m),sj53.fresh_ms,sj53.cooldown_ms);
-    ra53.enabled=GetPrivateProfileIntW(L"kja",L"rollarms53",1,ini)!=0; // ROLLARMS53
+    sj56.enabled=GetPrivateProfileIntW(L"kja",L"scriptjump56",1,ini)!=0;
+    sj56.ack_cm=GetPrivateProfileIntW(L"kja",L"scriptjump56_ack_cm",200,ini);if(sj56.ack_cm<50)sj56.ack_cm=50;
+    sj56.hold_ms=GetPrivateProfileIntW(L"kja",L"scriptjump56_hold_ms",10000,ini);if(sj56.hold_ms<2000)sj56.hold_ms=2000;
+    sj56.restart_ms=GetPrivateProfileIntW(L"kja",L"scriptjump56_restart_ms",400,ini);if(sj56.restart_ms<100)sj56.restart_ms=100;
+    log("SCRIPTJUMP56 config enabled=%d ack_cm=%u hold_ms=%u restart_ms=%u",int(sj56.enabled),sj56.ack_cm,sj56.hold_ms,sj56.restart_ms);
+    kja_cr02_bridge::ka57_on=GetPrivateProfileIntW(L"kja",L"keyart57b",0,ini)!=0; // (key art on the startup load only)
+    if(kja_cr02_bridge::ka57_on&&!kja_cr02_bridge::keyart57b_install())log("KEYART57B skip why=sites_differ");
+    else if(!kja_cr02_bridge::ka57_on)log("KEYART57B skip why=off");
+    log("KEYART57B v002 config enabled=%d installed=%d sites=7 image=load_ka57ld_v001 scope=startup_load",int(kja_cr02_bridge::ka57_on),int(kja_cr02_bridge::ka57_installed));
+    ra53.enabled=GetPrivateProfileIntW(L"kja",L"rollarms53",1,ini)!=0;
     log("ROLLARMS53 config enabled=%d (blaster ready arms + head aim stand down during JA rolls / flips / dodges / knockdowns / get-ups)",int(ra53.enabled));
     handoff.health.stale_ms=std::clamp(int(GetPrivateProfileIntW(L"kja",L"handoff_stale_ms",250,ini)),1,10000);
     handoff.health.retake_ms=std::clamp(int(GetPrivateProfileIntW(L"kja",L"handoff_retake_ms",500,ini)),500,10000);
@@ -1746,23 +1808,23 @@ void initialize() {
         log("JKAREADY13R config enabled=%d hooks=%d destination_hook=%d hold_ms=0 hold=unqualified_native_seam warm=engine_managed",
             int(jkaready13r_enabled),int(hooks),int(kja_handoff_hooks::preload_destination));
     }else log("JKAREADY13R config enabled=0 rollback=13q");
-    trig01_configure(ini); // TRIG01 v001: [kja] native_triggers (1) + npcs/max_step/min_move/log_limit
+    trig01_configure(ini); // [kja] native_triggers (1) + npcs/max_step/min_move/log_limit
     vertical.enabled=GetPrivateProfileIntW(L"kja",L"vertical_rules",0,ini)!=0;
     vertical.force_user_base_rank=std::min(3u,GetPrivateProfileIntW(L"kja",L"force_user_jump_level",1,ini));
-    // WALLACRO01: JKA acrobatics level for Jedi classes (wall run/flips at 2, wall jump/run-up flip at 3), capped per module by
+    // JKA acrobatics level for Jedi classes (wall run/flips at 2, wall jump/run-up flip at 3), capped per module by
     // kja_jump_rules.ini max_acrobatics_level. Independent of the Force Jump height rank above.
     vertical.force_user_acro_base=std::min(3u,GetPrivateProfileIntW(L"kja",L"force_user_acrobatics_level",kja_acro::default_base,ini));
-    // FEATS02: the acrobatics feats own the tiers (Acrobatics 2, Advanced Acrobatics 3). The Jedi base drops to 1 (the stock
-    // level-1 moves) unless the INI sets force_user_acrobatics_level itself; acrobatics_feats=0 restores WALLACRO01 v003 exactly.
-    // acrobatics_override=1..3 forces the level for showcase builds only (still capped per module, still 0 without Force jump).
+    // The acrobatics feats own the tiers (Acrobatics 2, Advanced Acrobatics 3). The Jedi base drops to 1 (the stock
+    // level-1 moves) unless the INI sets force_user_acrobatics_level itself.
+
     kja_feats02_native::runtime.enabled=GetPrivateProfileIntW(L"kja",L"acrobatics_feats",1,ini)!=0;
     if(kja_feats02_native::runtime.enabled)vertical.force_user_acro_base=std::min(3u,GetPrivateProfileIntW(L"kja",L"force_user_acrobatics_level",kja_feats02::default_base,ini));
     kja_feats02_native::runtime.override_level=int(std::min(255u,GetPrivateProfileIntW(L"kja",L"acrobatics_override",0,ini)));
-    kja_feats02_native::runtime.jump_progression=GetPrivateProfileIntW(L"kja",L"jump_advanced_feat_progression",1,ini)!=0; // JUMPFEAT13P
+    kja_feats02_native::runtime.jump_progression=GetPrivateProfileIntW(L"kja",L"jump_advanced_feat_progression",1,ini)!=0;
     jump13r_bridge::configure(ini);
     mdmove13s1_bridge::configure(ini);
-    // FEATHOLD01 (v016final): failed GetHasFeat frames keep the last good MELEE02 tier / FEATS02 feats for up to N frames
-    // ([kja] feat_hold_frames, default 120, 0..600; 0 = v015/v016 fail closed exactly).
+    // (v016final): failed GetHasFeat frames keep the last good MELEE02 tier / FEATS02 feats for up to N frames
+
     {const unsigned fh=kja_feathold::clamp_hold((long long)(int)GetPrivateProfileIntW(L"kja",L"feat_hold_frames",int(kja_feathold::DefaultMaxHold),ini));
      kja_melee_feat_native::tier_hold.max_hold=fh;kja_feats02_native::runtime.hold.max_hold=fh;
      log("FEATHOLD01 config hold_frames=%u (0 = v015 fail closed)",fh);}
@@ -1771,10 +1833,10 @@ void initialize() {
     force_gate.enabled=GetPrivateProfileIntW(L"kja",L"force_throw_gate",0,ini)!=0;
     combat_stream.enabled=GetPrivateProfileIntW(L"kja",L"combat_bridge",0,ini)!=0;
     combat_stream.native_damage=GetPrivateProfileIntW(L"kja",L"combat_native",0,ini)!=0;
-    kja_tempo_native::configure(combat_stream.tempo,ini,log); // TEMPO01 (R16): [kja] combat_tempo (0) + combat_pace[_<family>]
-    kja_equip::baton_blade_mm=(std::min)(2000u,GetPrivateProfileIntW(L"kja",L"baton_blade_mm",0,ini)); // TEMPO01: torch JA reach
+    kja_tempo_native::configure(combat_stream.tempo,ini,log); // (R16): [kja] combat_tempo (0) + combat_pace[_<family>]
+    kja_equip::baton_blade_mm=(std::min)(2000u,GetPrivateProfileIntW(L"kja",L"baton_blade_mm",0,ini)); // Torch JA reach
     log("TEMPO01 baton_blade_mm=%u (%.1f JA units; 0 = kja_vibro 40)",kja_equip::baton_blade_mm,kja_equip::baton_blade_mm*.036);
-    kja_equip::saber_mv_colours=GetPrivateProfileIntW(L"kja",L"saber_mv_colours",0,ini)!=0; // SABERSHIP01: K2 MV -> JA hilt + colour
+    kja_equip::saber_mv_colours=GetPrivateProfileIntW(L"kja",L"saber_mv_colours",0,ini)!=0; // K2 MV -> JA hilt + colour
     log("SABERSHIP01 saber_mv_colours=%d",kja_equip::saber_mv_colours?1:0);
     wchar_t combat01_toml[MAX_PATH];path(combat01_toml,L"..\\patch_config.toml");
     const auto combat01_flags=kja_combat01::read_config(combat01_toml);
@@ -1810,7 +1872,7 @@ void initialize() {
     combat_stream.mesh_frame=kja_ms_native::frame;
     combat_stream.mesh_confirm=kja_mesh_native::confirm;
     combat_stream.mesh_refine=kja_mesh_native::refine;
-    kja_crsaber13n::configure(ini,log,combat_stream.mesh_frame,combat_stream.mesh_confirm); // CRSABER13N v001: wraps both hooks (chained)
+    kja_crsaber13n::configure(ini,log,combat_stream.mesh_frame,combat_stream.mesh_confirm); // Wraps both hooks (chained)
     kja_mdrag13s1::protect_huyang=[](uint32_t id){
         char tag[32]{};kja_companion_native::tag(id,tag);
         if(kja_ragdism07::huyang(tag))return true;
@@ -1849,27 +1911,31 @@ void initialize() {
     combat_stream.resolve_cut_query=kja_dism4_native::resolve_query;
     combat_stream.visible_cut_query=GetPrivateProfileIntW(L"kja",L"dismember_visible_query",1,ini)!=0;
     log("DISMEMBER GP1110_v001 K2 visible_query=%d cap_geometry=reviewed_profiles lethal_gate=DISM01",int(combat_stream.visible_cut_query));
-    kja_dism4_native::configure13m(ini); // DISM13M: [kja] dismember_weapon_limbs/ledger_after_visual/piece_motion/... + "DISM13M config v001" line
+    kja_dism4_native::configure13m(ini); // [kja] dismember_weapon_limbs/ledger_after_visual/piece_motion/...
     combat_stream.ragdism_qual_trace=kja_dism4_native::qual_trace;
     kja_mdrag13s1_native::configure(ini,game_thread,log);
     if(!kja_dism4_native::presentation_enabled){
         kja_mdrag13s1::world=false;
         kja_mdrag13s1::dismember=false;
     }
-    // DISMDROID01 (Claude 2026-10-07): patches/kja_dismember_mech.ini; missing or invalid = the legacy saber-only dispatch.
+    // Patches/kja_dismember_mech.ini; missing or invalid = the legacy saber-only dispatch.
     kja_dismdroid_native::configure(directory,game_thread,log);
     if(kja_dismdroid_native::cfg.enabled){combat_stream.visual_cut_weapon=kja_dismdroid_native::accept;combat_stream.receipt_observer=kja_dismdroid_native::observe;}
     combat_stream.dismember=combat_stream.dismember||kja_dism4_native::runtime.config.enabled;
     kja_cb_native::miss_parry_cfg=GetPrivateProfileIntW(L"kja",L"combat_miss_parry",0,ini)!=0;
-    // TOPSTAB01 v002 (Claude 2026-11-10): CRHIT01 v001 and TOPSTAB01 v001 set these in base/k2/v004/bridge_v004.cpp, which this
     // build does not compile, so K2 kept rolling the stab from on top (driven test s12p). They are wired here, in the real root.
-    kja_cb_native::creature_autohit_cfg=GetPrivateProfileIntW(L"kja",L"creature_contact_autohit",0,ini)!=0; // CRHIT01 v001; default 0
+
+    kja_cb_native::creature_autohit_cfg=GetPrivateProfileIntW(L"kja",L"creature_contact_autohit",0,ini)!=0; // Default 0
     kja_cb_native::creature_body=[](uint32_t id){return kja_cr02_bridge::owns(id);};
     kja_cb_native::top_stab_cfg=GetPrivateProfileIntW(L"kja",L"creature_top_stab",1,ini)!=0;
-    kja_cb_native::special48_cfg=GetPrivateProfileIntW(L"kja",L"special_swing_autohit",1,ini)!=0; // SPECIAL48
+    kja_cb_native::special48_cfg=GetPrivateProfileIntW(L"kja",L"special_swing_autohit",1,ini)!=0;
     kja_cb_native::special48_swing=[]{kja_ja_block j{}; // the JA player's torso animation as it is at the moment of the contact
         return shared&&kja::read(shared->ja,j)&&kja::age_ms(j.qpc,kja::now(),kja::frequency())<=KJA_STALE_MS&&kja_cb_native::special48_anim(j.torso_anim);};
     log("SPECIAL48 config v001 special_swing_autohit=%d",int(kja_cb_native::special48_cfg));
+    kja_cb_native::stabdown56_cfg=GetPrivateProfileIntW(L"kja",L"ground_stab_autohit",1,ini)!=0;
+    kja_cb_native::stabdown56_swing=[]{kja_ja_block j{}; // the JA player's torso animation as it is at the moment of the contact
+        return shared&&kja::read(shared->ja,j)&&kja::age_ms(j.qpc,kja::now(),kja::frequency())<=KJA_STALE_MS&&kja_cb_native::stabdown56_anim(j.torso_anim);};
+    log("STABDOWN56 config v001 ground_stab_autohit=%d",int(kja_cb_native::stabdown56_cfg));
     kja_cb_native::creature_top_stab=[](uint32_t id){ // the JA creature block as it is at the moment of the contact
         if(!kja_cr02_bridge::owns(id)||!kja_cr02_bridge::mapping.data)return false;
         static kja_cr_ja now;const kja_cr_ja* ja=kja_cr_win::read(kja_cr02_bridge::mapping.data->ja,now)?&now:&kja_cr02_bridge::ja_copy;
@@ -1886,10 +1952,10 @@ void initialize() {
     log("HUDALWAYS50 top=%d y=%d right=%d combat_m=%d",int(kja_hud02::runtime.top),kja_hud02::runtime.top_y,kja_hud02::runtime.top_right,int(kja_hud02::runtime.combat_m));
     kja_hud02::runtime.boundary=hud02_boundary;
     kja_hud02::runtime.enabled=true; // INPUT02b selection and wheel share this Render dispatcher.
-    // HUD03: native selector by default; [kja] force_bar_gl=1 draws Claude's GL icon bar (kja_wheel_text) instead.
+    // Native selector by default;
     fpv06_enabled=GetPrivateProfileIntW(L"kja",L"first_person_wookiee_arms",0,ini)!=0;
     kja_fpv02::requested=GetPrivateProfileIntW(L"kja",L"first_person_pmbem_arms",0,ini)!=0;
-    kja_fpv03p::configure(GetPrivateProfileIntW(L"kja",L"first_person_body_arms",0,ini)); // FPV03-PERAGUS
+    kja_fpv03p::configure(GetPrivateProfileIntW(L"kja",L"first_person_body_arms",0,ini));
     log("FPV03P configured first_person_body_arms=%d table_ok=%d rows=%u",kja_fpv03p::level,int(kja_fpv03p::table_ok),kja_fpv03p::body_count);
     kja_fpall::full_body_enabled=GetPrivateProfileIntW(L"kja",L"first_person_full_body_blades",1,ini)!=0;
     kja_fpall::blade_arms_only_enabled=GetPrivateProfileIntW(L"kja",L"first_person_blade_arms_only",1,ini)!=0;
@@ -1919,48 +1985,48 @@ void initialize() {
     kja_fphuman::lower_fraction=std::clamp(int(GetPrivateProfileIntW(L"kja",L"fp_human_heavy_lower_percent",9,ini)),0,15)/100.0;
     log("FPHUMAN config v001 overhand=%d bodies=30 models=3 lower_percent=%.1f saved_rows=preserved source_only_native_review=pending",int(kja_fphuman::enabled),100*kja_fphuman::lower_fraction);
     kja_fpv01::hud.keep=GetPrivateProfileIntW(L"kja",L"first_person_hud",0,ini)!=0;
-    // HUD04 (c007 F3): FPV03 subset + LBL_MOULDING3 backdrop + TB_STEALTH; both keys 0 = fpv03_minimal_hud unchanged.
+    // (c007 F3): FPV03 subset + LBL_MOULDING3 backdrop + TB_STEALTH; both keys 0 = fpv03_minimal_hud unchanged.
     kja_fpv01::hud.subset=hud04_configure(GetPrivateProfileIntW(L"kja",L"first_person_hud_backdrop",1,ini)!=0,
-        GetPrivateProfileIntW(L"kja",L"first_person_hud_stealth",1,ini)!=0,log,hud06_info,fpv03_minimal_hud); // HUD06: FP entry line reports fit=work_area
-    kja_fpv01::hud.subset=fphud02_configure(ini,kja_fpv01::hud.subset); // FPHUD02 v001: wraps the HUD04 subset ([kja] first_person_hud_party/menu/swap = 0 -> HUD04 unchanged)
-    win01_configure(ini); // WIN01 (c007 F3): only window_borderless=1 enables it
-    hud06_configure(ini,kja_hud03_native::api.panel_extent); // HUD06 (c008 A5): work-area fit + HUD03/FP viewport seam (key 0 = untouched)
-    // FPV05 (c007 F4, director V1): [kja] first_person_hfov, default 90 (A/B 95/85 between runs; 0 = JA's own cg_fov).
-    // The candidate006 key first_person_fov (95) is read only to report that it is ignored.
+        GetPrivateProfileIntW(L"kja",L"first_person_hud_stealth",1,ini)!=0,log,hud06_info,fpv03_minimal_hud); // FP entry line reports fit=work_area
+    kja_fpv01::hud.subset=fphud02_configure(ini,kja_fpv01::hud.subset); // Wraps the HUD04 subset ([kja] first_person_hud_party/menu/swap = 0 -> HUD04 unchanged)
+    win01_configure(ini); // (c007 F3): only window_borderless=1 enables it
+    hud06_configure(ini,kja_hud03_native::api.panel_extent); // (c008 A5): work-area fit + HUD03/FP viewport seam (key 0 = untouched)
+    // [kja] first_person_hfov, default 90 (A/B 95/85 between runs; 0 = JA's own cg_fov).
+
     kja_fpv05::config.hfov_key=GetPrivateProfileIntW(L"kja",L"first_person_hfov",-1,ini);
     kja_fpv05::config.legacy_key=GetPrivateProfileIntW(L"kja",L"first_person_fov",-1,ini);
     kja_fpv05::config.two_sided=GetPrivateProfileIntW(L"kja",L"first_person_two_sided_arms",1,ini)!=0;
-    fpv09_configure(ini);fp19b_configure(ini); // FPWEAP01 v002 QW1/QW2 (FPV09): first_person_vfov[_saber], _hfov_max, _fov_blend_ms, _near_cm, _torso_visible
-    fpv03_fov=kja_fpv05::config.hfov=kja_fpv05::hfov_setting(kja_fpv05::config.hfov_key,kja_fpv09::clamp_hfov_max(kja_fpv09::config.hfov_max)); // FPV09: max (105 = v015)
+    fpv09_configure(ini);fp19b_configure(ini);
+    fpv03_fov=kja_fpv05::config.hfov=kja_fpv05::hfov_setting(kja_fpv05::config.hfov_key,kja_fpv09::clamp_hfov_max(kja_fpv09::config.hfov_max)); // Max
     log("FPV05 config hfov=%.0f first_person_hfov=%d legacy_first_person_fov=%d(ignored) two_sided_arms=%d eye=JA cvars kja_fp_eye_forward_cm/kja_fp_eye_up_cm/kja_fp_eye_facing",
         double(fpv03_fov),kja_fpv05::config.hfov_key,kja_fpv05::config.legacy_key,int(kja_fpv05::config.two_sided));
-    // FPV07 (c008 A4, D3): [kja] first_person_stale_hold_ms, default 250 (max 250, the render path's own stale hold);
+    // (c008 A4, D3): [kja] first_person_stale_hold_ms, default 250 (max 250, the render path's own stale hold).
     // 0 restores the c007 behaviour (FPV01 off/on on every JA stale blip).
     fpv07.hold_ms=kja_fpv07::clamp_hold(GetPrivateProfileIntW(L"kja",L"first_person_stale_hold_ms",int(kja_fpv07::max_hold_ms),ini));
     log("FPV07 config hold_ms=%.0f first_person_stale_hold_ms (0 = c007 off/on on a JA stale blip)",fpv07.hold_ms);
-    fpweap02_configure(ini);fpsuper01_configure(ini);duelfx02_configure(ini); // FPWEAP01 v002 QW3/QW4 (FPWEAP02): [kja] first_person_weapon_present (default 0) + fp_present_*/fp_*motion_pct
-    droideye_configure(ini); // FPWEAP01 v002 QW6 (DROIDEYE01): [kja] fp_droid_optics (default 0) + fp_droid_optics_*
-    fpvm01_configure(ini); // FPVM01: compose real arm scene before existing optics/HUD
-    kja_forcejka::configure(ini,log); // SPEEDFX13J: completed native HUD, before visible overlay chain
-    kja_mobfx::configure(ini,log); // MOBFX13M v002: [kja] mobility_fx*; chains after the FPVM01/DROIDEYE01 underlay installed just above
+    fpweap02_configure(ini);fpsuper01_configure(ini);duelfx02_configure(ini);
+    droideye_configure(ini);
+    fpvm01_configure(ini); // Compose real arm scene before existing optics/HUD
+    kja_forcejka::configure(ini,log); // Completed native HUD, before visible overlay chain
+    kja_mobfx::configure(ini,log); // [kja] mobility_fx*; chains after the FPVM01/DROIDEYE01 underlay installed just above
     kja_forcefx::logger=log;
     kja_forcefx::enabled=GetPrivateProfileIntW(L"kja",L"force_hand_fx",1,ini)!=0;
     kja_forcefx_native::owned_caster=forcefx01_owned_caster;
     const bool forcefx01_beam_route=kja_forcefx::enabled&&kja_forcefx_native::install();
     log("FORCEFX01 config enabled=%d hook=Cache_apply socket=handconjure default_hand=left native_cast=animated_hand head_beam_route=%d site=00672646",int(kja_forcefx::enabled),int(forcefx01_beam_route));
-    kja_fpv01::hud.hidden=fpv04_hud_hidden; // PAUSE02/FPV04: fpv01_hud_hidden, except the full native HUD in a FP pause
+    kja_fpv01::hud.hidden=fpv04_hud_hidden; // fpv01_hud_hidden, except the full native HUD in a FP pause
     kja_fpv01::hud.requested=fpv01_boundary;
     fpcont01_configure(ini);
     holster326::enabled = GetPrivateProfileIntW(L"kja", L"holster326_trace", 0, ini) != 0;
-    holster01_configure(ini); // HOLSTER13M: [kja] holster01* (after DISM installed the CB01 cut entry points it wraps)
-    fpv08_configure(ini); // FPV08 v002: [kja] fpv08_gui_in_fp (default 1; 0 = c009), fpv08_approach_m 1.5, fpv08_reach_m 1.0, fpv08_return_ms 2000
-    // INT03b (c008 A2): the interact prompt draws first, then chains to fpv01_overlay (crosshair + Force selector).
+    holster01_configure(ini); // [kja] holster01* (after DISM installed the CB01 cut entry points it wraps)
+    fpv08_configure(ini); // [kja] fpv08_gui_in_fp (default 1; 0 = c009), fpv08_approach_m 1.5, fpv08_reach_m 1.0, fpv08_return_ms 2000
+    // (c008 A2): the interact prompt draws first, then chains to fpv01_overlay (crosshair + Force selector).
     kja_int03_hud::api.view=[]{kja_int03_hud::View v;v.active=kja_target02::active;v.drawn=kja_target02::drawn;
         v.compact=kja_hud02::runtime.compact;v.fp=kja_fpv01::wants_hud();v.hud_target=kja_hud02::runtime.target.id;
         v.shown=kja_target02::shown;return v;};
     kja_int03_hud::enabled=GetPrivateProfileIntW(L"kja",L"interact_prompt",1,ini)!=0;
     kja_hud02::runtime.overlay=kja_int03_hud::chain([](uintptr_t mi,float dt){ fp327::timed(fp327::hud, [&]{ return fpv01_overlay(mi,dt); }); });
-    // DOORBASH01 v002 (c010, R16 + review fixes): JKA-native bashing. [kja] door_bash_melee (1), door_bash_lease (1; 0 = refused,
+    // JKA-native bashing. [kja] door_bash_melee (1), door_bash_lease (1; 0 = refused.
     // reason=lease_off), door_bash_reach_dm (30), door_bash_cooldown_ms (700), door_bash_window_ms (6000), door_bash_round_ms
     // (3500). It needs INT04's waivers (kja_int04::cfg.bash, [kja] interact_bash); without them every contact is refused with
     // reason=waiver_off. Refused in combat unless the door is the selected target. The refusal text is drawn once per target
@@ -1972,13 +2038,13 @@ void initialize() {
     kja_doorbash::cfg.cooldown_ms=std::clamp(GetPrivateProfileIntW(L"kja",L"door_bash_cooldown_ms",700,ini),0u,5000u);
     kja_doorbash::cfg.window_ms=std::clamp(GetPrivateProfileIntW(L"kja",L"door_bash_window_ms",6000,ini),1000u,15000u);
     kja_doorbash::cfg.round_ms=std::clamp(GetPrivateProfileIntW(L"kja",L"door_bash_round_ms",3500,ini),1000u,10000u);
-    kja_doorbash::hud.text=[](const char* s,float,float,const float* rgb,float alpha,int gw,int gh){kja_int03_hud::notice(s,rgb,alpha,gw,gh);}; // NOTICE355
+    kja_doorbash::hud.text=[](const char* s,float,float,const float* rgb,float alpha,int gw,int gh){kja_int03_hud::notice(s,rgb,alpha,gw,gh);};
     kja_doorbash::hud.gui_size=[](int& w,int& h){return kja_int03_hud::native_gui_size(w,h);};
     kja_doorbash::hud.previous=kja_hud02::runtime.overlay;kja_hud02::runtime.overlay=kja_doorbash::overlay;
-    // SABERUNLOCK01 v002 (r15, director 2026-10-06 ~17:40): K2's native "Use Lightsaber" (CSWCDoor::OnSaberAction 0x87BAD0, id 0x407,
+    // K2's native "Use Lightsaber" (CSWCDoor::OnSaberAction 0x87BAD0, id 0x407.
     // action 0x43 + animation 0x28BD) for a lit-saber swing on a door K2 lists it for. The holstered INT04 wheel already offers it
-    // ("Click: Use Lightsaber"). [kja] saber_unlock_swing (1), saber_unlock_lease (1; 0 = swing refused, lease_off),
-    // saber_unlock_fp_camera (1: in first person the hold is shown by the K2 camera, the c008 approach hand-off),
+    // ("Click: Use Lightsaber"). [kja] saber_unlock_swing (1), saber_unlock_lease (1; 0 = swing refused, lease_off).
+    // saber_unlock_fp_camera (1: in first person the hold is shown by the K2 camera, the c008 approach hand-off).
     // saber_unlock_reach_dm (30), saber_unlock_cooldown_ms (700), saber_unlock_result_ms (9000). Refusal text once per
     // target/reason, one line under DOORBASH01's. In combat only the selected door; a door K2 refused is not re-cut by swings.
     kja_saberunlock::report=log;
@@ -1997,9 +2063,9 @@ void initialize() {
     log("DOORBASH01 config v002 enabled=%d lease=%d reach=%.1fm cooldown_ms=%u window_ms=%u round_ms=%u waivable=%d",int(kja_doorbash::cfg.enabled),
         int(kja_doorbash::cfg.lease),double(kja_doorbash::cfg.reach_m),kja_doorbash::cfg.cooldown_ms,kja_doorbash::cfg.window_ms,
         kja_doorbash::cfg.round_ms,int(kja_doorbash::gate_waivable));
-    // BASH02 (director: "anything you can bash in game"): every bashable door/placeable within range whose K2 menu offers Bash
+    // Every bashable door/placeable within range whose K2 menu offers Bash
     // is published as an oriented hit box (model bounds) for JA's drawn-melee swing test; hits come back as DOORBASH01 contacts.
-    // [kja] bash_proxy (1), bash_proxy_range_dm (60), bash_proxy_refresh_ms (250), bash_proxy_max (12, hard cap 16),
+    // [kja] bash_proxy (1), bash_proxy_range_dm (60), bash_proxy_refresh_ms (250), bash_proxy_max (12, hard cap 16).
     // bash_proxy_min_height_dm (16: low containers reach 1.6 m; JKA slashes cross at ~1.2 m).
     kja_bash02::report=log;
     kja_bash02::cfg.enabled=GetPrivateProfileIntW(L"kja",L"bash_proxy",1,ini)!=0;
@@ -2009,14 +2075,15 @@ void initialize() {
     kja_bash02::cfg.min_height_m=float(std::clamp(GetPrivateProfileIntW(L"kja",L"bash_proxy_min_height_dm",16,ini),0u,20u))/10.f;
     log("BASH02 config enabled=%d range=%.1fm refresh_ms=%u max=%u min_height=%.1fm",int(kja_bash02::cfg.enabled),
         double(kja_bash02::cfg.range_m),kja_bash02::cfg.refresh_ms,kja_bash02::cap(kja_bash02::cfg),double(kja_bash02::cfg.min_height_m));
-    cam03_configure(ini); // CAM03 v001 (round 19 cam01): [kja] cam03 (1; 0 = v013), cam03_* keys; chains the 3P aim reticle into the HUD overlay
-    camstab13n_configure(ini); // CAMSTAB13N v001: [kja] camstab13n (1; 0 = 13n camera), camstab13n_* keys
-    aim13n_configure(ini); // AIM13N v001: [kja] aim13n_* keys; chains the 3P crosshair into the HUD overlay, CURSOR01 fade rule
-    // BASH03 v001 (R16 item 2, research/c010_round16_v001/bash/FINDINGS_v001.md). Code defaults = candidate009 v002 behaviour.
-    // [kja] bash_threat_rule (0; RC1: "in combat" = K2 +0x520 AND a live CB01 hostile within bash_threat_dm), bash_threat_dm (100),
-    // bash_click_hold (0; RC2: world-click window messages kept from K2 during holds/leases), door_bash_pause_clock (0; RC3: the
+    cam03_configure(ini); // [kja] cam03, cam03_* keys; chains the 3P aim reticle into the HUD overlay
+    talk56_configure(ini); // (#13): [kja] talk56_universal (1), talk56_entry_ms (8000)
+    camstab13n_configure(ini); // [kja] camstab13n (1; 0 = 13n camera), camstab13n_* keys
+    aim13n_configure(ini); // [kja] aim13n_* keys; chains the 3P crosshair into the HUD overlay, CURSOR01 fade rule
+    // [kja] bash_threat_rule (0; "in combat" = K2 +0x520 AND a live CB01 hostile within bash_threat_dm), bash_threat_dm (100).
+    // bash_click_hold (0; World-click window messages kept from K2 during holds/leases), door_bash_pause_clock (0; The
     // round budget counts scene-free time, no queue clear under a popup), door_bash_coalesce (0; same-target swings fold into the
-    // pending bash), door_bash_coalesce_rounds (2; extra K2 Bash rounds per dispatch while the director keeps swinging).
+    // pending bash), door_bash_coalesce_rounds.
+
     kja_bash03::report=log;
     kja_bash03::cfg.threat_rule=GetPrivateProfileIntW(L"kja",L"bash_threat_rule",0,ini)!=0;
     kja_bash03::cfg.threat_m=float(std::clamp(GetPrivateProfileIntW(L"kja",L"bash_threat_dm",100,ini),20u,400u))/10.f;
@@ -2027,12 +2094,12 @@ void initialize() {
     log("BASH03 config v001 threat_rule=%d threat=%.1fm click_hold=%d pause_clock=%d coalesce=%d coalesce_rounds=%u",
         int(kja_bash03::cfg.threat_rule),double(kja_bash03::cfg.threat_m),int(kja_bash03::cfg.click_hold),int(kja_bash03::cfg.pause_clock),
         int(kja_bash03::cfg.coalesce),kja_bash03::cfg.coalesce_rounds);
-    // BASHLIVE01 v001 (R17 item 6, research/c010_round17_v001/bashlive). [kja] bash_live (0 = v003: K2's own Bash through the target
-    // menu, INT04 hold and lease), bash_live_roll (0 = every touching swing hits through ResolveAttackRoll's forced-result branch;
+    // [kja] bash_live
+    // menu, INT04 hold and lease), bash_live_roll (0 = every touching swing hits through ResolveAttackRoll's forced-result branch.
     // 1 = K2's d20). The wheel's Bash (INT04) stays native either way.
     kja_bashlive::report=log;
     kja_bashlive::cfg.enabled=GetPrivateProfileIntW(L"kja",L"bash_live",0,ini)!=0;
-    kja_bashlive::cfg.shot=GetPrivateProfileIntW(L"kja",L"shoot_bash_live",1,ini)!=0; // SHOOTBASH53 v005
+    kja_bashlive::cfg.shot=GetPrivateProfileIntW(L"kja",L"shoot_bash_live",1,ini)!=0;
     kja_bashlive::cfg.roll=GetPrivateProfileIntW(L"kja",L"bash_live_roll",0,ini)!=0;
     log("BASHLIVE01 config v001 enabled=%d roll=%d reach=%.1fm cooldown_ms=%u (wheel Bash stays native)",int(kja_bashlive::cfg.enabled),
         int(kja_bashlive::cfg.roll),double(kja_doorbash::cfg.reach_m),kja_doorbash::cfg.cooldown_ms);
@@ -2042,7 +2109,7 @@ void initialize() {
     kja_hud03_native::runtime.read_icon=hud03_icon;
     kja_hud03_native::runtime.enabled=GetPrivateProfileIntW(L"kja",L"force_bar_native",1,ini)!=0;
     kja_hud03_native::runtime.gl=GetPrivateProfileIntW(L"kja",L"force_bar_gl",0,ini)!=0;
-    kja_hud03_native::runtime.dump_donors=GetPrivateProfileIntW(L"kja",L"force_bar_donor_dump",0,ini)!=0; // HUD03b: once per DLL lifetime
+    kja_hud03_native::runtime.dump_donors=GetPrivateProfileIntW(L"kja",L"force_bar_donor_dump",0,ini)!=0; // Once per DLL lifetime
     kja_hud03_native::runtime.step_ms=std::clamp(GetPrivateProfileIntW(L"kja",L"force_bar_slide_ms",150,ini),50u,500u);
     log("HUD03 force selector native=%d gl=%d slide_ms=%u",int(kja_hud03_native::runtime.enabled),int(kja_hud03_native::runtime.gl),
         unsigned(kja_hud03_native::runtime.step_ms));
@@ -2073,7 +2140,7 @@ void initialize() {
     kja_grip_native::dominion_marker=kja_forcepwr13::offence01::dominion_marker;
     rag01_visible::impactKnock=kja_forcepwr13::corpse_impact;
     kja_grip_native::throw_knockdown=kja_cr02_bridge::op_red_effect; // CRUSH02/KNOCK: one native knockdown source
-    kja_grip_native::verbose=GetPrivateProfileIntW(L"kja",L"grip_verbose",0,ini)!=0; // PT6 C4 (Claude 2026-10-05): k2_hold skip lines
+    kja_grip_native::verbose=GetPrivateProfileIntW(L"kja",L"grip_verbose",0,ini)!=0; // k2_hold skip lines
     kja_enemy::runtime.grip_defer_death=kja_grip_native::defer_death;
     kja_mdrag13s1::rag01_grip_pose=kja_grip_native::owns_grip_pose;
     rag01_visible::protected_native_target=kja_throwfix02_host::protected_target;
@@ -2088,7 +2155,7 @@ void initialize() {
     kja_enemy::runtime.gripctrl_native_hold02=scene_safe_grip_impact;
     kja_enemy::runtime.forcepwr_mask=kja_forcepwr13::mark;
     kja_enemy::runtime.pushdist_transport=kja_forcepwr13::pushdist_transport;
-    // STUNBLOCK13O v001 (Claude 2026-11-15): the K2 effect word of a contacted creature for CB01 (stunblock_STUNBLOCK13O_v001.h).
+    // The K2 effect word of a contacted creature for CB01 (stunblock_STUNBLOCK13O_v001.h).
     static_assert(kja_stunblock13o::Knockdown==uint32_t(KJA_NPC_E_KNOCKDOWN)&&kja_stunblock13o::Helpless==uint32_t(KJA_NPC_E_HELPLESS)&&
         kja_stunblock13o::Feared==uint32_t(KJA_NPC_E_FEARED)&&kja_stunblock13o::Choked==uint32_t(KJA_NPC_E_CHOKED_STUN01)&&
         kja_stunblock13o::Whirl==kja_forcepwr13_wire::Whirl,"STUNBLOCK13O: NPC effect word bits");
@@ -2102,14 +2169,14 @@ void initialize() {
         const uintptr_t c=kja_enemy_native::creature(id);return c?rt.read_effects(c):0u;};
     kja_crush_native::ground_choke=GetPrivateProfileIntW(L"kja",L"force_choke_ground",1,ini)!=0;
     log("CRUSH02 ground force_choke_ground=%d clip=choke source=loaded_model receipt=ordinary_controller",int(kja_crush_native::ground_choke));
-    kja_crush_native::configure_air(ini,log); // CHOKEAIR13N
+    kja_crush_native::configure_air(ini,log);
     kja_enemy::runtime.crush_prepare=kja_crush_native::prepare;
     kja_enemy::runtime.crush_stop=kja_crush_native::stop;
     kja_enemy::runtime.crush_forget=kja_crush_native::forget;
     kja_npc_pose::crush_mix=kja_crush_native::mix;
     kja_pose::crush_player357=kja_crush_native::player_weight357;
     kja_npc_pose::crush_committed=kja_crush_native::committed;
-    // HUDWHY01 (Claude 2026-10-04): FORCETIER01's native-resource icons share HUD03's ACTION0 donor check; when that refuses
+    // FORCETIER01's native-resource icons share HUD03's ACTION0 donor check; when that refuses
     // (live: donor1 parent!=0) the bar drew empty frames. Default to the extracted K2 icon files; opt in with force_bar_native_icons=1.
     if(GetPrivateProfileIntW(L"kja",L"force_bar_native_icons",0,ini)!=0)kja_wheel_text::draw_native_icons=kja_force_gl_icons::draw;
     kja_heal01::self_actions=GetPrivateProfileIntW(L"kja",L"force_self_actions",1,ini)!=0;
@@ -2143,12 +2210,12 @@ void initialize() {
     }
     log("HEAL01 config source_v001 self_actions=%d audit=%d hooks=%d effect_owner=K2 pose_observer=independent",
         int(kja_heal01::self_actions),int(kja_heal01::enabled),int(heal01_hooks));
-    kja_force02::ignore_armor=GetPrivateProfileIntW(L"kja",L"force_ignore_armor",1,ini)!=0; // Claude 2026-10-04: director
+    kja_force02::ignore_armor=GetPrivateProfileIntW(L"kja",L"force_ignore_armor",1,ini)!=0;
     kja_force02::fallback_range=float(std::clamp(int(GetPrivateProfileIntW(L"kja",L"force_range_fallback_m",15,ini)),2,60));
     {wcsncpy_s(kja_wheel_text::icon_dir,ini,_TRUNCATE);wchar_t* slash=wcsrchr(kja_wheel_text::icon_dir,L'\\');if(slash){slash[1]=0;wcscat_s(kja_wheel_text::icon_dir,L"kja_force_icons\\");}else kja_wheel_text::icon_dir[0]=0;}
-    kja_wheel_text::stems=kja_force02::icon_stems;kja_wheel_text::report=hud03_log; // DROIDWHEEL01 v001: droid keys -> r_<native icon>.rgba
+    kja_wheel_text::stems=kja_force02::icon_stems;kja_wheel_text::report=hud03_log; // Droid keys -> r_<native icon>.rgba
     kja_target02::range_m=float(std::clamp(GetPrivateProfileIntW(L"kja",L"target_hold_range_dm",400,ini),10u,400u))/10.f;
-    kja_target02::hold_ms=std::clamp(GetPrivateProfileIntW(L"kja",L"target_aim_hold_ms",600,ini),0u,2000u); // HUD05: 0 = c006 behaviour
+    kja_target02::hold_ms=std::clamp(GetPrivateProfileIntW(L"kja",L"target_aim_hold_ms",600,ini),0u,2000u); // 0 = c006 behaviour
     // INT03 (c008 A1): holstered interaction. Defaults are the C008_PLAN values; only interact_approach=k2 exists in c008.
     kja_int03::report=log;
     kja_int03::cfg.cone_deg=float(std::clamp(GetPrivateProfileIntW(L"kja",L"interact_cone_deg",20,ini),5u,45u));
@@ -2163,7 +2230,7 @@ void initialize() {
         double(kja_int03::cfg.approach_m),double(kja_int03::cfg.cone_deg),double(kja_int03::cfg.facing_deg),double(kja_int03::cfg.range_m),
         double(kja_int03::cfg.manual_release_deg),kja_int03::cfg.timeout_ms,int(kja_int03_hud::enabled));
     // INT04 (c009 r15 items 6-10): lease hand-off (no JA pause, no LIVEDROP), drained/stall hold, the wheel action selector
-    // with its prompt in 3P and FP, exact native dispatch (Open/Use/Talk, Security, tools, Bash with the plasma torch, items),
+    // with its prompt in 3P and FP, exact native dispatch (Open/Use/Talk, Security, tools, Bash with the plasma torch, items).
     // never a forced resume over JA "not clear" (0x10), third-person yaw fast-accept, K2-side retreat, stuck heal.
     kja_int04::report=log;
     kja_int04_flow::cfg.selector=GetPrivateProfileIntW(L"kja",L"interact_selector",1,ini)!=0;
@@ -2196,9 +2263,9 @@ void initialize() {
         int(control.policy.refuse_unsafe),control.policy.yaw_frames,int(int04_retreat_cfg.enabled),control.policy.retreat_ms,
         int(int04_stuck_cfg.enabled),int04_stuck_cfg.window_ms,int04_stuck_cfg.cooldown_ms,int04_stuck_cfg.handback_ms,
         int(int04_stuck_cfg.toggle),double(int04_stuck_cfg.toggle_spread_rad)*57.29578);
-    // INTERACT01 (c010 r19, director: lockers/console in the KIT03 arena): R interact key in Live (holstered + drawn, never an
+    // R interact key in Live (holstered + drawn, never an
     // attack), the native placeable rescue (OpenInventory + K2's own used event 0x19) on an in-reach stall, the KOTOR-mode
-    // observer, hex op labels, the hold trace and GUI edges. [kja] interact01=0 restores v013 exactly.
+    // observer, hex op labels, the hold trace and GUI edges.
     kja_interact01::report=log;kja_interact01::game_thread=game_thread;kja_int04_flow::shown_target=[]{return kja_target02::shown.id;};
     {auto& c=kja_interact01::cfg;
      c.enabled=GetPrivateProfileIntW(L"kja",L"interact01",1,ini)!=0;
@@ -2207,7 +2274,7 @@ void initialize() {
      c.rescue=GetPrivateProfileIntW(L"kja",L"interact_rescue",1,ini)!=0;
      c.rescue_ms=kja_interact01::rescue_ms_for(GetPrivateProfileIntW(L"kja",L"interact_rescue_ms",1500,ini),kja_int04_flow::cfg.hold.stall_ms);
      c.pending_ms=kja_interact01::pending_ms_for(GetPrivateProfileIntW(L"kja",L"interact_rescue_pending_ms",2750,ini),c.rescue_ms,
-                                                 kja_int04_flow::cfg.hold.stall_ms); // v002: K2's own open pending (+0x4A8)
+                                                 kja_int04_flow::cfg.hold.stall_ms); // K2's own open pending (+0x4A8)
      c.reach_m=float(std::clamp(GetPrivateProfileIntW(L"kja",L"interact_rescue_reach_dm",25,ini),10u,30u))/10.f;
      c.dz_m=float(std::clamp(GetPrivateProfileIntW(L"kja",L"interact_rescue_dz_dm",12,ini),5u,20u))/10.f;
      c.settle_ms=std::clamp(GetPrivateProfileIntW(L"kja",L"interact_rescue_settle_ms",750,ini),0u,3000u);
@@ -2216,7 +2283,7 @@ void initialize() {
      c.observe=GetPrivateProfileIntW(L"kja",L"interact_kotor_observe",1,ini)!=0;
      c.trace=GetPrivateProfileIntW(L"kja",L"interact_trace",1,ini)!=0;
      if(!c.enabled){c=kja_interact01::Config{};c.enabled=false;c.key_drawn=c.rescue=c.rescue_kotor=c.observe=c.trace=false;}
-     kja_int03::collect_ops=c.enabled;kja_int04::prompt_prefix=c.enabled?"Click/R":"Click";kja_int03_hud::key_hint=c.enabled;
+     kja_int03::collect_ops=c.enabled;kja_int04::prompt_prefix=c.enabled?bind55::prompt_prefix:"Click"; /* Follows the bound interact key */kja_int03_hud::key_hint=c.enabled;
      if(c.enabled&&c.key_drawn)kja_int03_hud::api.drawn_text=[]()->const char*{return kja_interact01::drawn_text(GetTickCount64());};
      const bool sig_ok=c.enabled&&kja_interact01::check_signatures(kja_throw_trace::enabled);
      if(c.enabled&&!sig_ok)log("INTERACT01 seam disabled why=sig:%08x (rescue off; native dispatch unaffected)",unsigned(kja_interact01::sig.bad));
@@ -2225,17 +2292,17 @@ void initialize() {
         int(c.rescue),c.rescue_ms,c.pending_ms,int(c.reach_m*10.f+.5f),int(c.dz_m*10.f+.5f),c.settle_ms,c.cooldown_ms,
         int(c.rescue_kotor),int(c.observe),int(c.trace),sig_ok?"ok":c.enabled?"mismatch":"off",int(kja_throw_trace::enabled));}
     debug_form_vk=GetPrivateProfileIntW(L"kja",L"debug_form_vk",0,ini);if(debug_form_vk>254)debug_form_vk=0;
-    kja_freeze02_bridge::config(ini); // FREEZE02 v001: [kja] freeze02 (default 0 = INT04 v001 Stuck unchanged) + freeze02_* keys
-    // v004z (FLOURISH): [kja] flourish=0 leaves X to K2 (the JA pose then never yields to it); flourish_ignite=0 keeps the
+    kja_freeze02_bridge::config(ini); // [kja] freeze02 + freeze02_* keys
+    // flourish_ignite=0 keeps the
     // blade in the JA state during K2's flourish; flourish_in_ms / flourish_out_ms / flourish_ms (K2's g?w1 lasts 1.5 s).
     flourish_cfg.enabled=GetPrivateProfileIntW(L"kja",L"flourish",1,ini)!=0;
     flourish_cfg.running=GetPrivateProfileIntW(L"kja",L"flourish_run",1,ini)!=0;
-    flourish_cfg.draw_free=GetPrivateProfileIntW(L"kja",L"flourish_draw_free",1,ini)!=0; // DRAWMOVE53
+    flourish_cfg.draw_free=GetPrivateProfileIntW(L"kja",L"flourish_draw_free",1,ini)!=0;
     flourish_cfg.ignite=GetPrivateProfileIntW(L"kja",L"flourish_ignite",1,ini)!=0;
     flourish_cfg.in_s=std::clamp(int(GetPrivateProfileIntW(L"kja",L"flourish_in_ms",200,ini)),20,1000)/1000.0;
     flourish_cfg.out_s=std::clamp(int(GetPrivateProfileIntW(L"kja",L"flourish_out_ms",250,ini)),20,1000)/1000.0;
     flourish_cfg.length_s=std::clamp(int(GetPrivateProfileIntW(L"kja",L"flourish_ms",1500,ini)),500,5000)/1000.0;
-    // PT6 FL04-2 (Claude 2026-10-05): FLOURISH04 change 2, the director's custom clip is the Live flourish. flourish_custom:
+    // flourish_custom:
     // 0 = stock g?w1 row, 1 = the custom patch's *_upper clip over K2's ready base (default; the look approved in KOTOR
     // mode), 2 = full-body kpm_*. flourish_ms now caps only the stock row; a custom clip holds to its own end, capped by
     // flourish_max_ms (alternate = 6.0 s).
@@ -2251,8 +2318,8 @@ void initialize() {
     for(int k=0;k<2;++k){debug_script_vk[k]=!qa_script_hotkeys?0:GetPrivateProfileIntW(L"kja",k?L"debug_script2_vk":L"debug_script_vk",0,ini);if(debug_script_vk[k]>254)debug_script_vk[k]=0;
         wchar_t w[17]{};GetPrivateProfileStringW(L"kja",k?L"debug_script2":L"debug_script",L"",w,17,ini);
         for(int c=0;c<16&&w[c];++c)debug_script[k][c]=(w[c]<128)?char(w[c]):'_';}
-    testkit_vk=GetPrivateProfileIntW(L"kja",L"testkit_vk",0,ini); // TESTKIT01 v001: TEST ONLY, default off
-    if(testkit_vk>254||testkit_vk==VK_ESCAPE)testkit_vk=0; // C007 v002 (L10): toggle/pause are checked after INPUT01 resolved them
+    testkit_vk=GetPrivateProfileIntW(L"kja",L"testkit_vk",0,ini); // TEST ONLY, default off
+    if(testkit_vk>254||testkit_vk==VK_ESCAPE)testkit_vk=0; // (L10): toggle/pause are checked after INPUT01 resolved them
     if(testkit_vk){testkit_kit=kja_testkit::default_kit();testkit_hide=GetPrivateProfileIntW(L"kja",L"testkit_hide_message",0,ini)!=0;
         wchar_t w[512]{};GetPrivateProfileStringW(L"kja",L"testkit_items",L"",w,512,ini);
         if(w[0]){char a[512]{};for(int c=0;c<511&&w[c];++c)a[c]=(w[c]<128)?char(w[c]):'?';
@@ -2261,7 +2328,7 @@ void initialize() {
     if(GetPrivateProfileIntW(L"kja",L"attack_gate",1,ini)){kja_attack_gate::refuse=refuse_player_attack;
         if(!kja_attack_gate::install(0x568540))log("v004v attack gate rejected (site bytes differ); K2 may queue player rounds");}
     kja_blade13k::configure(false,game_thread,blade13k_player_part,[](const char* line){log("%s",line);}); // retired slab-producing model pass
-    kja_blade13l::fill_any=GetPrivateProfileIntW(L"kja",L"blade13m_fill_any",1,ini)!=0; // BLADE13M (13m): 0 = the 13l zero-area-only rule
+    kja_blade13l::fill_any=GetPrivateProfileIntW(L"kja",L"blade13m_fill_any",1,ini)!=0; // (13m): 0 = the 13l zero-area-only rule
     kja_blade13l::configure(GetPrivateProfileIntW(L"kja",L"blade13l_steady_core",1,ini)!=0,game_thread,
         blade13k_player_part,[](const char* line){log("%s",line);});
     if(GetPrivateProfileIntW(L"kja",L"saber_gate",1,ini)){kja_saber_gate::owned_state=saber_owned;
@@ -2284,15 +2351,15 @@ void initialize() {
             host.foreground&&kja_script::reason(kja_script::read(),host.player_valid)==KJA_SCRIPT_NONE;
     };
     kja_eai05_k2::rt.cue_sound=[](const char* name,kja_vec3 pos)->bool{return kja_vfx_native::sound(name,pos);};
-    kja_lethality_native::melee_default(ini,kja_eai05::enemy03_contact_rolls(),log,kja_eai05_k2::rt.enabled); // DAMAGE01 v002/v004: key absent -> preset decides D8 (v004: humanoid-only without [kja] capability)
-    kja_enemy::runtime.trig01_move=trig01_npc; // TRIG01 v001: owned-NPC commits run K2's subarea update first ([kja] native_triggers_npcs)
-    // ENEMYAI04 (R16 item 9): [kja] npc_takeover_ready=1 lets ENEMY01/02/03/DROID01 own NPCs in every MODRT01-READY/ENGAGED
+    kja_lethality_native::melee_default(ini,kja_eai05::enemy03_contact_rolls(),log,kja_eai05_k2::rt.enabled);
+    kja_enemy::runtime.trig01_move=trig01_npc; // Owned-NPC commits run K2's subarea update first ([kja] native_triggers_npcs)
+    // (R16 item 9): [kja] npc_takeover_ready=1 lets ENEMY01/02/03/DROID01 own NPCs in every MODRT01-READY/ENGAGED
     // module besides npc_takeover_modules (plcaa); [kja] enemy_tactics names the dynamic ranged-tactics table. Defaults 0/empty.
     kja_enemyai04::configure(ini,directory,&log);
     if(kja_enemyai04::settings.takeover_ready)kja_enemy::runtime.module_ready=[](const char* m){
         return kja_enemyai04::gate(module_rt.enabled,module_rt.phase==kja_modrt::Phase::ready,module_rt.module,m);};
     vfx01.tank_source=&kja_cr02_bridge::tank_profile;
-    vfx01.npc_source=[](uint32_t id,uint32_t epoch,kja_loadout& load,uintptr_t& cc){return kja_enemy::runtime.visual_source(id,epoch,load,cc);}; // ENEMY01 v002 ([kja] npc_takeover, default 0)
+    vfx01.npc_source=[](uint32_t id,uint32_t epoch,kja_loadout& load,uintptr_t& cc){return kja_enemy::runtime.visual_source(id,epoch,load,cc);}; // ([kja] npc_takeover, default 0)
     if(kja_enemy::runtime.enabled){
         auto& enemy=kja_enemy::runtime;
         enemy.update_dependents=update_dependents;enemy.collect=collect_attachments;enemy.saber_fix=saber_ring_fix;enemy.gob_match=gob_match;
@@ -2303,7 +2370,7 @@ void initialize() {
             kja_cb_gate::observed=[](uintptr_t c,uintptr_t){kja_enemy::runtime.native09_observe(c);};kja_enemy::wire_cb01();
         }
     }
-    // ECHANI01 v001 (Claude 2026-10-07, R17 items 13/16): duel session (Min1HP guard, floors -> JA stand-down), K2 forfeit
+    // Duel session (Min1HP guard, floors -> JA stand-down), K2 forfeit
     // rules on the JKA-mode paths (CB01 weapon contacts, bridge-originated casts through L3, FP02 ranks). Inert unless an
     // echani_duel profile is owned or K2 posts SetForfeitConditions. Lines: "ECHANI01 config|seams|forfeit|duel|yield|veto|cast".
     kja_melee_native::configure(directory);
@@ -2334,8 +2401,8 @@ void initialize() {
     log("OBERONGRAB config v001 grab=%d hand_cut=%d tracking=%d sync=%d threshold_hp=20 legacy_rancor=preserved",int(kja_cr02_bridge::r2::oberon_on),int(kja_cr02_bridge::r2::slice_on),int(kja_cr02_bridge::layer.oberon_tracking),int(kja_cr02_bridge::r2::sync_on));
     combat_stream.held_saber=kja_cr02_bridge::r2::held_saber;
     combat_stream.held_saber_result=kja_cr02_bridge::r2::slice;
-    { // TOPSTAB13N (TOPSTAB13M v001 observer): one K2 burst at the contact of a stamped creature top-stab, chained after the slice observer above.
-      // K2 keeps the director-approved AUTOMATIC HIT for a stamped top-stab (no automatic critical: the zakkeg must stay a difficult fight).
+    { // One K2 burst at the contact of a stamped creature top-stab, chained after the slice observer above.
+
         const bool ts13_burst=GetPrivateProfileIntW(L"kja",L"topstab13m_burst",1,ini)!=0;const UINT ts13_vfx=GetPrivateProfileIntW(L"kja",L"topstab13m_burst_vfx",4003,ini);
         kja_ts13_native::install(combat_stream.held_saber_result,ts13_burst,ts13_vfx,&log);
         log("TOPSTAB13N bridge config v001 burst=%d burst_vfx=%u observer=chained_after_rancor02_slice result=automatic_hit critical=off",int(ts13_burst),unsigned(ts13_vfx));
@@ -2347,7 +2414,7 @@ void initialize() {
     kja_cr02_bridge::rider_ms=kja_cr02_bridge::rancor01?std::max(1000u,std::min(60000u,r1_ride)):0u;
     log("RANCOR01 config source_v001 enabled=%d rider_ms=%u damage=k2_d20 pressure=table choke=owned_clip",
         int(kja_cr02_bridge::rancor01),unsigned(kja_cr02_bridge::rider_ms));
-    kja_cr02_bridge::configure(ini,directory,&log); // CREATURE02 v001 (H-K2-5): [kja] creature02=<rows file>; absent = off
+    kja_cr02_bridge::configure(ini,directory,&log); // (H-K2-5): [kja] creature02=<rows file>; absent = off
     kja_cr02_bridge::layer.borhek_gp1110=GetPrivateProfileIntW(L"kja",L"borhek_gp1110",1,ini)!=0;
     kja_hud02::runtime.borhek_target=[](uint32_t id){
         const auto& l=kja_cr02_bridge::layer;const int i=l.slot_of(id);
@@ -2370,8 +2437,8 @@ void initialize() {
     kja_eai06::configure(ini,directory,&log); // ENEMYAI06 source-only defaults; no K2 rule changes
     kja_e08b_native::configure(ini,directory,&log);
     kja_scaleall::configure(ini,&log);
-    kja_sion13q_native::configure(ini,&log); // SCALEALL01: [kja] scaleall01 (default 1), after the ENEMYAI08B boss inventory
-    kja_lethality_min1::install(log); // DAMAGE01 v003: [kja] lethality_min1hp_guard (preset native/intense = 2), CB01 after_in_hit seam
+    kja_sion13q_native::configure(ini,&log); // [kja] scaleall01 (default 1), after the ENEMYAI08B boss inventory
+    kja_lethality_min1::install(log); // [kja] lethality_min1hp_guard (preset native/intense = 2), CB01 after_in_hit seam
     // INT04: the Bash waiver on both KJA combat gates, around whichever predicates were installed above.
     kja_attack_gate::waive=int04_attack_waive;
     if(kja_cb_gate::suppress&&kja_cb_gate::suppress!=int04_round_gate){int04_round_inner=kja_cb_gate::suppress;kja_cb_gate::suppress=int04_round_gate;}
@@ -2389,7 +2456,7 @@ void initialize() {
     blaster02_arms.configure(ini);blaster02_arms.diag=&log;
     log("FPPOLISH1 longgun_both enabled=%d TPBLEND01_support_fire=1 native_kotor_pose=unchanged",int(blaster02_arms.longgun_both));
     third_person_actions.configure(ini);third_person_actions.native.diag=&log;
-    vfx01.npc_muzzle=GetPrivateProfileIntW(L"kja",L"blaster02_npc_arms",0,ini)!=0; // NPCARMS01: default-off NPC hand hook path
+    vfx01.npc_muzzle=GetPrivateProfileIntW(L"kja",L"blaster02_npc_arms",0,ini)!=0; // Default-off NPC hand hook path
     blaster02_arms.pose_ready=[](uintptr_t g){
         const bool ok=pose_stream.cache.gob==g&&pose_stream.cache.identity();
         if(kja_blaster13j::trace){static uintptr_t og=0;static uint32_t gen=0;static int prior=-1;
@@ -2407,9 +2474,9 @@ void initialize() {
      if(kja_perf106::perf01::on)log("PERF01 slow-frame breadcrumbs on slow_ms=%.0f",kja_perf106::perf01::slow_ms);}
     gunplay01_configure(ini);vfx01.gunplay_disruptor=gunplay01_disruptor;
     orbit01_configure(ini); // after the existing world-effects overlay is chained
-    blaster13n_configure(ini); // BLASTER13N v001: after GUNWORLD01 / ORBIT01 chained their overlays
+    blaster13n_configure(ini); // After GUNWORLD01 / ORBIT01 chained their overlays
     barrel1_configure(ini); // FPPOLISH1 A
-    kja_throw::original=GetPrivateProfileIntW(L"kja",L"saber_throw_original",1,ini)!=0; // SABERTHROW01 v002, before VFX configuration
+    kja_throw::original=GetPrivateProfileIntW(L"kja",L"saber_throw_original",1,ini)!=0; // Before VFX configuration
     sabervfx02::configure(ini); // SABERVFX02 source-qualified trail gate; unsupported effects stay off
     fpsound1_configure(ini); // FPPOLISH1 B
     forcevisible139_host::configure(ini);
@@ -2420,7 +2487,7 @@ void initialize() {
     sabervfx03c::configure(ini); // SABERVFX03 fixed staff/NPC histories, optional analytic throw
     sabervfx03c::configure_look05(ini); // SABERVFX05 scoped shipped-texture throw look; gameplay unchanged
     sabervfx03c::configure_motion06(ini); // SABERVFX06 timestamped presentation; preserves look 2
-    { // EXIT355 (director Nov 29 2026: "I just had a runtime error when I tried to close the game"): at shutdown K2 clears a script stack after the
+    { // At shutdown K2 clears a script stack after the
       // object that owns its values became abstract, and the abstract call ends in the runtime error box. Skip exactly that call.
         static const unsigned char expected[5]={0x8b,0x50,0x18,0xff,0xd2};auto* site=reinterpret_cast<unsigned char*>(0x6ff3ab);
         static const unsigned char stub[]={0x8b,0x50,0x18,0x81,0xfa,0xd1,0xd3,0x91,0x00,0x74,0x02,0xff,0xe2,0xc2,0x08,0x00}; // mov edx,[eax+18h]; cmp edx,_purecall; je skip; jmp edx; skip: ret 8
@@ -2435,10 +2502,10 @@ void initialize() {
         log("EXIT355 script_stack_guard=%d",int(done));
     }
     sabervfx03b::configure(ini); // SABERVFX03 successful DISM04 cap presentation
-    slice13n::configure(ini); // SLICE13N: after SABERVFX01 (chains its saber_feedback verdict, same arguments) and SABERVFX03; chains the HUD02 overlay
+    slice13n::configure(ini); // After SABERVFX01 (chains its saber_feedback verdict, same arguments) and SABERVFX03; chains the HUD02 overlay
     sabervfx03::configure(ini); // SABERVFX03 accepted-event feel, route c
     hitfx01::configure(ini); // HITFX01 confirmed creature damage, independent comfort switches
-    crsaber13n_fx::configure(ini); // CRSABER13N v001: kick + blade flash on every K2-accepted big-creature saber hit (after SABERVFX03)
+    crsaber13n_fx::configure(ini); // Kick + blade flash on every K2-accepted big-creature saber hit (after SABERVFX03)
     kja_specialrc::configure(ini);
     {const bool pb=GetPrivateProfileIntW(L"kja",L"power_blast_vfx01",0,ini)!=0;
      const bool light=GetPrivateProfileIntW(L"kja",L"power_blast_light01",0,ini)!=0;
@@ -2446,15 +2513,15 @@ void initialize() {
      log("PBLAST01 config source_v001 enabled=%d light=%d gunplay_assets=%d world_hook_required=1",int(pb),int(light),int(vfx01.gunplay_mode_assets));}
     vfx01.blaster02_warm_enabled=GetPrivateProfileIntW(L"kja",L"blaster02_prewarm",0,ini)!=0;
     vfx01.fp_accept=fpvm01_accept;
-    vfx01.blaster02_fire=[](const kja_vfx_event& e,const kja_loadout& gear){barrel1_fire(e,gear);blaster02_arms.shot(e,gear);kja_enemy::runtime.fire(e);fpsound1_fire(e,gear);fpweap02_fire(e,gear);fpvm01_fire(e,gear);third_person_actions.fire(e,gear);}; // FPWEAP02: + FP recoil
-    vfx01.fp_swing=fpweap02_swing;vfx01.fp_converge=fpweap02_converge; // FPWEAP02 (QW3 melee ATTACK, QW4 bolt convergence); inert while the layer is off
+    vfx01.blaster02_fire=[](const kja_vfx_event& e,const kja_loadout& gear){barrel1_fire(e,gear);blaster02_arms.shot(e,gear);kja_enemy::runtime.fire(e);fpsound1_fire(e,gear);fpweap02_fire(e,gear);fpvm01_fire(e,gear);third_person_actions.fire(e,gear);}; // + FP recoil
+    vfx01.fp_swing=fpweap02_swing;vfx01.fp_converge=fpweap02_converge; // (QW3 melee ATTACK, QW4 bolt convergence); inert while the layer is off
     vfx01.blaster02_phase=[](int phase,unsigned weapon){blaster02_frames.mark(static_cast<kja_blaster02::Phase>(phase),weapon);};
-    vfx01.enabled=GetPrivateProfileIntW(L"kja",L"vfx01",0,ini)!=0;vfx01.diag=&log; // v004z5 diagnostic
+    vfx01.enabled=GetPrivateProfileIntW(L"kja",L"vfx01",0,ini)!=0;vfx01.diag=&log;
     if(vfx01.enabled)log("v004z VFX01b vfx01=1 (mapping KotorJABridge.vfx02 v2; \"kja vfx status\")");
-    // MINES01 v001 (v017 lane, director 2026-10-08 20:45): detected mines are INT03/INT04 targets in JKA 3P and FP (K2's own
+    // Detected mines are INT03/INT04 targets in JKA 3P and FP (K2's own
     // Disable Mine / Recover Mine, its Demolitions rolls, animation, timing bar and failure detonation; FPCONT01/FPV08 keep FP
     // through the INT04 lease), and a player blaster bolt that passes through a detected mine's volume asks K2 to fire that
-    // trap exactly as AIActionDisarmMine's failure does (K2 decides damage, area and targets). [kja] mines01=0 = v015 exactly.
+    // trap exactly as AIActionDisarmMine's failure does (K2 decides damage, area and targets).
     {auto& m=kja_mines01::cfg;kja_mines01::report=log;kja_mines01::game_thread=game_thread;
      m.enabled=GetPrivateProfileIntW(L"kja",L"mines01",1,ini)!=0;
      m.interact=GetPrivateProfileIntW(L"kja",L"mines01_interact",1,ini)!=0;
@@ -2490,16 +2557,17 @@ void initialize() {
     kja_pose::form01_configure(directory);
     party02_enabled=GetPrivateProfileIntW(L"kja",L"party_continuous",0,ini)!=0;
     pose_stream.feedback_log=log;
-    pose_stream.configure(ini); // THROWANIM
+    pose_stream.configure(ini);
     dlgpose13s_configure(ini);
     formstance01_configure(ini,directory);
-    {   // UNARMED355
+    {
         namespace u=kja_unarmed355;
         u::enabled=GetPrivateProfileIntW(L"kja",L"unarmed355",1,ini)!=0;
         u::strike_weight=double(std::clamp(int(GetPrivateProfileIntW(L"kja",L"unarmed355_strike_pct",100,ini)),0,100))/100.;
         u::guard_weight=double(std::clamp(int(GetPrivateProfileIntW(L"kja",L"unarmed355_guard_pct",85,ini)),0,100))/100.;
         u::logger=log;
-        kja_specialrc::hint355_on=int(GetPrivateProfileIntW(L"kja",L"unarmspec355_hint",1,ini));unarmspec355_hint=kja_specialrc::hint355; // UNARMSPEC355
+        u::rigid_head=GetPrivateProfileIntW(L"kja",L"rigid_head",1,ini)!=0; // As the pose policy
+        kja_specialrc::hint355_on=int(GetPrivateProfileIntW(L"kja",L"unarmspec355_hint",1,ini));unarmspec355_hint=kja_specialrc::hint355;
         u::player=[]()->uint32_t{return polled_equipment.player_id;};
         u::bare=[](uint32_t id)->bool{
             if(!id)return polled_equipment.right.weapon_class==KJA_W_NONE&&polled_equipment.left.weapon_class==KJA_W_NONE&&
@@ -2509,15 +2577,19 @@ void initialize() {
         };
         u::fighting=[](uint32_t id)->bool{
             if(!id)return (output.flags&KJA_K2_IN_COMBAT)!=0;
-            auto& rt=kja_enemy::runtime;const int i=rt.owner.find_owning(id);return i>=0&&rt.slot[i].grant.hp>0&&rt.slot[i].active_echo;
+            // A granted ALLY
+            // takes the K2 unarmed guard only while the party is in combat (the player's rule); enemies keep it while they echo.
+            auto& rt=kja_enemy::runtime;const int i=rt.owner.find_owning(id);if(i<0||rt.slot[i].grant.hp<=0||!rt.slot[i].active_echo)return false;
+            return !kja_companion::ally(rt.slot[i].grant)||(output.flags&KJA_K2_IN_COMBAT)!=0;
         };
         log("UNARMED355 enabled=%d strike=%.2f guard=%.2f clips=%d keys=%d",u::enabled,u::strike_weight,u::guard_weight,int(sizeof(u::clips)/sizeof(u::clips[0])),int(sizeof(u::keys)/sizeof(u::keys[0])));
+        log("UNARMHEAD55 v001 rigid_head=%d ally_guard=party_combat",int(u::rigid_head));
     }
-    {   // FOOTSTEP01 v001 (R19, director 2026-10-07 "fix it the same way, i dont hear them in game"): K2's own PlayFootstep
+    { // K2's own PlayFootstep
         // 0x00765E90 on JA's foot contacts (pose v2 reserved[0]) for the Live player and owned NPCs. No call-site patch.
         namespace fs=kja_footstep_native;
-        fs::cfg.enabled=GetPrivateProfileIntW(L"kja",L"footstep01",1,ini)!=0;          // 0 = inert (no view, no native call)
-        fs::cfg.npc=GetPrivateProfileIntW(L"kja",L"footstep01_npc",1,ini)!=0;          // 0 = player slot only
+        fs::cfg.enabled=GetPrivateProfileIntW(L"kja",L"footstep01",1,ini)!=0; // 0 = inert (no view, no native call)
+        fs::cfg.npc=GetPrivateProfileIntW(L"kja",L"footstep01_npc",1,ini)!=0; // 0 = player slot only
         fs::cfg.native_skip=GetPrivateProfileIntW(L"kja",L"footstep01_native_skip",1,ini)!=0;
         fs::cfg.max_burst=std::clamp(int(GetPrivateProfileIntW(L"kja",L"footstep01_max_burst",2,ini)),1,4);
         fs::cfg.min_mps=float(std::clamp(int(GetPrivateProfileIntW(L"kja",L"footstep01_min_cms",30,ini)),0,500))/100.f;
@@ -2527,19 +2599,19 @@ void initialize() {
     }
     cast_blend_enabled=GetPrivateProfileIntW(L"kja",L"force_cast_blend",1,ini)!=0;
     log("CASTOBS01 config enabled=%d supported=Lightning native_clip_required=1",int(cast_blend_enabled));
-    // PT6 B2 (Claude 2026-10-05): DEFORM-1 step 4a, rigid_girdle (Lane D's RigPolicy; [kja] rigid_girdle, default 1) from
+    // 1 step 4a, rigid_girdle from
     // the same policy object, so the A/B state is visible at init.
     log("THROWANIM pose constraints: rigid_fingers=%d rigid_head=%d head_follow=%.2f head_max_deg=%.0f rigid_girdle=%d",int(pose_stream.policy.rigid_fingers),
         int(pose_stream.policy.rigid_head),pose_stream.policy.head_follow,pose_stream.policy.head_max*180/kja_pose::pi,int(pose_stream.policy.rigid_girdle));
-    {char arms02[160]{};kja_arms02::describe(arms02,sizeof(arms02));log("ARMS02 config %s (1 = player, 2 = player + JA-posed NPCs)",arms02);} // ARMS02 (Claude 2026-10-07)
+    {char arms02[160]{};kja_arms02::describe(arms02,sizeof(arms02));log("ARMS02 config %s (1 = player, 2 = player + JA-posed NPCs)",arms02);}
     {const auto& sg=kja_sabergrip::config;log("SABERGRIP01 config saber_grip=%d lo_deg=%.0f hi_deg=%.0f pivot_mm=%.0f (0 = v017 hand-rigid hilts, 1 = JA reverse-grip swing, 2 = JA tag blade always)",
-        sg.mode,sg.lo*180/kja_pose::pi,sg.hi*180/kja_pose::pi,sg.pivot_m*1000);} // SABERGRIP01 (Claude 2026-10-10)
+        sg.mode,sg.lo*180/kja_pose::pi,sg.hi*180/kja_pose::pi,sg.pivot_m*1000);}
     kja_playdroid_native::configure(ini,directory,game_thread);
     log("DROIDWHEEL01 config v001 playdroid01=%d feats=%d icons=r_<native icon>.rgba then <row>.rgba (learned powers: <row>.rgba only) native_icons=%d",
         int(kja_playdroid_native::enabled),int(kja_playdroid_native::feats),int(kja_wheel_text::draw_native_icons!=nullptr));
-    {   // DROIDSND01 v002 (R19, director 2026-10-07 "t3m4 doesn't have his moving servo sounds when in jka movement mode"):
-        // call-site rewrite(s) in CSWCCreature::Update; exact EXE gate already passed. [kja] droidsnd01=0 = no patch at all;
-        // droidsnd01_anim=1 opts in to the animator feed (HK-47/step droids; default 0, site not proven for the Live player);
+    {
+        // call-site rewrite(s) in CSWCCreature::Update; exact EXE gate already passed. [kja] droidsnd01=0 = no patch at all.
+        // droidsnd01_anim=1 opts in to the animator feed (HK-47/step droids; default 0, site not proven for the Live player).
         // droidsnd01_anim_gate=0 drops only the client-animation class gate.
         namespace ds=kja_droidsnd2_native;
         ds::cfg.enabled=GetPrivateProfileIntW(L"kja",L"droidsnd01",1,ini)!=0;
@@ -2557,22 +2629,22 @@ void initialize() {
     mask_keys=GetPrivateProfileIntW(L"kja",L"mask_keys",1,ini)!=0;
     const bool minedoor01_enabled=native_enabled&&GetPrivateProfileIntW(L"kja",L"minedoor01",1,ini)!=0;
     log("MINEDOOR01 tutorial callback=%s",minedoor01_enabled?kja_minedoor01::install(game_thread,log):"disabled");
-    // THROWNATIVE v001: throw_mode 2 = KOTOR's native Lightsaber Throw (default), 1 = JA throws its own saber only while
     // K2 knows and can pay for the power, 0 = ungated (old behaviour, test only). throw_button = JA-routed mouse button
     // index (1 = Mouse2 = JKA alt attack), throw_range_dm (140 = 14 m, under the 15 m native range), throw_cone_deg (20).
+
     {UINT m=GetPrivateProfileIntW(L"kja",L"throw_mode",KJA_THROW_MODE_NATIVE,ini);kja_throw::rt.mode=m<=2?int(m):KJA_THROW_MODE_NATIVE;
      UINT b=GetPrivateProfileIntW(L"kja",L"throw_button",1,ini);kja_throw::rt.button=b<5?b:1;
      UINT r=GetPrivateProfileIntW(L"kja",L"throw_range_dm",140,ini);kja_throw::rt.range_m=(r>=10&&r<=150?float(r):140.f)/10.f;
      UINT c=GetPrivateProfileIntW(L"kja",L"throw_cone_deg",20,ini);kja_throw::rt.cone_deg=c>=2&&c<=60?float(c):20.f;}
-    // THROWMOVE01 (Claude 2026-10-31; director: "when throwing the lightsaber it makes the player get stuck in place"):
     // saber_throw_move 1 (default) = the native throw window keeps JA locomotion like an F-cast; 0 = the THROWNATIVE hold.
+
     if(kja_throw::original)kja_throw::rt.mode=KJA_THROW_MODE_NATIVE; // supersedes legacy throw_mode while enabled
     throw_upper13k=GetPrivateProfileIntW(L"kja",L"saber_throw_upper_move13k",1,ini)!=0;
     throw_move=(!kja_throw::original||throw_upper13k)&&GetPrivateProfileIntW(L"kja",L"saber_throw_move",1,ini)!=0;
     log("THROWMOVE13K config enabled=%d move=%d upper=K2_observed root_legs=JA hooks=K2 flight_damage_return=K2",int(throw_upper13k),int(throw_move));
     log("SABERTHROW01 original v002 enabled=%d body=%s flight=K2 trail=K2 return=K2 in_flight=1 JA_launch=off analytic=off hits=K2_native RMB=range_throw_close_special",int(kja_throw::original),kja_throw::original&&throw_move?"K2_upper_JA_lower":"K2");
     log("THROWMOVE01 saber_throw_move=%d (1 = move during a native saber throw, 0 = THROWNATIVE hold)",int(throw_move));
-    // SPEED01 v001: [kja] speed01=1 publishes the K2 player's movement factor (GetMovementRateFactor 0x00576610) and the
+    // [kja] speed01=1 publishes the K2 player's movement factor (GetMovementRateFactor 0x00576610) and the
     // Force Speed tier to JA; speed01_spells = spells.2da row:tier (1 Burst, 2 Knight, 3 Master); Override rows are data.
     {speed01.enabled=GetPrivateProfileIntW(L"kja",L"speed01",1,ini)!=0;wchar_t w[128]{};
      GetPrivateProfileStringW(L"kja",L"speed01_spells",L"8:1,34:2,37:3",w,128,ini);kja_speed_native::parse(w,speed01);
@@ -2588,16 +2660,34 @@ void initialize() {
     kja_freelook_bridge02::enabled=freelook02_input.enabled;
     mdcam13s1_configure(ini);
     log("FREELOOK02 config v001 enabled=%d modifier=%s attack_release=physical aim=body",int(freelook02_input.enabled),kja_input::key_name(input01.special("freelook")).c_str());
-    // INTERACT01: R (K2's DefaultAction key) becomes the bridge's interact key in the Action context only (GUI and Classic keep
-    // K2's R). Applied after resolve(), so input01.signature and the JA binds (kja_binds.cfg / kja_input_signature) stay v013's.
-    if(kja_interact01::cfg.enabled){std::string why;interact01_r_bound=kja_input::interact01_bind(input01,0x13,why);
-        log("INTERACT01 %s key=R(0x13) ctx=Action drawn=%d combat=%d rescue=%d ms=%u reach_dm=%d kotor=%d observe=%d sig=%s signature=%u%s%s",
-            interact01_r_bound?"ready":"key unbound",int(kja_interact01::cfg.key_drawn),int(kja_interact01::cfg.key_combat),
+    // R (K2's DefaultAction key) becomes the bridge's interact key in the Action context only (GUI and Classic keep
+    // K2's R).
+    if(kja_interact01::cfg.enabled){std::string why;
+        // Interact on E ([bindings] interact= in kja_gameplay_options.ini wins); Q / E
+        // target previous / next unbound in Live Combat while on their default keys (kja_keymap.ini can bind them; pads keep R3 / L3).
+        int keydef_key=0x12;{wchar_t kf[MAX_PATH],kb[32]{};path(kf,L"kja_gameplay_options.ini");GetPrivateProfileStringW(L"bindings",L"interact",L"",kb,32,kf);
+            std::string ks;for(const wchar_t* p=kb;*p;++p)ks+=char(*p<128?*p:'?');ks=kja_input::trim(ks);if(!ks.empty())keydef_key=kja_input::key_code(ks);}
+        const auto keydef_defaults=kja_input::defaults();
+        for(const char* id:{"targetprev","targetnext"}){int def=-1;for(const auto& x:keydef_defaults)if(x.id==id)def=x.key;
+            for(auto& tb:input01.bindings)if(tb.id==id&&def>0&&def<256&&tb.key==def){
+                const bool to_interact=def==keydef_key;input01.owners[kja_input::Action][def]=to_interact?kja_input::K2:kja_input::Blocked;
+                input01.action[kja_input::Action][def]=to_interact?std::string():"unbound:"+std::string(id);input01.native_action[kja_input::Action][def]=-1;tb.key=-1;
+                log("KEYDEF55 %s unbound in Live Combat (was %s; kja_keymap.ini can bind it; pad unchanged)",id,kja_input::key_name(def).c_str());}}
+        interact01_r_bound=keydef_key>0&&keydef_key<256&&kja_input::interact01_bind(input01,keydef_key,why);
+        if(!interact01_r_bound&&keydef_key!=0x13){log("KEYDEF55 interact=%s refused (%s); interact stays on R",kja_input::key_name(keydef_key).c_str(),why.c_str());
+            interact01_r_bound=kja_input::interact01_bind(input01,0x13,why);}
+        {const std::string kn=interact01_r_bound?kja_input::key_name(input01.special("interact")):std::string("R");
+         _snprintf_s(bind55::prompt_prefix,sizeof bind55::prompt_prefix,_TRUNCATE,"Click/%s",kn.c_str());kja_int04::prompt_prefix=bind55::prompt_prefix;
+         const char* keydef_verbs[4]={"Talk","Open","Disarm","Use"};
+         for(int i=0;i<4;++i)_snprintf_s(kja_int03_hud::key_text[i],sizeof kja_int03_hud::key_text[i],_TRUNCATE,"Click/%s: %s",kn.c_str(),keydef_verbs[i]);
+         _snprintf_s(kja_int04_flow::drawn_key,sizeof kja_int04_flow::drawn_key,_TRUNCATE,"%s",kn.c_str());}
+        log("INTERACT01 %s key=%s ctx=Action drawn=%d combat=%d rescue=%d ms=%u reach_dm=%d kotor=%d observe=%d sig=%s signature=%u%s%s",
+            interact01_r_bound?"ready":"key unbound",kja_input::key_name(input01.special("interact")).c_str(),int(kja_interact01::cfg.key_drawn),int(kja_interact01::cfg.key_combat),
             int(kja_interact01::cfg.rescue),kja_interact01::cfg.rescue_ms,int(kja_interact01::cfg.reach_m*10.f+.5f),
             int(kja_interact01::cfg.rescue_kotor),int(kja_interact01::cfg.observe),kja_interact01::sig.ok?"ok":"mismatch",input01.signature,
             interact01_r_bound?"":" why=",interact01_r_bound?"":why.c_str());}
     md13s1_configure(ini);
-    qs01_configure(ini);if(md13s1_hud)qs01_cfg.force_style=true;qs01_claim_keys(); // QUICKSLOT01 v002: which of 2-7 are ours (after INTERACT01, before maps; the INPUT01 table is not modified)
+    qs01_configure(ini);if(md13s1_hud)qs01_cfg.force_style=true;qs01_claim_keys(); // Which of 2-7 are ours (after INTERACT01, before maps; the INPUT01 table is not modified)
     const auto keybind50_guard=kja_input::menu_key(keybind50_game,"action266");
     const auto keybind50_fall=kja_input::menu_key(keybind50_game,"action267");
     const auto keybind50_ranged=kja_input::menu_key(keybind50_game,"action269");
@@ -2607,7 +2697,7 @@ void initialize() {
     kja_force02::radial_enabled=forcewheel50::use_radial;
     kja_ranged_mode_key::Reserved keybind50_reserved;
     if(keybind50_guard.dik>0||keybind50_fall.dik>0||keybind50_ranged.dik>0){
-        // KEYBIND50: preserve the approved gear keys emitted in the JA config.
+        // Preserve the approved gear keys emitted in the JA config.
         if(bhgear_binding::configured(ini)){
             auto projected=input01;
             for(const auto& gear:bhgear_binding::claim(projected,ini,game_ini)){
@@ -2621,21 +2711,22 @@ void initialize() {
                 GetPrivateProfileIntW(L"kja",L"spawnui02_open_vk",VK_F7,ini),"spawnui02_open_vk");
     }
     ranged_mode_configure(ini,keybind50_ranged,keybind50_reserved);
-    mdcam13s1_claim(ini); // F11: refuse all K2/KJA/bridge conflicts, no keymap header edit
-    tame13n_configure(ini); // TAME13N v001
+    mdcam13s1_claim(ini); // Refuse all K2/KJA/bridge conflicts, no keymap header edit
+    tame13n_configure(ini);
     ordnance_host::flightSteering=ordnance243_player_air_steering;
-    grenade01_configure(ini); // GRENADE01 v001: G grenade key (press swallow like QUICKSLOT01; INPUT01 table untouched)
+    grenade01_configure(ini); // G grenade key (press swallow like QUICKSLOT01; INPUT01 table untouched)
     mdmove13s1_bridge::claim_inputs(ini,keybind50_guard,keybind50_fall,keybind50_reserved);
     kja_bhabil_classic::configure(ini);
     kja_calo_host::configureHunterAim(ini);
-    kja_speeder40::configure(ini); // SPEEDER40
+    kja_speeder40::configure(ini);
     kja_pose::Cache::player_wrist_layer=kja_calo_host::playerWristLayer;
     bhgear02_host::configure(ini);
     companionkit181::configure(ini);
     bhgear02_host::playerJetWristPose=playerjet148_pose::start;
     bhgear02_host::claim(ini);
     kja_input::maps(input01,keymap,filter_map);
-    // merge v004z6 (CM01): C is the shipped JA crouch in both gameplay contexts; the mouse is always native during Classic.
+    bind55_log_bindings(); // Every binding once at start
+    // The mouse is always native during Classic.
     keymap.ja[2][0x2E]=filter_map.ja[2][0x2E]=true;
     memset(keymap.mouse[2],0,sizeof(keymap.mouse[2]));memset(filter_map.mouse[2],0,sizeof(filter_map.mouse[2]));
     kja_throw::rt.button=1; // semantic altattack below is normalized only for the existing native throw adapter
@@ -2657,11 +2748,15 @@ void initialize() {
     if(v104e_hooks)kja_v104e_native::party_down_observer=[] { kja_throwfix02_host::settle(kja_throwfix02::End::companion_down); };
     log("V104E hooks autopause=%s tutorial=%s",v104e_hooks?"armed":"stock",v104e_hooks?"armed":"stock");
     log("INPUT01 resolved signature=%u; JA launcher must use the same keymap/INI (kja keys)",input01.signature);
-    // C007 v002 (L10): the kit key against the RESOLVED Live toggle/pause keys (the INPUT01 keymap wins over the INI vks).
+    log("KEYSIG57 v001 reported=%u routed=%u legacy_freelook=%d (JA binds = the launcher's kja_keys table; KEYALT57 routing kept)",
+        input01.signature,kja_input::keysig57_routed,int(kja_input::keysig57_legacy));
+    if(!kja_input::keysig57_freelook_dropped.empty())log("KEYSIG57 v002 [bind.freelook] key=%s ignored: free look takes LALT, or RALT with confirmed=1 "
+        "(the launcher's JA key table); free look stays unbound",kja_input::keysig57_freelook_dropped.c_str());
+    // (L10): the kit key against the RESOLVED Live toggle/pause keys (the INPUT01 keymap wins over the INI vks).
     if(testkit_vk&&kja_testkit::key_reserved(testkit_vk,toggle_vk,pause_vk)){
         log("TESTKIT01 refused testkit_vk=%u: it is the resolved Live toggle (%u) or pause (%u) key; kit off",testkit_vk,toggle_vk,pause_vk);testkit_vk=0;}
     if(testkit_vk)log("TESTKIT01 armed vk=%u rows=%u hide_message=%d (TEST ONLY)",testkit_vk,testkit_kit.count,int(testkit_hide));
-    if(testkit_vk){kit01_cfg.stealth_rank=GetPrivateProfileIntW(L"kja",L"testkit_stealth_rank",1,ini)!=0; // KIT01 v001
+    if(testkit_vk){kit01_cfg.stealth_rank=GetPrivateProfileIntW(L"kja",L"testkit_stealth_rank",1,ini)!=0;
         kit01_cfg.messages=GetPrivateProfileIntW(L"kja",L"testkit_messages",1,ini)!=0;
         for(int k=0;k<2;++k)if(debug_script_vk[k]==testkit_vk){debug_script_vk[k]=0;
             log("KIT01: debug_script%s_vk=%u equals testkit_vk; that debug script hotkey is disabled",k?"2":"",testkit_vk);}
@@ -2671,15 +2766,15 @@ void initialize() {
                 input01.action[c][sc].c_str(),kja_input::context_name(c));
         log("KIT01 armed key=%s stealth_rank=%d messages=%d (TEST ONLY)",kja_kit01::key_label(testkit_vk).c_str(),
             int(kit01_cfg.stealth_rank),int(kit01_cfg.messages));}
-    fphud02_claim_keys(); // FPHUD02 v001: swap/ChangeChar/menu key caps from the RESOLVED table + F2/F3 party-key claim (table untouched; toggle/pause/debug/testkit keys final here)
+    fphud02_claim_keys(); // Swap/ChangeChar/menu key caps from the RESOLVED table + F2/F3 party-key claim (table untouched; toggle/pause/debug/testkit keys final here)
     holster13s1::configure(ini); // post-resolve key claim, keymap signature unchanged
     mdjet13s1::configure(ini);
     classic_hold_trace_on=pin&&GetPrivateProfileIntW(L"kja",L"classic_hold_trace",0,ini)==1;
-    {const UINT log08_scan=testkit_vk?MapVirtualKeyW(testkit_vk,MAPVK_VK_TO_VSC):0u; // LOG08 v001: codes from the RESOLVED INPUT01 keymap
+    {const UINT log08_scan=testkit_vk?MapVirtualKeyW(testkit_vk,MAPVK_VK_TO_VSC):0u; // Codes from the RESOLVED INPUT01 keymap
      kja_keylog::logger.enabled=GetPrivateProfileIntW(L"kja",L"input_log",1,ini)!=0;
      kja_keylog::logger.codes=kja_keylog::codes_from(input01,log08_scan);log("%s",kja_keylog::logger.describe().c_str());}
-    {   // KICKKEY01 v001 (director 2026-10-08: "Left mouse punch, right mouse kick"; Alt is not a kick key). [kja] kickkey01=0
-        // restores v016: holstered RMB masked again and the legacy "attack punches, alt kicks" banner.
+    { // [kja] kickkey01=0
+
         kickkey01_enabled=GetPrivateProfileIntW(L"kja",L"kickkey01",1,ini)!=0;
         auto label=[](int code,char* out,size_t n){const char* m=kja_kickkey::mouse_label(code);
             _snprintf_s(out,n,_TRUNCATE,"%s",m?m:kja_input::key_name(code).c_str());};
@@ -2690,8 +2785,8 @@ void initialize() {
             kja_kickkey::version,int(kickkey01_enabled),kja_melee_native::punch_label,kja_melee_native::kick_label,
             kickkey01_enabled?"kick":"masked");}
     peer05_initialize();
-    // MODRT01 (Claude 2026-10-06): per-module JA collision gate. Manifest = kja_modules.ini beside kja_bridge.ini.
-    // [kja] module_runtime=0 keeps the c006 behaviour exactly (no mapping, no gate, watchdog/resume unchanged);
+    // Per-module JA collision gate. Manifest = kja_modules.ini beside kja_bridge.ini.
+    // [kja] module_runtime=0 keeps the c006 behaviour exactly (no mapping, no gate, watchdog/resume unchanged).
     // absent = on iff kja_modules.ini exists. Only READY manifest rows ever reach JA mode; plcaa is the legacy exemption.
     module_rt.configure(directory,ini,&log);
     {wchar_t peer_ini[MAX_PATH],modules_ini[8]{};path(peer_ini,L"kja_handoff.ini");
@@ -2731,7 +2826,7 @@ void initialize() {
                     highest = std::max(highest, level);
                 }
             }
-            // LEVEL355: aboard the Hawk the party list can be empty or not map to a server creature; the player is always there.
+            // Aboard the Hawk the party list can be empty or not map to a server creature; the player is always there.
             if (!highest) {
                 const int own = kja_enemy_native::level_of(polled_equipment.player_id);
                 log("SPACE355 party player=%08x level=%d",unsigned(polled_equipment.player_id),own);
@@ -2741,7 +2836,7 @@ void initialize() {
         } __except(EXCEPTION_EXECUTE_HANDLER) { return 0; }
     };
     kja::galaxy_travel204::knownPrevious = kja_slamheld_vm::ready ?
-        reinterpret_cast<kja::galaxy_travel204::Address>(&kja_slamheld_vm::lookup) : 0; // CHAIN355
+        reinterpret_cast<kja::galaxy_travel204::Address>(&kja_slamheld_vm::lookup) : 0;
     const bool travel_admitted = kja::galaxy_travel204::install(telos_admitted);
     log("CHAIN355 travel hook installed=%d chained=%d",int(travel_admitted),int(kja::galaxy_travel204::chainGet!=kja::galaxy_travel204::stockGet));
     campaignScriptObserver = travel_admitted && (kja::galaxy_travel204::galaxyEnabled || kja::galaxy_travel204::dxunEnabled ||
@@ -2761,7 +2856,7 @@ void initialize() {
         sblive02::observeSaveLoad(site,args);
     };
     gui03_initialize(); // GUI03 native resource clone and LiveCombat preference
-    duelcam13o_configure(ini); // DUELCAM13O v001: [kja] duelcam13o (1), swkotor2.ini [Kotor Academy] CameraDistance, Gameplay options row
+    duelcam13o_configure(ini); // [kja] duelcam13o (1), swkotor2.ini [Kotor Academy] CameraDistance, Gameplay options row
     // OPTMENU13P owns menu presentation only; existing writers/push remain authoritative.
     kja_optmenu13p::live_read=gui03_read;kja_optmenu13p::live_toggle=gui03_toggle;
     kja_optmenu13p::camera_read=duelcam13o.enabled?duelcam13o_get:nullptr;
@@ -2771,7 +2866,7 @@ void initialize() {
     kja_optmenu13p::force_wheel_toggle=forcewheel50::toggle_option;
     kja_optmenu13p::force_wheel_binding=forcewheel50::binding_name;
     kja_optmenu13p::blocking={&kja_guardruntime149::read,&kja_guardruntime149::write,&kja_guardruntime149::binding,&kja_guardruntime149::qualified};
-    // NATIVEOPTIONS149: sample the selected combat mode, including F10, at admission.
+    // Sample the selected combat mode, including F10, at admission.
     // Cutscenes and temporary handbacks may retire world ownership without changing this choice.
     sboption01::live_mode = +[] {
         return control.combat_mode == KJA_COMBAT_ACTION &&
@@ -2783,16 +2878,16 @@ void initialize() {
     kja_optmenu13p::trace_boot_settings();
     log("OPTMENU13P config enabled=%d hooks=%d camera=%d page=Gameplay/Kotor_Academy fallback=F10/kja_camdist; 0=13o.1",
         int(optmenu13p),int(kja_gui03::installed),int(duelcam13o.enabled));
-    // CHARGEN05 v002 (Claude code-schema-v2 lane 2026-10-06): data-driven character creation (Species, Head set, Head, Hair, Eyes,
+    // Data-driven character creation (Species, Head set, Head, Hair, Eyes.
     // Markings, Skin, Outfit) on K2's own portrait panel: an option row and a value row (native clones) in the portrait box, the
     // vanilla head camera kept (full body only for Skin/Outfit), DEFAULT OFF. Needs [kja] chargen_v2=1 here
     // AND kja_chargen_recipes_CHARGEN05_v001.tsv beside kja_bridge.ini; the appended appearance/heads/portraits rows and kja assets
     // are installed separately from the staged receipt. Missing/refused catalog or hook bytes = untouched native portrait panel.
     // Replaces the CHARGEN02 hooks (same five sites); CHARGEN02 recipe rows already in a save stay valid native-looking rows.
-    // HAIRSWAP01 (ZABRAKHAIR01 lane): per-family hair styles via the KJA_HS1 creature var + C4 resolver/attach + chargen "Hairstyle" axis. DEFAULT OFF.
+    // Per-family hair styles via the KJA_HS1 creature var + C4 resolver/attach + chargen "Hairstyle" axis. DEFAULT OFF.
     kja_hairswap::enabled=GetPrivateProfileIntW(L"kja",L"hairswap01",0,ini)!=0;
     if(kja_hairswap::enabled)kja_headrow01_native::duplicate_subscriber=&kja_hairswap_native::copy;
-    // HAIRSWAP01 v002 (CCZABHAIR13M): creator GUI-creature record, new-game hand-off, attach diagnostics, resource filter (default 1 each).
+    // (CCZABHAIR13M): creator GUI-creature record, new-game hand-off, attach diagnostics, resource filter (default 1 each).
     kja_hairswap::creator_enabled=GetPrivateProfileIntW(L"kja",L"hairswap01_creator",1,ini)!=0;
     kja_hairswap::handoff_enabled=GetPrivateProfileIntW(L"kja",L"hairswap01_handoff",1,ini)!=0;
     kja_hairswap::diag_enabled=GetPrivateProfileIntW(L"kja",L"hairswap01_diag",1,ini)!=0;
@@ -2806,8 +2901,8 @@ void initialize() {
     if(GetPrivateProfileIntW(L"kja",L"chargen_v2",0,ini)){wchar_t recipes[MAX_PATH];path(recipes,L"kja_chargen_recipes_CHARGEN05_v001.tsv");
         {wchar_t racial_file[MAX_PATH];path(racial_file,L"kja_rb_traits.tsv");
          kja_racial_native::configured=kja_chargen5::configure_racial_catalog(racial_file);
-         // TRAITS v004 (Claude 2026-11-10): the build installs the table in the game folder, one level above patches. It was never
-         // found, so the creator granted no race feat and kja_rb_pulse never ran (director save of Nov 10: no feat 250..269).
+         // It was never
+         // found, so the creator granted no race feat and kja_rb_pulse never ran.
          bool racial_parent=false;
          if(!kja_racial_native::configured){swprintf_s(racial_file,MAX_PATH,L"%s/../kja_rb_traits.tsv",directory);
              racial_parent=kja_racial_native::configured=kja_chargen5::configure_racial_catalog(racial_file);}
@@ -2819,7 +2914,7 @@ void initialize() {
         kja_chargen5::configure_race_ui(GetPrivateProfileIntW(L"kja",L"race_ui_enable",0,ini)!=0);
         kja_chargen5::configure_race_chargen_entry_invalidate(GetPrivateProfileIntW(L"kja",L"race_chargen_entry_invalidate",0,ini)!=0);
         kja_chargen5::configure_race_variants(GetPrivateProfileIntW(L"kja",L"race_variant_enable",0,ini)!=0);
-        // RACE01-UI: initialize() has already passed exact_exe(); no new lifecycle hook.
+        // initialize has already passed exact_exe; no new lifecycle hook.
         kja_chargen5::configure_race_handoff(GetPrivateProfileIntW(L"kja",L"race_handoff_enable",0,ini)!=0,true,module_rt.enabled,
             [](bool& saved,bool& idle)->bool {
                 saved=kja_form_native::save_load_flag(); // existing owner, called under the native adapter's SEH
@@ -2839,7 +2934,7 @@ void initialize() {
     else log("CHARGEN05 chargen_v2=0 (native portrait panel)");
     // Root admission remains false. This wires actual bounded capture/owner only; no site is read or written here.
     kja_s1_invocation::runtime.configure(game_thread,measured_exe_sha);
-    // HEADTEX01: exact executable + current reviewed registry; native site preflight and preview-only qualification remain mandatory.
+    // Native site preflight and preview-only qualification remain mandatory.
     kja_headtex_native::configure(game_thread,true,
         GetPrivateProfileIntW(L"kja",L"headtex01_enable",0,ini)!=0,
         GetPrivateProfileIntW(L"kja",L"headtex01_preview",1,ini)!=0,
@@ -2861,11 +2956,11 @@ void initialize() {
     }
     FILE* csv=append_file(L"kja_bridge_telemetry.csv",0);if(csv)fclose(csv); // new schema, new session
     output.player_owner=KJA_OWNER_K2;
-    // SABERGUI01 v001/v002 (Claude 2026-10-07, director ~00:35 "the full lightsaber customization screen with the next playtest"):
-    // chargen step "5 Lightsaber" (screen A, kjasbr_cg_p.gui) and the workbench Customize button (kjasbr_wb_p.gui). DEFAULT OFF:
+    // chargen step "5 Lightsaber" (screen A, kjasbr_cg_p.gui) and the workbench Customize button (kjasbr_wb_p.gui). DEFAULT OFF.
     // [kja] saber01_gui=0 installs nothing. Six exact-byte sites (all or none), every callee entry-predicated, SEH fail-open.
     // The two .gui files are generated player-local (tools make_saber_gui_v001.py) and installed into Override by the
     // integrator; a missing file only hides that entry.
+
     if(GetPrivateProfileIntW(L"kja",L"saber01_gui",0,ini)){kja_sabergui_native::Config sg{};
         sg.chargen=GetPrivateProfileIntW(L"kja",L"saber01_gui_chargen",1,ini)!=0;
         sg.workbench=GetPrivateProfileIntW(L"kja",L"saber01_gui_workbench",1,ini)!=0;
@@ -2873,31 +2968,31 @@ void initialize() {
         // signed keys are read as text: GetPrivateProfileInt is documented to return 0 for values below zero
         auto signed_key=[&](const wchar_t* k,int d,int lo,int hi){wchar_t b[16]{};GetPrivateProfileStringW(L"kja",k,L"",b,16,ini);
             return std::clamp(b[0]?int(std::wcstol(b,nullptr,10)):d,lo,hi);};
-        sg.turn_deg_s=float(signed_key(L"saber01_gui_turn_deg_s",-50,-360,360));   // v002: negative = native workbench direction
-        sg.pitch_deg=float(signed_key(L"saber01_gui_preview_pitch_deg",0,-180,180));  // v002: optional preview tilt
+        sg.turn_deg_s=float(signed_key(L"saber01_gui_turn_deg_s",-50,-360,360)); // Negative = native workbench direction
+        sg.pitch_deg=float(signed_key(L"saber01_gui_preview_pitch_deg",0,-180,180)); // Optional preview tilt
         sg.roll_deg=float(signed_key(L"saber01_gui_preview_roll_deg",0,-180,180));
         sg.dual_offset_m=float(std::clamp(int(GetPrivateProfileIntW(L"kja",L"saber01_gui_dual_offset_mm",45,ini)),0,200))/1000.f;
         for(int k=0;k<2;++k){wchar_t w[17]{};GetPrivateProfileStringW(L"kja",k?L"saber01_gui_layout_wb":L"saber01_gui_layout_cg",
                 k?L"kjasbr_wb_p":L"kjasbr_cg_p",w,17,ini);char* out=k?sg.layout_wb:sg.layout_cg;
             for(int c=0;c<16;++c){out[c]=(w[c]>0&&w[c]<128)?char(w[c]):0;if(!w[c])break;}}
-        // SABERGUI02 v001 (R17 item 15): drag-rotate preview (degrees per full 3D-view width / height; signed; 0 = axis off),
+        // (R17 item 15): drag-rotate preview (degrees per full 3D-view width / height; signed; 0 = axis off).
         // square icons under non-uniform scaling, and what the chargen design does in the new game: globals = KJA_SBR_* save
-        // globals (+003EBO_PC_*) once, with readback and the KJA_SBR_APPLIED marker; grant = PLAYTEST ONLY, the designed item(s).
+        // globals (+003EBO_PC_*) once, with readback and the KJA_SBR_APPLIED marker.
         sg.drag_yaw_deg=float(signed_key(L"saber01_gui_drag_yaw_deg",360,-1080,1080));
         sg.drag_pitch_deg=float(signed_key(L"saber01_gui_drag_pitch_deg",120,-360,360));
         sg.max_pitch_deg=float(std::clamp(int(GetPrivateProfileIntW(L"kja",L"saber01_gui_max_pitch_deg",60,ini)),0,89));
-        // SGSCREW (director 2026-10-07: "rotate like a screwdriver ... the player can rotate the camera round the lightsabers").
         // roll=1 (default): each hilt spins continuously about its own long axis (roll_axis 0 x, 1 y, 2 z; the preview frame's long
-        // axis is y, measured from the v006 recording; turn_deg_s = speed and direction), and the mouse drag orbits the view
-        // (yaw about Z, pitch about Y, start at display_yaw_deg, kept across hilt changes). roll=0 = the SABERGUI02 turntable.
+        // turn_deg_s = speed and direction), and the mouse drag orbits the view
+        // (yaw about Z, pitch about Y, start at display_yaw_deg, kept across hilt changes). Roll=0 = the SABERGUI02 turntable.
+
         sg.roll=GetPrivateProfileIntW(L"kja",L"saber01_gui_roll",1,ini)!=0;
-        sg.roll_axis=std::clamp(int(GetPrivateProfileIntW(L"kja",L"saber01_gui_roll_axis",2,ini)),0,2);   // SGSCREW2: z = hilt axis (MEASURED)
+        sg.roll_axis=std::clamp(int(GetPrivateProfileIntW(L"kja",L"saber01_gui_roll_axis",2,ini)),0,2); // Z = hilt axis
         sg.orbit_flip=GetPrivateProfileIntW(L"kja",L"saber01_gui_orbit_flip",0,ini)!=0;
         sg.display_yaw_deg=float(signed_key(L"saber01_gui_display_yaw_deg",0,-180,180));
-        // SGROLL03 (R19, director: "stay horizontal and roll, like the lightsaber is spiraling"): the roll preview lays each saber
+        // The roll preview lays each saber
         // horizontal and centred and spins it only about its hilt axis. roll_deg_s = spin rate (+ = clockwise seen from the
         // pommel, negative reverses, 0 = still; turn_deg_s stays the roll=0 turntable rate); orbit_flip = view case B (use it if
-        // the first live frame shows the saber VERTICAL); screen_roll_deg = extra rest turn about the line of sight;
+        // the first live frame shows the saber VERTICAL); screen_roll_deg = extra rest turn about the line of sight.
         // view_dist_mm = camera-to-saber distance (0 = fit the whole saber to the view width, fit_margin_pct = 108 -> 92.6 %).
         sg.roll_deg_s=float(signed_key(L"saber01_gui_roll_deg_s",50,-360,360));
         sg.screen_roll_deg=float(signed_key(L"saber01_gui_screen_roll_deg",0,-180,180));
@@ -2914,7 +3009,7 @@ void initialize() {
         !std::strcmp(measured_exe_sha,EXPECTED_SHA),[](const char* s){log("%s",s);});
     kja_saber_gui_lifecycle_native::request(ini,game_thread,EXPECTED_SHA,[](const char* s){log("%s",s);});
     kja_outfit_lifecycle_native::request(ini,game_thread,true,[](const char* s){log("%s",s);});
-    // SABERGUI03 v003 (B1 SABER-DESIGN, Claude 2026-10-08, PATH_v001 G01): the workbench's first screen gets a "Lightsaber" entry
+    // The workbench's first screen gets a "Lightsaber" entry
     // that opens screen A in ANY save (old saves have no chargen design) and writes the design until the Atris scene begins.
     // The entry appears only after the write probe (distinct sentinels written and read back, originals restored and
     // confirmed) proved the global write route in this session.
@@ -2922,19 +3017,19 @@ void initialize() {
     if(GetPrivateProfileIntW(L"kja",L"saber01_gui_campaign",0,ini))
         log("SABERGUI03 saber01_gui_campaign=1 install=%d",int(kja_sabergui_native::install_campaign()));
     else log("SABERGUI03 saber01_gui_campaign=0 (workbench selection stays native)");
-    // SBR2: actual initialized game thread and retained measured EXE/site proof.
+    // Actual initialized game thread and retained measured EXE/site proof.
     // Qualify mode reads exact resources only. Neither switch waives publication.
     kja_sabergui_native::configure_rebuild_provider(game_thread,measured_exe_sha,
         GetPrivateProfileIntW(L"kja",L"saber_rebuild_enable",0,ini)!=0,
         GetPrivateProfileIntW(L"kja",L"saber_rebuild_qualify",0,ini)!=0);
-    // v003c: raw input races KOTOR's DirectInput registration (whoever registers last wins, the loser gets nothing).
+    // Raw input races KOTOR's DirectInput registration (whoever registers last wins, the loser gets nothing).
     // Polling (GetAsyncKeyState + cursor re-centring) works in every launch, so raw input is opt-in.
     raw_input_requested=GetPrivateProfileIntW(L"kja",L"raw_input",0,ini)!=0;
     if(raw_input_requested){raw_thread=CreateThread(nullptr,0,input_thread,nullptr,0,nullptr);if(!raw_thread)log("raw input thread unavailable");}
     else log("input: polling (raw_input=0)");
     log("v004 exact EXE accepted; native=%d mask_keys=%d CombatMode=%u pose=%d schema=%08x crc=%08x",native_enabled,mask_keys,control.combat_mode,pose_stream.enabled,kja_pose::schema_id,kja_pose::asset_crc);
     log("FLOURISH03 native priority playback flags=0x4B motion-confirmed; v004z flourish=%d ignite=%d in=%.0fms out=%.0fms length=%.0fms gob_yaw_measured=%d",flourish_cfg.enabled,flourish_cfg.ignite,flourish_cfg.in_s*1000,flourish_cfg.out_s*1000,flourish_cfg.length_s*1000,gob_yaw_measured);
-    // PT6 FL04-3 (Claude 2026-10-05): FLOURISH04 change 3; the FL segment detects the build with "FLOURISH04 custom=[12] ".
+    // FLOURISH04 change 3; the FL segment detects the build with "FLOURISH04 custom=[12] ".
     log("FLOURISH04 custom=%d alt=%d audio=%d max=%.0fms; custom clip by loadout (single saber/short, one-handed blade, single pistol), stock row otherwise; body yaw latched while K2 shows",
         flourish_cfg.custom,int(flourish_cfg.custom_alt),int(flourish_cfg.custom_audio),flourish_cfg.max_s*1000);
 }
@@ -2943,18 +3038,18 @@ extern "C" void __cdecl KjaConsole(const char* text) {
     if(!initialized||failed||!text)return;
     // The interpreter is also used by ASCII model loading. Accept only the
     // game-thread pending console line, never commands from resource parsing.
-    // v003: the pending flag is already cleared when the interpreter calls us; accept lines from the open console.
+    // The pending flag is already cleared when the interpreter calls us; accept lines from the open console.
     if(GetCurrentThreadId()!=game_thread || !(*reinterpret_cast<uint32_t*>(0xa1b4e8)||*reinterpret_cast<uint32_t*>(0xa1b4f0)))return;
     size_t length=strnlen(text,256);if(length==256){log("command rejected: too long");return;}
     if(!strcmp(text,"hair observer status")){kja_s1_invocation::Status s;if(kja_s1_invocation::status(&s))log("JR01 S1 invocation-only enabled=%d faults=%llu observed=%llu actor_known=0 full_identity=0 model_resolver=0 recovery=0 hair_selection=0",int(s.enabled),static_cast<unsigned long long>(s.faults),static_cast<unsigned long long>(s.delivered));return;}
     if(!strcmp(text,"headtex status")){kja_headtex_native::status();return;}
     if(!strcmp(text,"stealth status")){kja_stealth_runtime::status();return;}
-    if(!strcmp(text,"footstep status")){kja_footstep_native::status();return;} // FOOTSTEP01 v001
+    if(!strcmp(text,"footstep status")){kja_footstep_native::status();return;}
     if(!strcmp(text,"keys")){const auto report=input01.report();log("%s",report.c_str());return;}
     if(!strcmp(text,"shield status")){kja_shield_native::status();return;}
     if(!strcmp(text,"testkit")){testkit_console=testkit_vk!=0;log("%s",testkit_vk?"TESTKIT01 queued from console":"TESTKIT01 disabled (testkit_vk=0)");return;}
     if(!strcmp(text,"baton status")){kja_baton_native::status(log);return;}
-    if(!strcmp(text,"droidsnd status")){kja_droidsnd2_native::status();return;} // DROIDSND01 v002
+    if(!strcmp(text,"droidsnd status")){kja_droidsnd2_native::status();return;}
     if(!strcmp(text,"items status")){log("IT01 enabled=%d native=%d faulted=%d active=%d peer=%d token=%u pending=%d accepted=%u effects=%u cancelled=%u faults=%u",kja_item_runtime::enabled,kja_item_runtime::native,kja_item_runtime::faulted,kja_item_runtime::active,kja_item_runtime::peer,kja_item_runtime::pending.request.token,kja_item_runtime::pending.waiting,kja_item_runtime::accepted_count,kja_item_runtime::effects,kja_item_runtime::cancelled,kja_item_runtime::faults);grenade01_status();return;}
     if(!strcmp(text,"force on")){if(!force_gate.failed)force_gate.enabled=true;log("FP02 throw_gate enabled=%d failed=%d",force_gate.enabled,force_gate.failed);return;}
     if(!strcmp(text,"force off")){force_gate.enabled=false;log("FP02 throw_gate off (JA treats the request as stale after 250 ms: throw denied)");return;}
@@ -2966,12 +3061,12 @@ extern "C" void __cdecl KjaConsole(const char* text) {
     if(!strcmp(text,"vfx on")){if(!vfx01.faulted)vfx01.enabled=true;log("VFX01 enabled=%d fault=%d",vfx01.enabled,vfx01.faulted);return;}
     if(!strcmp(text,"vfx off")){vfx01.enabled=false;log("VFX01 off");return;}
     if(!strcmp(text,"status"))fp19b_status(); // FP19B camera/mask counters, additive own line for C6 merge
-    if(!strcmp(text,"status"))fphud02_status(); // FPHUD02 v001: its own status line (own line: the shared status line is edited by other cards)
-    if(!strcmp(text,"status"))kja_saberunlock::status(); // SABERUNLOCK01 v002 (R5): its status line (own line: the shared status line is edited by other cards)
-    if(!strcmp(text,"status"))kja_bash03::status(); // BASH03 v001: its own status line (same reason)
-    if(!strcmp(text,"status"))kja_bashlive::status(); // BASHLIVE01 v001: its own status line (same reason)
-    if(!strcmp(text,"status"))kja_interact01::status(); // INTERACT01 v001: its own status line (same reason)
-    if(!strcmp(text,"status"))kja_mines01::status(); // MINES01 v001: its own status line (same reason)
+    if(!strcmp(text,"status"))fphud02_status(); // Its own status line (own line: the shared status line is edited by other cards)
+    if(!strcmp(text,"status"))kja_saberunlock::status(); // (R5): its status line (own line: the shared status line is edited by other cards)
+    if(!strcmp(text,"status"))kja_bash03::status(); // Its own status line (same reason)
+    if(!strcmp(text,"status"))kja_bashlive::status(); // Its own status line (same reason)
+    if(!strcmp(text,"status"))kja_interact01::status(); // Its own status line (same reason)
+    if(!strcmp(text,"status"))kja_mines01::status(); // Its own status line (same reason)
     if(!strcmp(text,"feedback status")){const auto& f=kja_fb::runtime;
         log("FX01 enabled=%d faults=%u played=%u skipped=%u effects=%u sounds=%u cooldown=%u parry_ms=%u",
             f.cfg.enabled,f.faults,f.played,f.skipped,f.effects,f.sounds,f.cfg.cooldown_ms,f.cfg.parry_ms);return;}
@@ -2982,9 +3077,9 @@ extern "C" void __cdecl KjaConsole(const char* text) {
     if(!strcmp(text,"peer restart")){peer05_console(4);return;}
     if(!strcmp(text,"status")){pose_status();peer05_status();module_rt.status();}
     if(mdcam13s1_console(text))return;
-    if(!strncmp(text,"camdist",7)&&duelcam13o_console(text+7))return; // DUELCAM13O v001: kja camdist [metres|cm]
+    if(!strncmp(text,"camdist",7)&&duelcam13o_console(text+7))return; // Kja camdist [metres|cm]
     if(!strcmp(text,"off")){gui03_set(false,"console");return;}
-    if(!strcmp(text,"status")){cam03_status();fpv01_status();hud06_status();qs01_status(); /* QUICKSLOT01 */ fpv02_status();fpv06_status();fp1_status();fpweap02_status();droideye_status();fpvm01_status();heat01_status(); /* HEAT01 */kja_hud02::status();kja_int03::status();kja_int03_hud::status();kja_int04_flow::status();kja_int04_hud::status();kja_doorbash::status();kja_bash02::status();
+    if(!strcmp(text,"status")){cam03_status();fpv01_status();hud06_status();qs01_status();   fpv02_status();fpv06_status();fp1_status();fpweap02_status();droideye_status();fpvm01_status();heat01_status();  kja_hud02::status();kja_int03::status();kja_int03_hud::status();kja_int04_flow::status();kja_int04_hud::status();kja_doorbash::status();kja_bash02::status();
         log("INT04 authority leases=%u releases=%u release_forced=%u release_escalated=%u last_release_frames=%u resume_yaw=%u "
             "fallback_refused=%u retreat_commits=%u retreat_refusals=%u retreat_faults=%u heals=%u heal_syncs=%u toggles=%u "
             "handbacks=%u lease_draws=%u",control.leases,control.lease_releases,control.release_forced,control.release_escalated,
@@ -3019,7 +3114,7 @@ void poll_input() {
     if(InterlockedCompareExchange(&raw_ready,0,0))return;
     const bool fg=foreground();
     AcquireSRWLockExclusive(&input_lock);
-    if(!fg){memset(keys,0,sizeof(keys));buttons=0;mouse_primed=false;toggle_was=false;pause_was=false;}
+    if(!fg){memset(keys,0,sizeof(keys));buttons=0;bind55::phys=0;mouse_primed=false;toggle_was=false;pause_was=false;}
     else {
         for(unsigned dik=1;dik<256;++dik) {
             UINT vk=MapVirtualKeyW((dik&0x7f)|((dik&0x80)?0xE000u:0u),MAPVK_VSC_TO_VK_EX);if(!vk)continue;
@@ -3032,7 +3127,8 @@ void poll_input() {
         const bool pk=pause_vk&&(GetAsyncKeyState(int(pause_vk))&0x8000)!=0;
         if(pk&&!pause_was)InterlockedExchange(&pause_pending,1);
         pause_was=pk;
-        buttons=((GetAsyncKeyState(VK_LBUTTON)&0x8000)?1u:0u)|((GetAsyncKeyState(VK_RBUTTON)&0x8000)?2u:0u)|((GetAsyncKeyState(VK_MBUTTON)&0x8000)?4u:0u)|((GetAsyncKeyState(VK_XBUTTON1)&0x8000)?8u:0u)|((GetAsyncKeyState(VK_XBUTTON2)&0x8000)?16u:0u);
+        bind55::phys=((GetAsyncKeyState(VK_LBUTTON)&0x8000)?1u:0u)|((GetAsyncKeyState(VK_RBUTTON)&0x8000)?2u:0u)|((GetAsyncKeyState(VK_MBUTTON)&0x8000)?4u:0u)|((GetAsyncKeyState(VK_XBUTTON1)&0x8000)?8u:0u)|((GetAsyncKeyState(VK_XBUTTON2)&0x8000)?16u:0u);
+        buttons=bind55::logical();
         HWND w=static_cast<HWND>(InterlockedCompareExchangePointer(&game_window,nullptr,nullptr));RECT r{};
         if(fix13r_mouse_gate()&&(!fix13r_cursor_enabled||!InterlockedCompareExchange(&toggle_pending,0,0))&&control.active&&!classic_cursor&&!host.paused&&keymap.mouse_ja(input_context,5)&&w&&GetClientRect(w,&r)) { // FIX13R + INPUT01 + CM01
             POINT c{(r.right-r.left)/2,(r.bottom-r.top)/2},p{};ClientToScreen(w,&c);GetCursorPos(&p);
@@ -3044,25 +3140,25 @@ void poll_input() {
     if(GetCurrentThreadId()==game_thread){ua12_poll_foreground=fg;ua12_poll_completed_frame=frame;}
 }
 }
-// v004z: FP02 (PARTIAL) Saber Throw acquisition gate ([kja] force_throw_gate, default 0; "kja force on|off|status"): publishes
+// (PARTIAL) Saber Throw acquisition gate ([kja] force_throw_gate, default 0; "kja force on|off|status"): publishes
 // K2 acquisition of rows 49/4 (006BD9C0, affordability 0) + saber item mask to Local\KotorJABridge.Force.FP02.v2. Never sets
 // NativeValidated/CostCommitted, never sends Begin: no K2 Force cast is authorized or paid. JA denies all Force without it.
-// v004z: VFX01b weapon feedback ([kja] vfx01, default 0; "kja vfx on|off|status"): K2 ammunition-row bolts, muzzle
+// VFX01b weapon feedback ([kja] vfx01, default 0; "kja vfx on|off|status"): K2 ammunition-row bolts, muzzle
 // flash, impact/deflect effects (visualeffects 4024/4023) and shot/impact sounds from JA fire/move/impact events.
-// v004z: IT01 usable items (medpac/stim/shield self-use + JA-thrown grenades with K2 impact scripts); [kja] items_bridge,
+// IT01 usable items (medpac/stim/shield self-use + JA-thrown grenades with K2 impact scripts); [kja] items_bridge.
 // items_native (default 0, read once at startup); runtime detours 0x005B8000 + 0x0057B4C0; "kja items status".
-// THROWANIM (workflow patch; v004x/v004y are already taken in the live bridge, give it the next free letter when
 // integrating): pose constraints (pose_runtime_v004.h constrain_throwanim): rotation-only finger joints, headhook rigid on
 // torsoUpr_g (vanilla head socket); [kja] rigid_fingers, rigid_head, head_follow_pct, head_max_deg; "rig:" log 1/s.
-// v004v: Action-mode HUD (vtable-swap hide of target actions/queue) + published-loadout revision fix.
-// v004u: saber gate on 0x007FE6C0 drops K2's own toggles of the player's sabers in Action mode.
-// v004u: saber powered-state resync vs K2's native saber toggles.
-// v004u: saber ring fix rewrites every entry recorded since the last fix (no stale trail fans).
-// v004t: middle-mouse pause injects K2's own Space press (server toggle reverted by the client).
-// v004s: lightsaber blade ring fix (PartLightsaber draws from a ring recorded before the JA pose).
-// v004r: CB01 hostiles-only (native GetIsEnemy) + K2 d20 attack rolls; "combat: d20" log.
-// v004q: standalone hook calibration (DLG01 discards the pose cache on release). Finds rhand/LightsaberHook by Node name
+// Action-mode HUD (vtable-swap hide of target actions/queue) + published-loadout revision fix.
+// Saber gate on 0x007FE6C0 drops K2's own toggles of the player's sabers in Action mode.
+// Saber powered-state resync vs K2's native saber toggles.
+// Saber ring fix rewrites every entry recorded since the last fix (no stale trail fans).
+// Middle-mouse pause injects K2's own Space press (server toggle reverted by the client).
+// Lightsaber blade ring fix (PartLightsaber draws from a ring recorded before the JA pose).
+// CB01 hostiles-only (native GetIsEnemy) + K2 d20 attack rolls; "combat: d20" log.
+// Standalone hook calibration (DLG01 discards the pose cache on release). Finds rhand/LightsaberHook by Node name
 // in the live body tree (FindPart semantics) and composes Part locals (Part+8, parent Part+0x3C) up to the root.
+
 static uintptr_t find_part(uintptr_t part,const char* name,int depth){
     if(!part||depth>64)return 0;
     using GetName=const char*(__thiscall*)(void*);
@@ -3079,14 +3175,14 @@ static kja_pose::T part_model(uintptr_t part){
         m=kja_pose::mul(kja_pose::from_native(l),m);part=*reinterpret_cast<uintptr_t*>(part+0x3c);}
     return m;
 }
-#include "fix13r_native_v004.inl" // FIX13R: area-owned cursor and measured dancer bind repair
+#include "fix13r_native_v004.inl" // Area-owned cursor and measured dancer bind repair
 static bool hook_offset_live(kja_pose::T& off){
     const uintptr_t g=cal_gob;if(!g)return false;const uintptr_t root=*reinterpret_cast<uintptr_t*>(g+0x98); // last taken-over body
     const uintptr_t rh=find_part(root,"rhand",0),hk=find_part(root,"LightsaberHook",0);if(!rh||!hk)return false;
     off=kja_pose::mul(kja_pose::inverse(part_model(rh)),part_model(hk));return true;
 }
-// v004z (FLOURISH): after K2's flourish (it ignites the sabers through the gate) put each saber hand back to the JA state
 // at once, with K2's ignite/retract animation, instead of waiting for the 15-frame resync.
+
 static void flourish_saber_resync(){
     if(!player_saber_authority()||saber_power_state<0||!(polled_equipment.flags&KJA_EQUIP_VALID))return;
     auto saber_class=[](uint32_t c){return c==KJA_W_SABER||c==KJA_W_STAFF||c==KJA_W_SHORT;};
@@ -3102,8 +3198,8 @@ static void flourish_saber_resync(){
                 log("flourish: %s blade back to the JA state (%s)",k?"left":"right",saber_power_state?"on":"off");}}}
     __except(EXCEPTION_EXECUTE_HANDLER){log("flourish: saber resync fault");}
 }
-// PT6 FL04-7 (Claude 2026-10-05): FLOURISH04 change 7. Every reset outside step() leaves one line ("X -> idle ... by
-// abort (why)"); logged only when a flourish was running, so the per-frame release_visuals() callers cannot flood the log.
+// FLOURISH04 change 7. Every reset outside step leaves one line ("X -> idle... by
+// abort (why)"); logged only when a flourish was running, so the per-frame release_visuals callers cannot flood the log.
 // const char* only: callers use __try.
 static void flourish_stop_direct(){
     if(flourish_direct.active){const auto& d=flourish_direct.diagnostic;
@@ -3118,9 +3214,9 @@ static void flourish_abort(const char* why){
 }
 #include "handoff_bridge_VERT02_v001.inl"
 namespace {
-#include "handoff_bridge_HANDOFF02_v001.inl" // HANDOFF02 (Claude 2026-10-07): supersedes handoff_bridge_VERT05a_v001.inl (never include both): stall-aware ack window, reconnect backoff, honest fallback classes, auto-retry ([peer] handoff02, default 1)
-#include "handoff_overlay_HANDOFF02_v001.inl" // HANDOFF02: supersedes handoff_overlay_VERT05a_v001.inl (per-class message text)
-#include "modcov_overlay_MODCOV01_v001.inl" // MODCOV01: coverage notice on the VERT05 overlay path + VERT05 waiting term
+#include "handoff_bridge_HANDOFF02_v001.inl" // Supersedes handoff_bridge_VERT05a_v001.inl (never include both): stall-aware ack window, reconnect backoff, honest fallback classes, auto-retry ([peer] handoff02, default 1)
+#include "handoff_overlay_HANDOFF02_v001.inl" // Supersedes handoff_overlay_VERT05a_v001.inl (per-class message text)
+#include "modcov_overlay_MODCOV01_v001.inl" // Coverage notice on the VERT05 overlay path + VERT05 waiting term
 #include "livekeep_bridge_LIVEKEEP01_v001.inl" // LIVEKEEP01 lifecycle intent and existing overlay line
 #include "jkaready13r_bridge_v003.inl"
 #include "prologue331_host.inl"
@@ -3128,13 +3224,13 @@ namespace {
 #include "jkaswitch13s1_bridge_v002.inl"
 #include "party_bridge_PARTY02_v002.inl"
 void peer05_console(int command){if(!peer05_worker.request(command))log("VERT05 peer command refused reason=busy");}
-// TESTKIT01 v001: one kit grant on the game thread at the KjaFrame boundary (VM idle). Every row and refusal is logged.
+// One kit grant on the game thread at the KjaFrame boundary (VM idle). Every row and refusal is logged.
 void testkit_run(){
     namespace tn=kja_testkit_native;
     kja_testkit::Context c{};
     c.enabled=testkit_vk!=0;c.native=native_enabled;c.game_thread=GetCurrentThreadId()==game_thread;c.foreground=host.foreground;
     c.player_valid=host.player_valid&&polled_equipment.player_id!=KJA_ITEM_NONE;
-    // C007: a MODRT01-held module is native K2 control, not a scene; v002 (L7): but an item animation or an interact approach
+    // A MODRT01-held module is native K2 control, not a scene.
     // masked by that hold still refuses.
     c.dialogue=kja_testkit::dialogue_term(k2_scripted_scene,modrt_reason_injected,testkit_native_busy,host.scripted_reason);c.menu=host.gui;c.paused=host.paused;
     c.classic=control.combat_mode==KJA_COMBAT_CLASSIC||classic_gameplay||classic_cursor||host.classic_round;
@@ -3145,7 +3241,7 @@ void testkit_run(){
     if(refusal!=kja_testkit::Refusal::ok){
         log("TESTKIT01 refused reason=%s vm=%d live=%d owner=%u module=%s",kja_testkit::name(refusal),int(open),
             int(control.active),output.player_owner,output.module_name);
-        // KIT01 v001: tell the player when they can act on it (VM idle and the handlers stock); otherwise log only.
+        // Tell the player when they can act on it (VM idle and the handlers stock); otherwise log only.
         const auto why=kja_kit01::message_reason(refusal,k2_scripted_scene,host.paused,c.classic);
         if(kit01_cfg.messages&&kja_kit01::tell(why)&&open==tn::Open::ok&&kja_kit01_native::qualified(vm)){
             const auto text=kja_kit01::refusal_text(why,testkit_vk);
@@ -3155,9 +3251,9 @@ void testkit_run(){
     const uint32_t pc=polled_equipment.player_id;unsigned granted=0,present=0,missing=0,faults=0;
     log("TESTKIT01 begin player=%08x module=%s rows=%u live=%d owner=%u",pc,output.module_name,testkit_kit.count,
         int(control.active),output.player_owner);
-    const bool kit01_native=kja_kit01_native::qualified(vm); // KIT01 v001: messages + S1 need the stock handlers
+    const bool kit01_native=kja_kit01_native::qualified(vm); // Messages + S1 need the stock handlers
     if(!kit01_native)log("KIT01 message/skill handlers not stock: no messages, no Stealth rank (grant unaffected)");
-    {   tn::ItemInfo belt{},in_belt{};uint32_t belt_id=tn::invalid_object; // KIT01 v001: one-press semantics
+    {   tn::ItemInfo belt{},in_belt{};uint32_t belt_id=tn::invalid_object; // One-press semantics
         if(!tn::possessed(vm,pc,kja_kit01::belt_tag,belt)||!tn::in_slot(vm,tn::slot_belt,pc,belt_id)||!tn::item(belt_id,in_belt)){
             log("KIT01 fault op=already_given_check; kit stopped");return;}
         if(kja_kit01::already_given(belt.valid,in_belt.valid?in_belt.base:-1)){
@@ -3184,7 +3280,7 @@ void testkit_run(){
     log("TESTKIT01 done player=%08x granted=%u present=%u missing=%u faults=%u equipped body=%08x left_arm=%08x right_arm=%08x belt=%08x"
         " (equip through the native inventory; shields/stealth via pause + native quickbar)",
         pc,granted,present,missing,faults,slot[0],slot[1],slot[2],slot[3]);
-    int rank=-1,added=0; // KIT01 v001: S1, +1 Stealth rank only from 0, only after a clean first grant
+    int rank=-1,added=0; // S1, +1 Stealth rank only from 0, only after a clean first grant
     if(!faults&&!missing&&kit01_native&&kit01_cfg.stealth_rank){
         if(!kja_kit01_native::rank_base(vm,kja_kit01::skill_stealth,pc,rank))log("KIT01 fault op=rank_base");
         else if((added=kja_kit01::stealth_ranks_to_add(true,rank))>0){int after=-1;
@@ -3196,10 +3292,10 @@ void testkit_run(){
     if(kit01_cfg.messages&&kit01_native){const auto text=kja_kit01::grant_text(granted,present,faults+missing,added);
         log("KIT01 grant message sent=%d",int(kja_kit01_native::message(vm,pc,text.c_str())));}
 }
-// SABERGUI02 v001 (R17 item 15 "it needs to function"): the chargen lightsaber design, armed by the native Play wrapper, is
-// applied ONCE in the new game at this KjaFrame boundary: KJA_SBR_* save globals first (any controlled creature), then (playtest
+// (R17 item 15 "it needs to function"): the chargen lightsaber design, armed by the native Play wrapper, is
+// applied ONCE in the new game at this KjaFrame boundary: KJA_SBR_* save globals first (any controlled creature), then
 // [kja] saber01_gui_grant=1) the designed item(s) into the Exile's inventory through TESTKIT01's CreateItemOnObject route.
-// Same gate as TESTKIT01 except: no foreground/key requirement, Classic mode allowed (only a Classic round in flight waits),
+// Same gate as TESTKIT01 except: no foreground/key requirement, Classic mode allowed (only a Classic round in flight waits).
 // and the droid term is passed separately (globals may run in the T3-M4 prologue; the grant waits for the Exile).
 bool trabort_run(){
     // Full executable hash already passed at bridge initialization.
@@ -3220,7 +3316,7 @@ bool trabort_run(){
     return kja_trabort_native::frame(game_thread,i,log);
 }
 #include "scene_guard352_native.inl"
-// GUARD355: inert (constant, not a setting). It kept JKA mode off on any level where one object had a queued action.
+// Inert (constant, not a setting). It kept JKA mode off on any level where one object had a queued action.
 constexpr bool scene352_on=false;
 bool scene352_passive() {
     if(!scene352_on) return false;
@@ -3345,7 +3441,7 @@ void scene352_native_frame() {
     }
     scene352_publish();
     // Preserve 331's accounting of the current native module while arming is suspended.
-    // enter() classifies a module locally. begin()/tick()/arm() are not called here.
+    // enter classifies a module locally. begin/tick/arm are not called here.
     if(gate.world.module && gate.world.area && !module_rt.module[0] && last_module[0]) {
         kja_modrt::Frame f{};
         const auto id=last_area;
@@ -3356,7 +3452,7 @@ void scene352_native_frame() {
 }
 
 void sabergui_apply_run(){
-    kja_sabergui_native::campaign_poll(output.module_name); // SABERGUI03 v003: save-load drop + re-read on module change
+    kja_sabergui_native::campaign_poll(output.module_name); // Save-load drop + re-read on module change
     const bool chargen_pending=kja_sabergui_native::apply_pending(),campaign_pending=kja_sabergui_native::campaign_wants_vm();
     if(!chargen_pending&&!campaign_pending)return;
     namespace tn=kja_testkit_native;
@@ -3368,31 +3464,31 @@ void sabergui_apply_run(){
     tn::Vm vm{};const tn::Open open=c.player_valid?tn::open(vm):tn::Open::no_vm;
     c.vm_busy=open==tn::Open::busy;c.vm_ready=open==tn::Open::ok;
     if(chargen_pending){kja_sabergui_native::apply_frame(kja_testkit::gate(c),vm,polled_equipment.player_id,!kja_playdroid_native::controlled(),output.module_name);return;}
-    kja_sabergui_native::campaign_frame(kja_testkit::gate(c),vm,output.module_name,polled_equipment.player_id,!kja_playdroid_native::controlled()); // SABERGUI03: one VM job per frame
+    kja_sabergui_native::campaign_frame(kja_testkit::gate(c),vm,output.module_name,polled_equipment.player_id,!kja_playdroid_native::controlled()); // One VM job per frame
 }
 }
 // PERF106 PERF01: the exported hook targets are thin wrappers so the breadcrumbs need no RAII inside the SEH bodies.
 // One K2 cycle = KjaFrame (after the server tick) -> K2 native -> render hooks -> K2 native (render, swap, next tick).
 namespace { void fp327_edge(); }
-// FORCEREGEN41 (director Nov 30 09:58: "no matter what I do I keep getting force depleted errors, I can't use force powers freely in
 // the fight"). His log: 106 force points -> 1 after a held saber throw, one push (20) and one heal (31); K2's own regeneration in
 // combat is about 1 point per 4 s, so every later cast was refused (INPUT02 reason=cost). While JA drives the player in action mode the
-// points also come back in real time, as in Jedi Academy: [kja] forceregen41_pct_per_s (default 10 = JA's 10 of 100 per second, 0 = off)
+// points also come back in real time, as in Jedi Academy: [kja] forceregen41_pct_per_s
 // of the native maximum (CalculateMaxForcePoints 0x57ECA0) per second, after forceregen41_delay_ms (default 500, JA's regeneration
 // debounce) without spending. Only the current points (stats +0x130) are raised, never above the pool.
-// FORCEPOOL50 (director Nov 30 18:45: "I also don't think my force points are recharging. I keep running out of force points and they
 // just stay depleted"): his KOTOR I character (Soldier 2 / Jedi 1) has a native maximum of 9 and began with 600 from the prepared
-// save, so the refill up to the native maximum gave nothing back. The pool that refills is max(native maximum,
+// save, so the refill up to the native maximum gave nothing back. The pool that refills is max(native maximum.
 // [kja] forceregen41_min_pool, default 100 = Jedi Academy's pool), only when the native maximum is above 0 (a Force user).
+
+
 namespace kja_forceregen41 {
 static int pct=-1,delay_ms=500,max_fp=0,last_total=-1,min_pool=100;static uint64_t last_qpc=0,hold_until=0,log_qpc=0;static double carry=0;
 static uint32_t last_id=0xffffffffu;static unsigned given=0,max_age=0;
 static void frame(bool live,uint32_t id){
     if(pct<0){wchar_t ini[MAX_PATH];path(ini,L"kja_bridge.ini");
-        pct=std::clamp(int(GetPrivateProfileIntW(L"kja",L"forceregen41_pct_per_s",10,ini)),0,100);
+        pct=std::clamp(int(GetPrivateProfileIntW(L"kja",L"forceregen41_pct_per_s",5,ini)),0,100);
         delay_ms=std::clamp(int(GetPrivateProfileIntW(L"kja",L"forceregen41_delay_ms",500,ini)),0,10000);
         min_pool=std::clamp(int(GetPrivateProfileIntW(L"kja",L"forceregen41_min_pool",100,ini)),0,2000);
-        log("FORCEREGEN41 pct_per_s=%d delay_ms=%d min_pool=%d",pct,delay_ms,min_pool);}
+        log("FORCEREGEN41 pct_per_s=%d delay_ms=%d min_pool=%d code_default=5 (FORCEREGEN56)",pct,delay_ms,min_pool);}
     const uint64_t now=kja::now(),hz=kja::frequency();
     const double dt=last_qpc&&now>last_qpc&&hz?double(now-last_qpc)/double(hz):0;last_qpc=now;
     if(!pct||!live){carry=0;last_total=-1;return;}
@@ -3405,7 +3501,7 @@ static void frame(bool live,uint32_t id){
         const int cur=kja_cb_native::field<int16_t>(stats,0x130),tmp=kja_cb_native::field<int16_t>(stats,0x132);
         if(cur<0||tmp<0||max_fp<=0||max_fp>30000){carry=0;last_total=-1;return;}
         if(last_total>=0&&cur+tmp<last_total){hold_until=now+uint64_t(delay_ms)*hz/1000;carry=0;} // spent: wait before regenerating
-        const int pool=(std::max)(max_fp,min_pool); // FORCEPOOL50
+        const int pool=(std::max)(max_fp,min_pool);
         int next=cur;
         if(cur>=pool)carry=0;
         else if(now>=hold_until&&dt>0&&dt<.25){
@@ -3444,8 +3540,8 @@ static void scene352_register_vm() {
     if (!campaignScriptObserverPending || !initialized || failed ||
         GetCurrentThreadId() != game_thread || !devcon_configured) return;
     campaignScriptObserverPending = false;
-    // HOLD355: the script waits inside the flight call, so nothing else presents frames: draw the loading art ourselves (10 per second).
-    DisableProcessWindowsGhosting(); // GHOST355
+    // The script waits inside the flight call, so nothing else presents frames: draw the loading art ourselves (10 per second).
+    DisableProcessWindowsGhosting();
     kja::space_hold355::frame = +[]() {
         MSG message{};
         constexpr UINT ranges[][2] = {{WM_INPUT,WM_INPUT},{WM_KEYFIRST,WM_KEYLAST},{WM_MOUSEFIRST,WM_MOUSELAST}};
@@ -3456,7 +3552,7 @@ static void scene352_register_vm() {
         RECT area{};
         if (gameWindow && GetForegroundWindow() == gameWindow && GetClientRect(gameWindow,&area)) {
             MapWindowPoints(gameWindow,nullptr,reinterpret_cast<POINT*>(&area),2);
-            ClipCursor(&area); // CLIP355: Windows drops it by itself when another window comes to the front
+            ClipCursor(&area); // Windows drops it by itself when another window comes to the front
         }
         static ULONGLONG last = 0;
         const auto now = GetTickCount64();
@@ -3541,10 +3637,10 @@ static bool prologue351CameraPlaying(uintptr_t scene) {
 
 static void KjaFrameBody() {
     if(!initialized)initialize();if(failed)return;++frame;
-    iowarm47::tick(); // IOWARM47: once per frame
+    iowarm47::tick(); // Once per frame
     crash354::mark(frame,crash354::start);
     if (fp327::owner_thread) fp327_edge();
-    {kja_bink01::Record br;LONG bn=0; // BINK01 v001: movie-end summaries guarded on K2's movie thread, logged here on the game thread
+    {kja_bink01::Record br;LONG bn=0; // Movie-end summaries guarded on K2's movie thread, logged here on the game thread
      while(kja_bink01::next(br,bn))log("BINK01 summary n=%ld action=%s bytes=%u io_ms=%u rate_mbps=%u frame=%u/%u code=%08x",bn,
          kja_bink01::action_name(br.action),br.bytes,br.io_ms,kja_bink01::read_speed_mbps(br.bytes,br.io_ms),br.frame_num,br.frames,br.code);}
     if(blaster02_telemetry){kja_blaster02::Sample s;
@@ -3555,7 +3651,7 @@ static void KjaFrameBody() {
     dlgpose13s_finish(); // restore outgoing values before native Animate, including unkeyed channels
     peer05_overlay_restore();
     fpcont01_sample_render();
-    release_camera(); // CAM01: render transaction ends before native camera/animation updates.
+    release_camera(); // Render transaction ends before native camera/animation updates.
     const bool playdroid_previous_pose=pose_stream.ready&&pose_stream.cache.map;
     const uint32_t playdroid_previous_player=kja_playdroid_native::sample.player;
     // Release our unchanged bytes before native Animate, including unkeyed nodes.
@@ -3566,7 +3662,7 @@ static void KjaFrameBody() {
     mouse_filter_install(*reinterpret_cast<HWND*>(0xa1b484));
     pause02_live((fix13r_mouse_gate()&&control.active&&!classic_cursor&&!host.paused&&keymap.mouse_ja(input_context,5))?1:0); // FIX13R + PAUSE02: 0->1 edge releases a stranded RMB
     if(!registered_console && *reinterpret_cast<uint32_t*>(0xa30820)<16384) {
-        // v003c: the game frees console entries at exit, so allocate with game new (0x00919723), not static storage.
+        // The game frees console entries at exit, so allocate with game new (0x00919723), not static storage.
         void* console_object=reinterpret_cast<void*(__cdecl*)(size_t)>(0x919723)(84);
         using Ctor=void*(__thiscall*)(void*,const char*,void(__cdecl*)(const char*));
         reinterpret_cast<Ctor>(0x475870)(console_object,"kja",KjaS1ConsoleGateV1);registered_console=true;log("console registered");
@@ -3582,9 +3678,9 @@ static void KjaFrameBody() {
         if(pk&&!pause_was)InterlockedExchange(&pause_pending,1);pause_was=pk;
     }
     if(InterlockedExchange(&toggle_pending,0)) {
-        gui03_set(!gui03_read(),"F10");int04_toggle_phase=0; // INT04: the director's own F10 wins over a pending escalation
+        gui03_set(!gui03_read(),"F10");int04_toggle_phase=0;
     }
-    // INT04 review D2: the stuck heal did not help: run exactly the F10 workaround (GUI03 off, then on the next frame).
+
     if(int04_toggle_phase==1)int04_toggle_phase=gui03_read()&&gui03_set(false,"INT04 unstick")?2:0;
     else if(int04_toggle_phase==2){int04_toggle_phase=0;gui03_set(true,"INT04 unstick");}
     if(raw_thread && WaitForSingleObject(raw_thread,0)==WAIT_OBJECT_0) {
@@ -3592,8 +3688,8 @@ static void KjaFrameBody() {
         CloseHandle(raw_thread);raw_thread=nullptr;
     }
     output.frame=frame;output.qpc=kja::now();
-    win01_frame(*reinterpret_cast<HWND*>(0xa1b484)); // WIN01: frameless placement; returns at once when window_borderless=0
-    hud06_frame(*reinterpret_cast<HWND*>(0xa1b484)); // HUD06: bottom HUD groups above the taskbar; returns at once when hud_fit_work_area=0
+    win01_frame(*reinterpret_cast<HWND*>(0xa1b484)); // Frameless placement; returns at once when window_borderless=0
+    hud06_frame(*reinterpret_cast<HWND*>(0xa1b484)); // Bottom HUD groups above the taskbar; returns at once when hud_fit_work_area=0
     const uint32_t party02_previous_area=handoff.actor.area;
     {wchar_t rules[MAX_PATH];path(rules,L"kja_jump_rules.ini");handoff.sample(rules);if(handoff.enabled)kja_handoff_hooks::pump(handoff.epoch);}
     if(!control.active||!control.requested||output.player_owner!=KJA_OWNER_JA)
@@ -3603,7 +3699,7 @@ static void KjaFrameBody() {
     auto scripted=kja_script::read();
     scene_safe_sample(scripted);
     if (scene352_passive()) return;
-    console01_god_frame(); // TESTFIX12L: reassert the native lease before any incoming combat this frame
+    console01_god_frame(); // Reassert the native lease before any incoming combat this frame
     // Keys shared with a replaced K2 movement action must dispatch by logical action ID, not by synthetic DIK.
     // Otherwise A=Equip would also fire the old camera-left action. Sample every frame, including GUI/focus loss.
     const int native_context=control.combat_mode==KJA_COMBAT_CLASSIC?kja_input::Classic:kja_input::Action;
@@ -3625,7 +3721,7 @@ static void KjaFrameBody() {
     }
     kja_intfix03::tick_flourish(scripted);
     kja_intfix03::observe_use(scripted);
-    talk355(scripted); // TALK355
+    talk355(scripted);
     prologue351::frame(scripted,native_enabled && host.foreground && GetCurrentThreadId()==game_thread);
     if(kja_intfix01::enabled) {
         const bool watch=native_enabled&&host.foreground&&!devcon_capture()&&!kja_int04_flow::held();
@@ -3650,13 +3746,13 @@ static void KjaFrameBody() {
     }
     k2_scripted_scene=scripted.server_dialogue||scripted.client_dialogue||scripted.cutscene||scripted.movie||scripted.stunt||scripted.approach;
     host.gui=scripted.gui||scripted.pause||scripted.party||scripted.loading||devcon_capture();
-    // v004k: K2's client pause mask, *(client+4)+0x1CC (readers 0x00784420/0x00784440; bit 1 = player pause, bit 2 = focus
+    // K2's client pause mask, *(client+4)+0x1CC (readers 0x00784420/0x00784440; bit 1 = player pause, bit 2 = focus
     // pause set by 0x0040BC40). Any pause, including the menus that pause the game, is full KOTOR mode.
     {uint8_t mask=0;__try{const uintptr_t app=*reinterpret_cast<uintptr_t*>(0xa1b4a4),client=app?*reinterpret_cast<uintptr_t*>(app+4):0,
         internal=client?*reinterpret_cast<uintptr_t*>(client+4):0;if(internal)mask=*reinterpret_cast<uint8_t*>(internal+0x1cc);}
      __except(EXCEPTION_EXECUTE_HANDLER){mask=0;}
      host.paused=mask!=0;if(mask!=last_pause_mask){log("pause: mask %u -> %u",unsigned(last_pause_mask),unsigned(mask));last_pause_mask=mask;}}
-    // SABERVFX03: clear before any later early return; owner/context boundary
+    // Clear before any later early return; owner/context boundary
     // below still runs on the ordinary path. No deferred presentation on resume.
     if(host.paused||host.gui||!control.active||!control.requested||output.player_owner!=KJA_OWNER_JA)
         sabervfx03::clear(kja::now());
@@ -3671,7 +3767,7 @@ static void KjaFrameBody() {
     host.player_valid=player(host.feet,host.yaw,&polled_equipment,&sampled_player);
     scene_safe_sample(scripted);
     prologue331_frame(scripted);
-    // COMP01a: identity handoff precedes any JA->K2 position write this frame.
+    // Identity handoff precedes any JA->K2 position write this frame.
     {static uint32_t controlled=KJA_ITEM_NONE;
      if(host.player_valid&&controlled!=polled_equipment.player_id){
         if(controlled!=KJA_ITEM_NONE&&(!scene_safe_guard.decision.allows()||!party02_begin(controlled,polled_equipment.player_id,party02_previous_area))){
@@ -3680,10 +3776,10 @@ static void KjaFrameBody() {
                 kja_party02::party_only(kja_enemy::runtime,polled_equipment.player_id);
             else kja_enemy::runtime.release_all(KJA_NPC_R_LOAD);
             control.active=false;control.need_sync=true;control.synced=false;control.motion.off();
-            // PT6 B1 (Claude 2026-10-05): playtest 5 RC-1.1b. Resample after invalidating in plain mode too: invalidate()
-            // cleared actor={}, so the next frame's sample() (:879) bumped the epoch a second time and VERT05 logged
-            // "live-on result=cancelled reason=retry" plus a native-actor-unavailable step. Both bumps now land this frame,
-            // before gui03_world(), so peer05_on fires once. sample() is the read-only getter :879 already calls each frame.
+            // Resample after invalidating in plain mode too: invalidate
+            // cleared actor={}, so the next frame's sample (:879) bumped the epoch a second time and VERT05 logged
+            // "live-on result=cancelled reason=retry" plus a native-actor-unavailable step. Both bumps now land this frame.
+            // before gui03_world, so peer05_on fires once. sample is the read-only getter :879 already calls each frame.
             {wchar_t rules[MAX_PATH];path(rules,L"kja_jump_rules.ini");handoff.invalidate();handoff.sample(rules);}
             pose_stream.owner(false);release_visuals();
             log("COMP01 switch old=%08x new=%08x resync=1",controlled,polled_equipment.player_id);
@@ -3692,21 +3788,21 @@ static void KjaFrameBody() {
      }}
     const bool stun_player_held=kja_enemy::runtime.sample_player(polled_equipment.player_id,
         host.player_valid&&control.requested&&control.combat_mode==KJA_COMBAT_ACTION&&!scripted.loading&&!k2_scripted_scene);
-    if(stun_player_held)flourish_abort("ENEMY01 stun"); // PT6 FL04-7 (Claude 2026-10-05): FLOURISH04 change 7, logged abort
+    if(stun_player_held)flourish_abort("ENEMY01 stun"); // FLOURISH04 change 7, logged abort
     host.scripted_reason=kja_script::reason(scripted,host.player_valid);
     if(!host.player_valid)polled_equipment.flags=0;
     forms_tick(scripted.loading||scripted.no_world||scripted.fault,host.player_valid,scripted.gui||scripted.party);
     kja_perf106::perf01::mark(2); // PERF01 s2: player/equipment/FORM02
     crash354::mark(frame,crash354::holster);
     holster13s1::prepare(scripted.loading||scripted.no_world||scripted.fault);
-    party01_prepare(scripted.loading||scripted.no_world); // PARTY01: seed before assigning the equipment revision
+    party01_prepare(scripted.loading||scripted.no_world); // Seed before assigning the equipment revision
     if(!host.player_valid){polled_equipment.player_id=KJA_ITEM_NONE;kja_equip::publish(output,polled_equipment);}
     else if(!kja_actor_equipment::publish_player(output,polled_equipment,sampled_player)){
         polled_equipment.flags=0;polled_equipment.player_id=sampled_player;
         kja_actor_equipment::publish_player(output,polled_equipment,sampled_player);
     }
-    // v004v: read back the PUBLISHED loadout (with its revision). publish() takes the loadout by value, so
-    // polled_equipment.revision stayed 0 and a saber swapped while lit never re-powered (workflow verifier, 2026-10-04).
+    // Read back the PUBLISHED loadout (with its revision). publish takes the loadout by value, so
+    // polled_equipment.revision stayed 0 and a saber swapped while lit never re-powered.
     kja_get_loadout(&output,&polled_equipment);
     kja_playdroid_native::tick(polled_equipment,output.module_name,output.qpc,host.player_valid&&!scripted.loading);
     {static uint32_t actor=~0u,ep=~0u,fam=~0u;const auto& d=kja_playdroid_native::sample;
@@ -3716,11 +3812,11 @@ static void KjaFrameBody() {
             kja_playdroid::family_name(d.family),d.family?"nojump":"humanoid",(d.caps&kja_playdroid::valid_body)!=0,
             d.walk,d.run,d.turn,d.radius);}}
     bool h=shared&&kja::header(*shared);kja_ja_block j{};bool have=h&&kja::read(shared->ja,j);
-    // MODRT01: per-module Live gate, before any consumer of host.scripted_reason. A held module (no READY row, JA map
+    // Per-module Live gate, before any consumer of host.scripted_reason. A held module (no READY row, JA map
     // not READY for this epoch, loading) carries KJA_SCRIPT_LOADING: Authority, VERT05 and DLG01 resume stay K2 and
     // the saved LiveCombat preference is untouched. The REQUEST goes out while Live is wanted even during the 101PER
     // wake cutscene (prewarm). Manifest modules need JA's pose ack (no watchdog-plain, no resume_forced) only until the epoch
-    // is READY with JA on that module's map (C007 v002 H1); a READY epoch first waits for the wake-up arm (M4, MODRT01 ARM).
+    // is READY with JA on that module's map; a READY epoch first waits for the wake-up arm (M4, MODRT01 ARM).
     {kja_modrt::Frame mf;mf.wanted=control.requested||(gui03_enabled&&(livekeep01.enabled?gui03_preference.live:gui03_read()))
          ||(livekeep01.enabled&&peer05_attempt.pending); // LIVEKEEP01 prewarm retains intent while transient ownership is native
      const bool ownership_wanted=mf.wanted;
@@ -3745,10 +3841,13 @@ static void KjaFrameBody() {
      if(scene352_passive()) return;
     module_rt.tick(mf);const auto reason_before=host.scripted_reason;module_rt.guard(host,ownership_wanted); // prepare while OFF; ownership intent remains real
      modrt_reason_injected=!reason_before&&host.scripted_reason!=0;
-     handoff.ack_required=module_rt.ack_required()&&!module_rt.engaged_ok(mf.ja_map); // C007 v002 (H1)
-     kja_sabergui_native::poll_engage(module_rt.engages,output.module_name); // SABERGUI01: first ENGAGE after a designed chargen (route B: logged; SABER01b sink when integrated)
+     handoff.ack_required=module_rt.ack_required()&&!module_rt.engaged_ok(mf.ja_map); // (H1)
+     {static int keysig57_gate=-1;const int g=int(handoff.ack_required)|(mf.ja_map?2:0)|(int(module_rt.phase)<<2); // Log only
+      if(g!=keysig57_gate){keysig57_gate=g;log("KEYSIG57 hand-off gate ack_required=%d ja_map=%s row_map=%s phase=%d module=%s",
+          int(handoff.ack_required),mf.ja_map?mf.ja_map:"none",module_rt.row.map.c_str(),int(module_rt.phase),module_rt.module);}}
+     kja_sabergui_native::poll_engage(module_rt.engages,output.module_name); // First ENGAGE after a designed chargen (route B: logged; SABER01b sink when integrated)
      control.safe_handoff=handoff.enabled||handoff.ack_required;
-     // MODRT02 (D2): JA may stand up to one JA unit above K2's feet (SP floor clearance, as VERT02 reverse_same), and its
+     // (D2): JA may stand up to one JA unit above K2's feet (SP floor clearance, as VERT02 reverse_same), and its
      // echo is compared with the K2 pose published for the frame it followed (bounded by resume_lag_m).
      control.resume_floor_epsilon=shared&&shared->units_per_metre>0?1.f/shared->units_per_metre:0.f;control.resume_lag_m=kja_dlg02::lag_m_default;}
     const bool item_peer=have&&kja::age_ms(j.qpc,output.qpc,kja::frequency())<=KJA_STALE_MS
@@ -3757,9 +3856,9 @@ static void KjaFrameBody() {
     const bool item_start=item_managed&&host.player_valid&&host.foreground&&item_peer
         &&(!host.scripted_reason||host.scripted_reason==KJA_SCRIPT_PAUSE);
     const bool item_holding=kja_item_runtime::animation_poll(item_managed,item_start,polled_equipment.player_id);
-    if(GetCurrentThreadId()==game_thread)kja_item_present::tick(item_holding,kja_item_native::paused(),polled_equipment.player_id, // ITEMANIM02 (R15)
+    if(GetCurrentThreadId()==game_thread)kja_item_present::tick(item_holding,kja_item_native::paused(),polled_equipment.player_id, // (R15)
         kja_item_runtime::animation.live()?kja_item_runtime::animation.key.action:0,kja_item_runtime::animation.live()&&kja_item_runtime::animation.key.count>=9);
-    if(GetCurrentThreadId()==game_thread)kja_rageanim::tick( // RAGEANIM01 v001: Wookiee Rage (player body) + SION01 revival (released NPC body)
+    if(GetCurrentThreadId()==game_thread)kja_rageanim::tick( // Wookiee Rage (player body) + SION01 revival (released NPC body)
         control.requested&&control.active&&control.combat_mode==KJA_COMBAT_ACTION&&native_enabled&&output.player_owner==KJA_OWNER_JA&&have
             &&!host.gui&&!kja_script_blocked(&output)&&!kja_throw::yielding()&&!flourish_direct.active&&!item_holding,
         have&&(j.flags&KJA_JA_THIRD_PERSON)!=0,host.paused||kja_item_native::paused(),polled_equipment.player_id,
@@ -3768,7 +3867,7 @@ static void KjaFrameBody() {
     if(host.player_valid&&!scripted.loading)kja_shield_native::poll(polled_equipment.player_id);
     if(item_holding&&!host.scripted_reason)host.scripted_reason=KJA_SCRIPT_CLASSIC;
     if(item_holding&&host.scripted_reason==KJA_SCRIPT_CLASSIC){fpv04_item_anim_seen=true;fpv04_item_anim_frame=frame;} // M2
-    kickkey01_droid=kja_playdroid_native::controlled(); // KICKKEY01 v002: a droid body cannot kick; its holstered RMB stays masked
+    kickkey01_droid=kja_playdroid_native::controlled(); // A droid body cannot kick; its holstered RMB stays masked
     md13s1_emote_tick(have?&j:nullptr,stun_player_held);
     input02_sample(have?&j:nullptr,native_enabled&&mask_keys&&!classic_cursor&&!k2_scripted_scene&&
         !scripted.loading&&!scripted.no_world&&!scripted.fault&&!stun_player_held&&!item_holding&&
@@ -3777,11 +3876,11 @@ static void KjaFrameBody() {
         keymap.mouse_ja(input_context,5)&&(!forcewheel50::use_radial()||!forcewheel50::save_load()));
     ranged_mode_sample(scripted.loading||k2_scripted_scene||control.lease_now());
     kja_perf106::perf01::mark(3);
-    // DOORBASH01 v002 (c010): JA melee "bash contacts" -> K2's own Bash through the INT04 path. Runs BEFORE the INT03/INT04 frame
+    // (c010): JA melee "bash contacts" -> K2's own Bash through the INT04 path. Runs BEFORE the INT03/INT04 frame
     // so a dispatched bash leases the body in this frame. Never a creature; never holstered, in a GUI/pause/scene, while busy, or
     // in combat on anything but the selected target.
     // BASH03 RC1 ([kja] bash_threat_rule): "in combat" for DOORBASH01/BASH02/SABERUNLOCK01 = K2 +0x520 AND a live CB01 hostile
-    // within bash_threat_dm (K2's own Bash sets +0x520); rule off = host.in_combat exactly as v002.
+    // within bash_threat_dm (K2's own Bash sets +0x520).
     const kja_bash03::Threat bash03_threat=kja_bash03::assess(host.in_combat,combat_stream.state,host.feet,polled_equipment.player_id);
     if(GetCurrentThreadId()==game_thread){kja_doorbash::Frame dbf;
      dbf.x.owner=control.requested&&control.active&&control.combat_mode==KJA_COMBAT_ACTION&&output.player_owner==KJA_OWNER_JA;
@@ -3789,8 +3888,8 @@ static void KjaFrameBody() {
      dbf.x.busy=kja_int04_flow::held();dbf.x.player_id=polled_equipment.player_id;dbf.x.right_class=polled_equipment.right.weapon_class;
      dbf.x.in_combat=bash03_threat.fight;dbf.x.selected=kja_target02::selection.id;
      // BASH03 RC3 + coalescing: kja_doorbash::frame itself while door_bash_pause_clock=0 and door_bash_coalesce=0.
-     dbf.x.now_ms=GetTickCount64();dbf.qpc_now=kja::now();dbf.qpc_freq=kja::frequency();kja_bashlive::doorbash_frame(dbf,kja_bash03::take_clicks(bash03_click));} // BASHLIVE01: bash_live=0 -> kja_bash03::doorbash_frame (v003)
-    // BASH02: publish the hit proxies (4 Hz) while JKA owns the player with a melee weapon drawn; an empty set otherwise.
+     dbf.x.now_ms=GetTickCount64();dbf.qpc_now=kja::now();dbf.qpc_freq=kja::frequency();kja_bashlive::doorbash_frame(dbf,kja_bash03::take_clicks(bash03_click));} // bash_live=0 -> kja_bash03::doorbash_frame
+    // Publish the hit proxies (4 Hz) while JKA owns the player with a melee weapon drawn; an empty set otherwise.
     // In combat (host.in_combat) only the selected target is published (BASH02 r1: no accidental bash mid-fight).
     if(GetCurrentThreadId()==game_thread){kja_bash02::Frame bpf;
      bpf.owner=control.requested&&control.active&&control.combat_mode==KJA_COMBAT_ACTION&&output.player_owner==KJA_OWNER_JA;
@@ -3812,14 +3911,14 @@ static void KjaFrameBody() {
     const bool c009_fp_mode=fpv08_fp_on()||fpv01_render||(have&&control.active&&!(j.flags&KJA_JA_THIRD_PERSON));int03_frame.fp=c009_fp_mode; // + FPV08 keeps
     int03_frame.selected=kja_target02::selection.id;int03_frame.manual=kja_target02::selection.manual;
     int03_frame.j=have?&j:nullptr;int03_frame.now=GetTickCount64();
-    int03_frame.fight=bash03_threat.fight; // INTERACT01: R is refused in a live fight unless interact_key_combat=1
+    int03_frame.fight=bash03_threat.fight; // R is refused in a live fight unless interact_key_combat=1
     if(interact01_r_bound){AcquireSRWLockShared(&input_lock);int03_frame.key=input02_down("interact");ReleaseSRWLockShared(&input_lock);}
     // INT04: the same Frame through the INT04 driver (the wheel-chosen native action; drained/stall hold). The prompt's target
     // (kja_target02::shown, last HUD frame) feeds the action ring.
     kja_int04_flow::Shown int04_shown;int04_shown.id=kja_target02::shown.id;int04_shown.kind=kja_target02::shown.kind;
     int04_shown.hostile=kja_target02::shown.hostile;int04_shown.in_reach=kja_target02::shown.in_reach;
-    // SABERUNLOCK01 v002: JA lit-saber contacts -> K2's own Use Lightsaber through the INT04 path, BEFORE the INT04 frame so
-    // the hold leases the body in this frame. Never a creature/placeable/unlocked/plot door; never holstered or while busy;
+    // JA lit-saber contacts -> K2's own Use Lightsaber through the INT04 path, BEFORE the INT04 frame so
+    // the hold leases the body in this frame. Never a creature/placeable/unlocked/plot door; never holstered or while busy.
     // in combat (K2 +0x520) only the selected door (R1: action 0x43 has no combat test of its own).
     if(GetCurrentThreadId()==game_thread){kja_saberunlock::Frame suf;
      suf.x.owner=control.requested&&control.active&&control.combat_mode==KJA_COMBAT_ACTION&&output.player_owner==KJA_OWNER_JA;
@@ -3836,14 +3935,14 @@ static void KjaFrameBody() {
      bh.doorbash=kja_doorbash::pending.active;bh.saber=kja_saberunlock::pending.active;bh.foreground=host.foreground;bh.gui=host.gui;
      bh.paused=host.paused;bh.scripted=host.scripted_reason;
      InterlockedExchange(&bash03_hold,kja_bash03::publish(bh,GetTickCount64(),bash03_click)?1:0);
-     // INTERACT01: while a hold/lease runs (Live inactive, so R is in K2's GUI context) a physical R never re-queues K2's
+     // While a hold/lease runs (Live inactive, so R is in K2's GUI context) a physical R never re-queues K2's
      // DefaultAction on the leased body; K2 GUIs, pauses and scenes keep their own R.
      InterlockedExchange(&interact01_swallow,interact01_r_bound&&kja_interact01::swallow_native_r(kja_interact01::cfg.enabled,
         control.requested,bh.action&&bh.foreground&&kja_bash03::held_action(bh)&&!kja_bash03::scene(bh))?1:0);}
-    // INTERACT01: KOTOR-mode (F10 off) observer + rescue, and the GUI edge line near any hold.
+    // KOTOR-mode (F10 off) observer + rescue, and the GUI edge line near any hold.
     if(GetCurrentThreadId()==game_thread&&kja_interact01::cfg.enabled){kja_interact01::KInput ki;ki.requested=control.requested;
      ki.player_valid=host.player_valid;ki.gui=host.gui;ki.paused=host.paused;ki.in_combat=host.in_combat;ki.now=GetTickCount64();
-     // v003 (review lens 2): a K2 scripted scene skips the KOTOR rescue exactly like int03_frame.scene does for Live (APPROACH
+     // A K2 scripted scene skips the KOTOR rescue exactly like int03_frame.scene does for Live (APPROACH
      // is K2's own walk-up to the used object, so it is not a scene).
      ki.scripted=host.scripted_reason&&host.scripted_reason!=KJA_SCRIPT_APPROACH;
      AcquireSRWLockShared(&input_lock);ki.r=kja::bit(keys,0x13);ki.lmb=(buttons&1u)!=0;ReleaseSRWLockShared(&input_lock);
@@ -3853,22 +3952,22 @@ static void KjaFrameBody() {
     if(explicit_draw)log("INTERACT02 explicit X draw id=%08x",polled_equipment.player_id);
     // INT04 C: a LEASE (K2 owns the body with JA following and NO script block: the JA world keeps running, no LIVEDROP, no
     // FPV01/K2 camera hand-off; the release is the follow-ack) instead of KJA_SCRIPT_APPROACH. [kja] interact_lease=0 = c008.
-    // Review D3: never under VERT02 safe_handoff (a lease has no hand-off reason; c008's APPROACH -> dialogue to_k2 is kept).
+    // c008's APPROACH -> dialogue to_k2 is kept).
     const bool int04_lease=interacting&&kja_int04_flow::cfg.lease&&!handoff.enabled;
-    brief50_interaction=interacting; // FOLLOWKEEP50
+    brief50_interaction=interacting;
     if(interacting&&!int04_lease&&!host.scripted_reason)host.scripted_reason=KJA_SCRIPT_APPROACH;
-    // SABERUNLOCK01: a Use Lightsaber hold that began in first person is shown by the K2 camera (its 2 s insert/melt animation
-    // plays on the body FP hides): the c008 approach hand-off for that hold only (DL13 script hold, FPV01 off, K2 3P camera,
+    // A Use Lightsaber hold that began in first person is shown by the K2 camera (its 2 s insert/melt animation
+    // plays on the body FP hides): the c008 approach hand-off for that hold only (DL13 script hold, FPV01 off, K2 3P camera.
     // the strict/yaw resume after; FPV08 is told it is no FP-kept interaction below). Latched per hold; 3P keeps the lease.
     if(GetCurrentThreadId()==game_thread&&kja_saberunlock::k2_camera(c009_fp_mode)&&!host.scripted_reason)
         host.scripted_reason=KJA_SCRIPT_APPROACH;
-    testkit_native_busy=item_holding||interacting; // C007 v002 (L7)
+    testkit_native_busy=item_holding||interacting; // (L7)
     flourish_draw_committed=false;
-    holster01_tick(have?&j:nullptr,item_holding,scripted.loading,scripted.no_world,scripted.gui||scripted.party); // HOLSTER13M v002: weapons not in hand carried on the body (3P); a player pause is not a GUI
-    // merge v004z6: INPUT01 Interact first (it may set scripted_reason), then CM01 Classic, then one step.
+    holster01_tick(have?&j:nullptr,item_holding,scripted.loading,scripted.no_world,scripted.gui||scripted.party); // Weapons not in hand carried on the body (3P); a player pause is not a GUI
+
     classic_sample=kja_classic_native::read();
     const bool classic=control.combat_mode==KJA_COMBAT_CLASSIC;
-    const bool peer=have&&kja::age_ms(j.qpc,output.qpc,kja::frequency())<=(control.active?900.0:double(KJA_STALE_MS)) /* STALL355 */
+    const bool peer=have&&kja::age_ms(j.qpc,output.qpc,kja::frequency())<=(control.active?900.0:double(KJA_STALE_MS))  
         &&(j.flags&KJA_JA_RUNNING)&&!(j.flags&KJA_JA_DEAD)&&kja::valid_pose(j);
     if(classic&&control.requested&&(!classic_sample.valid||classic_sample.dead||classic_fault||!mask_keys)) {
         log("CM01 released to vanilla: valid=%d dead=%d fault=%d",classic_sample.valid,classic_sample.dead,classic_fault);handoff_off();
@@ -3891,10 +3990,10 @@ static void KjaFrameBody() {
     host.in_combat=host.in_combat||classic_cursor;
     // INT04 D: the F10 workaround automated. JA owns, JA movement keys held for unstick_ms, the feet moved < 2 cm and nothing
     // explains it (stun, air, wall/acrobatic move, Force/throw yield, scene, JA paused/following/dead, JA knockdown/get-up/
-    // pain/saber-lock/locked anim), within unstick_handback_ms of a K2->JA hand-back (review D1): log JA's state and run a
+    // pain/saber-lock/locked anim), within unstick_handback_ms of a K2->JA hand-back: log JA's state and run a
     // heal lease of 3 frames whose follow-ack release re-syncs JA with a TELEPORT (D2). Still stuck unstick_ms after it with
-    // the intended heading turned >= unstick_toggle_deg: the director's F10 off/on, one frame apart (D2). Once per cooldown.
-    // C009-FIX (review A1): arm only on a REAL hand-back: a non-heal lease release, a DL13 resume accept (strict/yaw/forced)
+    // Once per cooldown.
+    // Arm only on a REAL hand-back: a non-heal lease release, a DL13 resume accept (strict/yaw/forced)
     // or Live switched on (F10/VERT05/the toggle), taken at the next Live rising edge. A pause/unpause, a plain GUI, alt-tab
     // or a LIVEDROP blip also re-raise Live but are not hand-backs and no longer arm the window.
     {const uint32_t hb_sig=control.lease_releases-control.heal_syncs+control.resume_strict+control.resume_yaw+control.resume_forced;
@@ -3904,14 +4003,14 @@ static void KjaFrameBody() {
      int04_active_was=control.active;
      kja_int04::StuckInput si;si.owned=control.active&&output.player_owner==KJA_OWNER_JA&&control.combat_mode==KJA_COMBAT_ACTION;
      // W/A/S/D and the up/down arrows routed to JA in the Action context. Not Space (holding jump after landing never moves)
-     // and not the left/right arrows (JA turn keys: turning in place never moves). Review D1.
+     // and not the left/right arrows (JA turn keys: turning in place never moves).
      bool kf=false,kb=false,kl=false,kr=false;
      AcquireSRWLockShared(&input_lock);
      {auto held=[&](unsigned key){return keymap.key_ja(kja::InputContext::action,key)&&kja::bit(keys,key);};
       kf=held(0x11u)||held(0xc8u);kb=held(0x1fu)||held(0xd0u);kl=held(0x1eu);kr=held(0x20u);}
      ReleaseSRWLockShared(&input_lock);
      si.keys=kf||kb||kl||kr;
-     // C009-FIX (review A1): never in K2 combat or with a weapon drawn (fights, DOORBASH swings: attack anims are not exempt).
+     // Never in K2 combat or with a weapon drawn (fights, DOORBASH swings: attack anims are not exempt).
      si.excluded=stun_player_held||kja_force02::yielding()||kja_throw::yielding()||host.gui||host.paused||host.scripted_reason!=0||!peer
         ||host.in_combat||(input02_drawn&&party01_valid)
         ||(j.flags&(KJA_JA_IN_AIR|KJA_JA_WALL_MOVE|KJA_JA_ACROBATIC|KJA_JA_DEAD|KJA_JA_PAUSED|KJA_JA_FOLLOWING))!=0;
@@ -3932,11 +4031,11 @@ static void KjaFrameBody() {
             unsigned(output.player_owner),int04_stuck.handback_at?GetTickCount64()-int04_stuck.handback_at:0ull,
             int(heal&&!handoff.enabled));}}
     if(scene352_passive()) return;
-    control.heal=int04_heal_frames>0; // review D2: a heal lease releases with a TELEPORT re-sync
+    control.heal=int04_heal_frames>0;
     control.lease=int04_lease||int04_heal_frames>0;if(int04_heal_frames)--int04_heal_frames;
-    // FREEZE02 v001 (R16 freezes): after INT04 counted this frame's real hand-back. Watchdog without the IN_AIR/combat/drawn
+    // (R16 freezes): after INT04 counted this frame's real hand-back. Watchdog without the IN_AIR/combat/drawn
     // vetoes, Space/drawn-LMB attempts, no one-shot disarm, no heading rule, a decline line per declined action; confirmed
-    // immobility -> JA nudge, then Live off/on (F10) within ~0.7 s; the director's F10 near the stuck spot -> forced nudge.
+    // immobility -> JA nudge, then Live off/on (F10) within ~0.7 s.
     crash354::mark(frame,crash354::handoff);
     kja_freeze02_bridge::step(have?&j:nullptr,peer,stun_player_held||kja_force02::yielding()||kja_throw::yielding(),
         input02_drawn&&party01_valid);
@@ -3947,26 +4046,37 @@ static void KjaFrameBody() {
     if (scene352_passive()) return;
     crash354::mark(frame,crash354::authority);
     livekeep01_prepare(scripted.loading,scripted.no_world);
-    if(sj53.pending){ // SCRIPTJUMP53: JA follows the game's own move of the player (party-switch re-sync -> TELEPORT onto K2's pose)
+    if(sj53.pending){ // JA follows the game's own move of the player (party-switch re-sync -> TELEPORT onto K2's pose)
         const uint64_t sj_t=GetTickCount64();
         const char* drop=sj_t-sj53.pending_at>30000?"stale":!host.player_valid?"no_player":!control.requested?"jka_off":nullptr;
         const char* wait=host.gui||host.paused||host.scripted_reason?"scene":nullptr;
-        if(drop){sj53.pending=false;log("SCRIPTJUMP53 re-sync %s why=%s","skipped",drop);}
+        if(drop){sj53.pending=false;log("SCRIPTJUMP53 re-sync %s why=%s","skipped",drop);
+            if(sj56.hold){sj56.hold=false;log("SCRIPTJUMP56 resync dropped #%u why=%s",sj53.count,drop);}}
         else if(wait){if(!sj53.waiting_logged){sj53.waiting_logged=true;log("SCRIPTJUMP53 re-sync %s why=%s","waits",wait);}}
         else{
             sj53.pending=false;sj53.last_resync=sj_t;
             control.active=false;control.need_sync=true;control.synced=false;control.motion.off();
             log("SCRIPTJUMP53 re-sync #%u: JA moves to the game's position (%.2f,%.2f,%.2f) after %llu ms",sj53.count,
                 double(sj53.to.x),double(sj53.to.y),double(sj53.to.z),sj_t-sj53.pending_at);
+            if(sj56.enabled){ // Hold the game's position until JA acknowledges this TELEPORT
+                if(!sj56.hold){sj56.hold=true;sj56.hold_at=sj_t;sj56.restarts=0;}
+                sj56.req_at=sj_t;
+                log("SCRIPTJUMP56 resync pending #%u to=(%.2f,%.2f,%.2f) restarts=%u",sj53.count,double(sj53.to.x),
+                    double(sj53.to.y),double(sj53.to.z),sj56.restarts);
+            }
         }
+    }
+    if(sj56.hold&&!sj53.pending){ // takeover acks / restarts / re-targets; JKA off or no player ends the hold
+        const char* sj56_why=!host.player_valid?"no_player":!control.requested?"jka_off":nullptr;
+        if(sj56_why){sj56.hold=false;log("SCRIPTJUMP56 resync dropped #%u why=%s",sj53.count,sj56_why);}
     }
     if(scene352_passive()) return;
     kja::Pose pose;peer05_step(host,h,have?&j:nullptr,output.qpc,kja::frequency(),output,pose);
     if(scene352_passive()) return;
     livekeep01_finish();
     jkaready13r_tick(scripted.loading||scripted.no_world); // after ordinary authority yields; never grants ownership
-    b2z_frame(); // B2HANDZ v002: JA->K2 edge snap per creature, K2-owned anchors, honest end of an unresolved K2->JA hold
-    // MODRT02 (D2): while the Authority waits for the DL13 final-pose ack (or the CM01 classic release), hold the VERT02
+    b2z_frame(); // JA->K2 edge snap per creature, K2-owned anchors, honest end of an unresolved K2->JA hold
+    // (D2): while the Authority waits for the DL13 final-pose ack (or the CM01 classic release), hold the VERT02
     // sidecar in mode=resume so JA applies its one-unit floor clearance and can prove RESUME_SAFE (never during a VERT05 probe).
     dlg02_sidecar.update(handoff,control.requested&&(control.resume_wait||control.classic_releasing)&&!peer05_attempt.pending,
         frame,host.feet,host.yaw,GetTickCount64());
@@ -4011,8 +4121,8 @@ static void KjaFrameBody() {
         ?"scene":"released",control.last_release_frames,control.lease_releases,control.release_forced,control.release_escalated,
         control.heal_syncs,control.release_miss,int(control.active));
      escalated_was=control.release_escalated;lease_was=lease_is;}
-    // Claude 2026-10-04 (live): Live control dropped for single frames while ENEMY01 owned the Sith (camera/cursor glitch).
     // Name the failing gate term on every drop (first 80).
+
     {static bool was=false;static uint32_t drops=0;
      if(was&&!control.active&&control.requested&&!control.lease&&!control.lease_now()&&drops<80){++drops; // INT04: a lease is no drop
         log("LIVEDROP #%u gui=%d(g%d p%d party%d load%d) paused=%d script=%d fg=%d have=%d age=%.0fms run=%d dead=%d pose=%d owner=%u",
@@ -4030,7 +4140,7 @@ static void KjaFrameBody() {
         classic_sample.queued,classic_sample.started,output.player_owner,output.entity_count);last=now;}}
 
     crash354::mark(frame,crash354::panel);
-    { // HUD02: keep v004v's cosmetic debounce only for transient Action-active loss.
+    {
         // Classic/off/pause/GUI/scripts are immediate native handoffs.
         static unsigned hud_off_frames=4;
         const bool hard_off=!hud_enabled||!control.requested||!host.foreground||host.paused||host.gui
@@ -4059,7 +4169,7 @@ static void KjaFrameBody() {
             host.feet.x,host.feet.y,host.feet.z);last_reason=s.reason;last_epoch=s.epoch;}
      static uint32_t last_forced=0;
      if(control.resume_forced!=last_forced){log("DLG01 resume fallback #%u (strict ack missed: mask=0x%02x)",control.resume_forced,control.resume_miss);last_forced=control.resume_forced;}
-     // MODRT02 (D2): the strict path, with the JA floor lift and the frame lag of the echo it accepted.
+     // (D2): the strict path, with the JA floor lift and the frame lag of the echo it accepted.
      static uint32_t last_strict=0;
      if(control.resume_strict!=last_strict){log("DLG01 resume strict-ack #%u lift_mm=%.1f lag_frames=%u sidecar_holds=%u",control.resume_strict,
         double(control.resume_lift)*1000.0,control.resume_lag_frames,dlg02_sidecar.holds);last_strict=control.resume_strict;}
@@ -4070,7 +4180,7 @@ static void KjaFrameBody() {
      if(control.fallback_refused!=last_refused){log("INT04 resume fallback refused #%u (JA hull not clear: mask=0x%02x): K2 keeps the body; "
         "retreat=%d after %ums",control.fallback_refused,control.resume_miss,int(int04_retreat_cfg.enabled),control.policy.retreat_ms);
         last_refused=control.fallback_refused;}}
-    if(!control.active){ // v004q: hook calibration while K2 animates the body (flourish, K2 combat)
+    if(!control.active){ // Hook calibration while K2 animates the body (flourish, K2 combat)
         static uint64_t last_cal=0;const uint64_t nowc=kja::now();
         if(nowc-last_cal>kja::frequency()){last_cal=nowc;kja_pose::T off;
             __try{if(hook_offset_live(off)){float qq[4];kja_pose::to_quat(off,qq);
@@ -4150,7 +4260,7 @@ static void KjaFrameBody() {
         debug_form_was=k;}
     for(int n=0;n<2;++n)if(debug_script_vk[n]&&debug_script[n][0]){const bool k=(GetAsyncKeyState(int(debug_script_vk[n]))&0x8000)!=0&&host.foreground&&!devcon_capture();
         if(k&&!debug_script_was[n]){struct ExoStr{char* c;uint32_t len;};static char buf[17];
-            {wchar_t inip[MAX_PATH];swprintf(inip,MAX_PATH,L"%ls\\kja_bridge.ini",directory);wchar_t w[17]{};  // re-read per press (test convenience)
+            {wchar_t inip[MAX_PATH];swprintf(inip,MAX_PATH,L"%ls\\kja_bridge.ini",directory);wchar_t w[17]{}; // re-read per press (test convenience)
              GetPrivateProfileStringW(L"kja",n?L"debug_script2":L"debug_script",L"",w,17,inip);memset(debug_script[n],0,17);
              for(int c=0;c<16&&w[c];++c)debug_script[n][c]=(w[c]<128)?char(w[c]):'_';}
             memcpy(buf,debug_script[n],17);ExoStr es{buf,uint32_t(strlen(buf))};
@@ -4159,11 +4269,11 @@ static void KjaFrameBody() {
                     log("debug script: RunScript(%s, player) -> %d",buf,r);}}
             __except(EXCEPTION_EXECUTE_HANDLER){log("debug script fault");}}
         debug_script_was[n]=k;}
-    if(testkit_vk){const bool k=(GetAsyncKeyState(int(testkit_vk))&0x8000)!=0&&host.foreground&&!devcon_capture(); // TESTKIT01 v001
+    if(testkit_vk){const bool k=(GetAsyncKeyState(int(testkit_vk))&0x8000)!=0&&host.foreground&&!devcon_capture();
         if((k&&!testkit_was)||testkit_console){testkit_console=false;testkit_run();}
         testkit_was=k;}
-    if(!trabort_run())sabergui_apply_run(); // TRABORT01 and SABERGUI02 serialize their VM jobs; SABERGUI02 v001: chargen saber design -> KJA_SBR_* globals (+ playtest grant), once per new game
-    {kja_keylog::Context log08c; // LOG08 v001 (c008 A6): physical press/release of the test-plan keys, with who owns them now
+    if(!trabort_run())sabergui_apply_run(); // TRABORT01 and SABERGUI02 serialize their VM jobs; Chargen saber design -> KJA_SBR_* globals, once per new game
+    {kja_keylog::Context log08c; // (c008 A6): physical press/release of the test-plan keys, with who owns them now
      log08c.requested=control.requested;log08c.active=control.active;log08c.paused=host.paused;log08c.gui=host.gui;
      log08c.fp=c009_fp_mode;log08c.drawn=input02_drawn;log08c.scripted=k2_scripted_scene;log08c.foreground=host.foreground; // c009 G6: fp= as INT03
      log08c.input_ctx=int(input_context);log08c.pause_mask=last_pause_mask==0xff?0u:unsigned(last_pause_mask);
@@ -4176,8 +4286,8 @@ static void KjaFrameBody() {
         static uint32_t logged_refused=0;if(kja_attack_gate::refused!=logged_refused&&frame%60==0){logged_refused=kja_attack_gate::refused;
             log("attack gate: refused %u native player attack actions so far",logged_refused);}}
     bool defer_flourish_ignite=false;
-    {   // v004z (FLOURISH): X (DIK 0x2D) in Action mode is masked from K2 and starts K2's own flourish through its native
-        // key-down call 0x007408A0 once the JA player stands (flourish_FLOURISH_v001.h). JA keys/buttons are withheld while it plays,
+    {
+        // key-down call 0x007408A0 once the JA player stands (flourish_FLOURISH_v001.h). JA keys/buttons are withheld while it plays.
         // a new JA key or mouse-button press cancels it, and the body crossfades JA -> K2 -> JA (pose_runtime blend).
         AcquireSRWLockShared(&input_lock);
         const bool x=(keys[0x2d>>5]>>(0x2d&31))&1u;
@@ -4212,7 +4322,7 @@ static void KjaFrameBody() {
         in.cancel_edge=press;
         // A new loadout invalidates this request; no old native object is retained.
         if(flourish.phase!=kja_flourish::idle&&flourish_revision!=polled_equipment.revision){
-            flourish_abort("loadout changed"); // PT6 FL04-7 (Claude 2026-10-05): FLOURISH04 change 7, logged abort
+            flourish_abort("loadout changed"); // FLOURISH04 change 7, logged abort
         }
         flourish_revision=polled_equipment.revision;
         in.grounded=have&&(j.flags&KJA_JA_ON_GROUND)!=0;
@@ -4231,7 +4341,7 @@ static void KjaFrameBody() {
         in.draw_edge=draw_context&&!btn_now&&flourish.phase==kja_flourish::idle&&(flourish_draw_committed||draw_ack);
         // One X can both draw and satisfy the old X edge in the managed path.
         // Feed it once, and route the same melee rule through every Live camera.
-        in.x_edge=melee?(in.x_edge||in.draw_edge):(fpv01_boundary()&&in.x_edge); // FPFLOUR51: a gun's X only reaches the first-person viewmodel route
+        in.x_edge=melee?(in.x_edge||in.draw_edge):(fpv01_boundary()&&in.x_edge); // A gun's X only reaches the first-person viewmodel route
         if(flourish.draw&&(!draw_context||!input02_drawn))flourish_abort("draw context changed");
         if(in.draw_edge)log("FLOURISHDUAL01 draw actor=%08x area=%08x rev=%u right=%u left=%u owner=%s",
             draw_id.player,draw_id.area,draw_id.revision,right,left,draw_ack?"JA-ack":"holster");
@@ -4243,12 +4353,12 @@ static void KjaFrameBody() {
             &&(right==KJA_W_SABER||right==KJA_W_SHORT||right==KJA_W_MELEE||right==KJA_W_PISTOL);
         in.moving=move_held||(std::isfinite(in.speed)&&in.speed>.6f);
         in.attack_edge=attack_press||btn_now!=0||ja_action.weapon_time>0||kja_force02::yielding();
-        // DRAWMOVE53: movement intent (a movement key or the pad's left stick) and a real attack press, for the draw flourish
+        // Movement intent (a movement key or the pad's left stick) and a real attack press, for the draw flourish
         in.attack_input=attack_press||btn_now!=0||kja_force02::yielding();
         in.move_input=move_held||md13s1_pad_result.x!=0||md13s1_pad_result.y!=0;
-        // FPRIFLE01 v002: first person - an X press while firing is queued (fp_flourish_queue_ms) and moving no longer refuses it.
+        // First person - an X press while firing is queued (fp_flourish_queue_ms) and moving no longer refuses it.
         static kja_fprifle01::XQueue fpr_xq;
-        if(!melee&&!fpv01_boundary()){in.active=false;fpr_xq.reset();} // FPFLOUR51: first-person guns go on to fpvm01_request_flourish
+        if(!melee&&!fpv01_boundary()){in.active=false;fpr_xq.reset();} // First-person guns go on to fpvm01_request_flourish
         else if(fpvm01_request_flourish(in)){fpr_xq.reset();in.x_edge=false;}
         else in.x_edge=fpr_xq.step(in.t,in.x_edge,in.active,in.attack_edge,fpv01_boundary(),kja_fprifle01::queue_s);
         // FPBODYANIM: first-person X is owned above or withheld. Never let a missing FP clip enter a full-body native flourish.
@@ -4267,7 +4377,7 @@ static void KjaFrameBody() {
         auto shot_cfg=flourish_cfg;
         if(flourish_direct.active&&flourish.anim_seen){
             const double remaining=flourish_direct.length-(flourish.t_seen-flourish_direct.start)-.04;
-            // PT6 FL04-4 (Claude 2026-10-05): FLOURISH04 change 4. Stock row = min(flourish_ms, clip); a custom clip holds to
+            // FLOURISH04 change 4. Stock row = min(flourish_ms, clip); a custom clip holds to
             // its own end (<= flourish_max_ms), otherwise the 6.0 s / 5.8 s clips blended back to JA at 1.25 s and
             // stop_direct removed them.
             shot_cfg.length_s=kja_flourish::shot_length(flourish_cfg,flourish_direct,remaining);
@@ -4275,8 +4385,8 @@ static void KjaFrameBody() {
         const int req=kja_flourish::step(flourish,shot_cfg,in);
         if(req&kja_flourish::req_native){
             const bool direct=control.combat_mode==KJA_COMBAT_ACTION;
-            // PT6 FL04-4 (Claude 2026-10-05): the bridge's own loadout picks the director's clip (never the custom patch's
             // PlayAnimation-pairing guess, which can read a companion or a nearby saber NPC).
+
             const auto combat_before=direct&&kja_intfix03::available()?kja_intfix03::read(true):kja_intfix03::Sample{};
             kja_intfix03::bridge_stock=!direct;
             const auto r=direct?kja_flourish::start_direct(flourish_direct,flourish_cfg,in.t,polled_equipment.revision,
@@ -4288,7 +4398,7 @@ static void KjaFrameBody() {
             if(direct&&!r.awaiting_draw_wield)log("flourish: direct 0x27AE row=0x%X wield=%d current=0x%X looping=%d queue=%u result=%s upper=%d",
                 flourish_direct.row,r.wield,flourish_direct.current,flourish_direct.looping,
                 flourish_direct.queue,r.ok?"submitted":"refused",int(flourish.upper));
-            // PT6 FL04-5 (Claude 2026-10-05): FLOURISH04 change 5, same prefix (existing greps match) plus the custom clip
+            // FLOURISH04 change 5, same prefix (existing greps match) plus the custom clip
             // evidence: profile, variant, why the stock row was used, and the K2 one-shot sound result.
             if(direct&&r.ok)log("flourish: native lease name=%s model=%s flags=0x%X length=%.3f repairs=0 custom=%s variant=%s fallback=[%s] audio=%s result=%d",
                 flourish_direct.name,flourish_direct.model,kja_flourish::direct_flags,double(flourish_direct.length),
@@ -4311,7 +4421,7 @@ static void KjaFrameBody() {
         if(flourish.seen_id&&flourish.seen_id!=seen)log("flourish: K2 plays 0x%X (%s)",unsigned(flourish.seen_id),
             flourish.seen_id==0x27ae?"standing g?w1":"overlay G?F1: K2 thinks the player is moving");
         if(flourish.phase!=before){
-            // PT6 FL04-7 (Claude 2026-10-05): name step()'s own inactive reset (was "hold -> idle w=1.00" with no reason).
+            // Name step's own inactive reset (was "hold -> idle w=1.00" with no reason).
             if(!why)why=!in.active?"inactive":flourish.cancelled!=n_cancel?"JA input":flourish.refused!=n_refused?"K2 animation never started"
                 :flourish.early!=n_early?"K2 animation ended early":flourish.skipped!=n_skipped?"JA still moving or airborne":"";
             log("flourish: %s -> %s w=%.2f%s%s",kja_flourish::phase_name(before),kja_flourish::phase_name(flourish.phase),
@@ -4350,6 +4460,8 @@ static void KjaFrameBody() {
     }
     if(mdmove13s1_bridge::manual_effective149()&&md13s1_pad_action("mdguard"))
         input01_physical[mdmove13s1_bridge::guardKey]=true;
+    bind55::armed=mdmove13s1_bridge::manual_effective149(); // Block on a mouse button = the claimed block key
+    if(bind55::armed&&bind55::block_down())input01_physical[mdmove13s1_bridge::guardKey]=true;
     if (ordnance_host::admitted && ordnance_host::keyboard.owned)
         input01_physical[grenade01_cfg.dik]=false;
     if (ordnance_host::keyboard.suppressAlt()) input01_physical[quick_ordnance::leftAlt]=false;
@@ -4361,6 +4473,7 @@ static void KjaFrameBody() {
     if (ordnance_host::keyboard.suppressAlt()) input01_effective[quick_ordnance::leftAlt]=false;
     if (ordnance_host::pointer.blocked(ordnancePicker)) input01_effective[256]=false;
     if (ordnance_host::rightPointer.blocked(ordnancePicker)) input01_effective[257]=false;
+    freelook02_input.pass_mouse=bind55::keyalt&&input01.special("freelook")==bind55::alt_key; // Free look on the alt key never eats Alt + LMB
     freelook02_input.sample(input01,int(input_context),input01_physical,input01_effective,
         control.active&&host.foreground&&!host.paused&&!host.gui&&!kja_script_blocked(&output));
     memset(output.keys_down,0,sizeof(output.keys_down));
@@ -4382,9 +4495,9 @@ static void KjaFrameBody() {
     crash354::mark(frame,crash354::baton);
     kja_baton_native::tick(polled_equipment,frame,output.qpc,output.player_owner,party01_valid?int(input02_drawn):-1,kja::frequency(),log);
     crash354::mark(frame,crash354::input_tail);
-    if(flourish.withhold()||kja_rageanim::withhold()){memset(output.keys_down,0,sizeof(output.keys_down));output.mouse_buttons=0;} // v004z (FLOURISH) + RAGEANIM01: JA stands
+    if(flourish.withhold()||kja_rageanim::withhold()){memset(output.keys_down,0,sizeof(output.keys_down));output.mouse_buttons=0;}
     if(stun_player_held){memset(output.keys_down,0,sizeof(output.keys_down));output.mouse_buttons=0;}
-    if(kja_force02::yielding())output.mouse_buttons=0; // Claude 2026-10-04: Force casts keep movement (JKA); no swing mid-cast
+    if(kja_force02::yielding())output.mouse_buttons=0; // No swing mid-cast
     if(forcewheel50::pointer_block()){
         output.mouse_buttons=0;
         for(const char* action:{"attack","altattack"}){const int key=input01.special(action);
@@ -4408,13 +4521,13 @@ static void KjaFrameBody() {
             pose_stream.state?pose_stream.state:"?",pose_stream.cache.name,pose_stream.ready,
             unsigned(pose_stream.writes-last_writes),unsigned(pose_stream.rejects-last_rejects),double(pose_stream.max_clamp),double(pose_stream.retarget_us),
             unsigned(dependents_sent-last_deps),unsigned(cull_hook_hits-last_cull_hits),double(root_z),root_f11,cull_count,att_names,att_f11,
-            kja_pose::reason(pose_stream.rejection)); // M1FIX B1 (Claude 2026-10-05): epoch lockouts show in the bridge log, not only the CSV
+            kja_pose::reason(pose_stream.rejection)); // Epoch lockouts show in the bridge log, not only the CSV
         last_writes=pose_stream.writes;last_rejects=pose_stream.rejects;last_deps=dependents_sent;last_cull_hits=cull_hook_hits;}}
     crash354::mark(frame,crash354::player_droid);
     kja_playdroid_native::animate(j,control.active&&peer&&!host.paused&&!host.gui&&output.player_owner==KJA_OWNER_JA,
         playdroid_previous_pose&&playdroid_previous_player==polled_equipment.player_id,kja_force02::yielding()||kja_throw::yielding()||stun_player_held||flourish.withhold()
         ||(output.mouse_buttons&3)!=0);
-    {   // DROIDSND01 v002: same Live/JA-owner terms as animate() above; the K2 hooks act on this in the next native update.
+    { // Same Live/JA-owner terms as animate above; the K2 hooks act on this in the next native update.
         // Gates (droidsnd_DROIDSND01_v002.h gate_of): pause, menus, dialogue/cutscene, JA dead/stale/paused/following, K2
         // stun-family and knockdown effects here; K2 dead/debilitated/dialogue or busy animation are sampled natively inside.
         static uint64_t droidsnd_last=0;const uint64_t droidsnd_now=kja::now();
@@ -4432,16 +4545,16 @@ static void KjaFrameBody() {
         in.fallback_run=kja_playdroid_native::sample.run;
         kja_droidsnd2_native::frame(in,dt_ms);
     }
-    // PARTY01: pose rejection is cosmetic; JA transform/combat ownership remains intact.
+    // Pose rejection is cosmetic; JA transform/combat ownership remains intact.
     {static kja_party01::Memory logged;
-     // M1FIX B16 (Claude 2026-10-05): an empty cache name means build() bailed on a null root/model (gob still loading),
+     // An empty cache name means build bailed on a null root/model (gob still loading).
      // not a missing map; only a named model may claim no_pose_map (and burn the once-per-id memory).
      if(control.active&&pose_stream.state&&!strcmp(pose_stream.state,"unsupported_or_incomplete_model")&&pose_stream.cache.name[0]
         &&logged.get(polled_equipment.player_id)<0){
         logged.put(polled_equipment.player_id,true);
         log("PARTY01 pose fallback player=%08x model=%.32s transform_only=1 combat=JA reason=no_pose_map",
             polled_equipment.player_id,pose_stream.cache.name);}}
-    // v004e: JA's sound follows Kotor Academy activity, so the saber hum and footsteps never play in K2 menus, with F10
+    // JA's sound follows Kotor Academy activity, so the saber hum and footsteps never play in K2 menus, with F10
     // off, or behind alt-tab. Sent through the existing EXEC command slot when it is free (never over a pending teleport).
     if(md13s1_volume)md13s1_audio_tick(h);
     else
@@ -4450,7 +4563,7 @@ static void KjaFrameBody() {
         if(got&&!control.pending(output,&ackb,kja::now(),kja::frequency())&&!control.motion.waiting){
             output.command=KJA_CMD_EXEC;strcpy_s(output.command_text,want?"s_volume 0.8":"s_volume 0");
             control.stamp_command(output,kja::now());control.external_pending=true;audio_state=want;}}}
-    // WOOKIEE01 v002 (v017 lane; director: "the Wookiee speaks Basic and makes no player sounds"): JA's player vocal set is muted while
+    // JA's player vocal set is muted while
     // the K2 player body is bound to a WOOKIEE01 profile. Same free-slot rule as the s_volume command above (never over a pending one).
     {static int vocal_state=-1;const int want=(kja_wookiee::enabled&&pose_stream.cache.wk.prof)?0:1;
      if(want!=vocal_state&&h){kja_ja_block ackb{};const bool got=kja::read(shared->ja,ackb)&&kja::age_ms(ackb.qpc,kja::now(),kja::frequency())<=KJA_STALE_MS;
@@ -4459,7 +4572,7 @@ static void KjaFrameBody() {
             control.stamp_command(output,kja::now());control.external_pending=true;vocal_state=want;
             log("WOOKIEE01 player_vocal=%d map=%.32s",want,pose_stream.cache.name);}}}
     crash354::mark(frame,crash354::footstep);
-    {   // FOOTSTEP01 v001: per pose slot body + K2-state gates; the adapter plays K2's PlayFootstep for new JA foot contacts.
+    { // Per pose slot body + K2-state gates; the adapter plays K2's PlayFootstep for new JA foot contacts.
         namespace fs=kja_footstep_native;namespace fp=kja_footstep_policy;
         if(fs::cfg.enabled&&!fs::faulted){
             fs::FrameIn in;in.now_qpc=kja::now();in.freq=kja::frequency();
@@ -4481,7 +4594,7 @@ static void KjaFrameBody() {
             auto& rt=kja_enemy::runtime;
             if(fs::cfg.npc&&control.active&&rt.live())for(int i=0;i<int(KJA_NPC_SLOTS)&&i+1<fs::Slots;++i){
                 const auto& os=rt.owner.slot[i];const auto& r=rt.slot[i];fs::Body& b=in.body[i+1];
-                if(os.state!=KJA_NPC_OWNED||!r.active_echo||!r.have_transform)continue; // ENEMY01 render() resolves under the same terms
+                if(os.state!=KJA_NPC_OWNED||!r.active_echo||!r.have_transform)continue; // ENEMY01 render resolves under the same terms
                 const uintptr_t c=kja_enemy_native::creature(os.object_id);
                 b.server=c;b.cc=c?kja_enemy_native::client_creature(c):0;b.object_id=os.object_id;b.live=b.cc!=0;b.gate=common;
                 if(r.status.state!=KJA_NPC_JA_ACTIVE||r.status.object_id!=os.object_id)b.gate|=fp::G_HANDBACK;
@@ -4497,7 +4610,7 @@ static void KjaFrameBody() {
     }
     bool held_throw_press = false;
     crash354::mark(frame,crash354::throw_input);
-    {   // SABERCHORD241: route the semantic attack actions before publishing either to JA.
+    { // Route the semantic attack actions before publishing either to JA.
         auto sc=[](uint32_t c){return c==KJA_W_SABER||c==KJA_W_STAFF||c==KJA_W_SHORT;};
         const bool saber=kja_valid_loadout(&polled_equipment)&&(sc(polled_equipment.right.weapon_class)||sc(polled_equipment.left.weapon_class));
         const auto now=kja::now(),freq=kja::frequency();
@@ -4555,6 +4668,9 @@ static void KjaFrameBody() {
             sent=output.command_seq;
             kja_specialrc::sent_context=context;
         }
+        kja_throw::keyalt57_on=bind55::keyalt&&bind55::throw_key>0;kja_throw::keyalt57_hold_ms=bind55::throw_hold_ms;
+        kja_throw::keyalt57_held=bind55::key_down(bind55::throw_key);kja_throw::keyalt57_alt=bind55::key_down(0x38);
+        kja_throw::keyalt57_pad_alt=md13s1_pad_live()&&md13s1_pad_action("altattack"); // Pad alt tap keeps throwing
         const uint32_t throw_buttons=native_mode&&!special.tap?native_attack_buttons&~2u:native_attack_buttons;
         const kja_throw::Inputs ti{control.active,output.combat_mode==KJA_COMBAT_ACTION,host.paused,
             k2_scripted_scene||kja_force02::yielding()||kja_script_blocked(&output)!=0,host.player_valid,output.player_owner==KJA_OWNER_JA,saber,throw_buttons,
@@ -4575,7 +4691,7 @@ static void KjaFrameBody() {
         combat_stream.assist51_before_release(action51);
         kja_throw_trace::tick(output.combat_mode,host.paused,kja::now(),kja::frequency());
         kja_los::frame(control.requested&&output.combat_mode==KJA_COMBAT_ACTION&&output.player_owner==KJA_OWNER_JA&&!k2_scripted_scene,
-            host.paused,fresh,j.feet_k2); // THROWPLAT01: arm deadline, Live gate, JA feet for the placeable test
+            host.paused,fresh,j.feet_k2); // Arm deadline, Live gate, JA feet for the placeable test
         const uint32_t throw_sequence_before=kja_throw::rt.st.sequence;
         // Snapshot BEFORE the native dispatch; never authorize a pre-existing run.
         kja_cast_observer::Snapshot throw_before13k;
@@ -4604,15 +4720,15 @@ static void KjaFrameBody() {
     input02_total=grenade01_wheel_total(input02_total);
     input02_total=kja_int04_flow::wheel_total(input02_total,input02_active&&party01_valid,input02_drawn,
         input02_toggle_down||input02_draw_down,k2_scripted_scene||host.gui||host.paused||control.lease_now());
-    // Claude 2026-10-04 (live: F with no K2 selection = no_target): JKA aims Force with the view, so a targeted power
     // without a selection takes the nearest hostile inside a 60-degree cone of the camera forward and the Force range.
+
     crash354::mark(frame,crash354::force_target);
     const uint32_t force_selection=kja_target02::force_target();
     uint32_t force_target=force_selection; // INT03: a holstered door/container/NPC selection is no Force target
-    // FTGT01 (Claude 2026-10-05, UA10: all 43 hostile-power refusals targeted Atton 00000597): the native aim selection
+    // The native aim selection
     // can be an ally standing in front. Targeted Force powers are hostile-only (self/party powers route to self), so a
     // selection that is not one of CB01's hostile proxies falls through to the nearest-hostile cone below.
-    // M1FIX B5 (Claude 2026-10-05): COMP01 party members (Atton, Kreia, the former PC after Tab) ride CB01 as ALIVE|Party and
+    // COMP01 party members (Atton, Kreia, the former PC after Tab) ride CB01 as ALIVE|Party and
     // pass kja_cb::valid, so a foe here also excludes Party and the player (same filter as JA kja_combat_impl_CB01:611).
     auto force_foe=[](const kja_cb_entity& e){return kja_cb::valid(e)&&!(e.flags&kja_companion::Party)
         &&e.object_id!=combat_stream.state.player_id&&e.object_id!=polled_equipment.player_id;};
@@ -4621,8 +4737,8 @@ static void KjaFrameBody() {
             if(force_foe(e)&&e.object_id==force_target){hostile=true;break;}}
         if(!hostile){static uint32_t logged=0;if(logged!=force_target){logged=force_target;
             KJA_THROW_LOG("FTGT01 non-hostile selection %08x ignored for Force; cone auto-aim",force_target);}force_target=0x7f000000u;}}
-    // M1FIX B10 (Claude 2026-10-05): the cone reads a fresh JA block only and no longer picks the nearest: every foe inside it
-    // goes to kja_force02::cone_ids (best angle to the camera forward first, then distance) and tick() casts at the first one
+    // The cone reads a fresh JA block only and no longer picks the nearest: every foe inside it
+    // goes to kja_force02::cone_ids (best angle to the camera forward first, then distance) and tick casts at the first one
     // the selected power can affect (type mask + visibility). force_target stays 0x7f000000 so the pick follows the wheel.
     kja_force02::cone_n=0;
     if(force_target==kja_input02::none||force_target==0x7f000000u){kja_ja_block jb{};
@@ -4635,9 +4751,9 @@ static void KjaFrameBody() {
                 if(d<.01f||d>kja_force02::fallback_range)continue;const float c=(dx*fx+dy*fy)/(d*fl);if(!(c>=.5f))continue;cand[n++]={1.f-c,d,e.object_id};}
             std::sort(cand,cand+n,[](const Cand& a,const Cand& b){return a.off!=b.off?a.off<b.off:a.d<b.d;});
             for(uint32_t i=0;i<n;++i)kja_force02::cone_ids[i]=cand[i].id;kja_force02::cone_n=n;}}
-    kja_cast_armor::waive=input02_active&&kja_force02::ignore_armor;kja_cast_armor::player_id=polled_equipment.player_id; // FCAST01
-    // WF1 review: AIActionCastSpell 0x005B96F0 runs the gate on every AI tick of a cast, so count and log once per cast:
+    kja_cast_armor::waive=input02_active&&kja_force02::ignore_armor;kja_cast_armor::player_id=polled_equipment.player_id;
     // a cast = the waived ticks after an F-cast window opens, or after a > 1.5 s quiet gap (Mouse2/native casts).
+
     {static uint32_t aw=0,casts=0;static uint64_t last_tick=0;static bool counted=false,win_was=false;const uint64_t now=GetTickCount64();
      if(force_cast_window&&!win_was)counted=false;win_was=force_cast_window;
      if(kja_cast_armor::waived!=aw){const uint32_t ticks=kja_cast_armor::waived-aw;aw=kja_cast_armor::waived;
@@ -4670,7 +4786,7 @@ static void KjaFrameBody() {
         kja_throwfix02_host::frame(ready,reason,polled_equipment.player_id,kja_target02::area,
             polled_equipment.right.object_id,throw_scope);
         saberthrow02::tick(ready);
-        kja_forceregen41::frame(action&&!paused&&!scripted_block&&host.player_valid&&!scripted.loading,polled_equipment.player_id); // FORCEREGEN41
+        kja_forceregen41::frame(action&&!paused&&!scripted_block&&host.player_valid&&!scripted.loading,polled_equipment.player_id);
         if (held_throw_press) {
             kja_throwfix02_host::held_drain = {};
             const bool admitted = ready && kja_throwfix02_host::start_held();
@@ -4697,7 +4813,7 @@ static void KjaFrameBody() {
     const uint64_t grip_cast_before=kja_force02::hud_cast_at;
     // Snapshot BEFORE dispatch: an older casting run cannot authorize this episode.
     kja_cast_observer::Snapshot cast_before;kja_cast_trace::Trace cast_before_trace;
-    const bool cast13n=kja_force02::hold_edge(input02_cast,input02_attack_down[0]||input02_attack_down[1]); // TAME13N: F press, or a freed busy hold
+    const bool cast13n=kja_force02::hold_edge(input02_cast,input02_attack_down[0]||input02_attack_down[1]); // F press, or a freed busy hold
     if(cast13n){
         if(kja_force02::wheel.selected==32)
             log("DOMINIONGROUND261 aim host=%u frame=%u player=%08x area=%08x selected=%08x explicit=%08x cone_count=%u",
@@ -4739,8 +4855,8 @@ static void KjaFrameBody() {
         kja_forcepwr13::destructair::remember(force_cast_id,kja_force02::cast_spell,forcevisible139::dispatch_target);
         kja_forcepwr13::offence01::remember_judgment(force_cast_id,kja_force02::cast_spell,combat_stream.state);
     }
-    tame13n_frame(grip_cast_before); // TAME13N: Beast Tame result watch + notices
-    // PT6 B3 (Claude 2026-10-05): GRIP-F3 bridge half. force_INPUT02b zeroes hud_cast_at on an actor/area change (Tab);
+    tame13n_frame(grip_cast_before); // Beast Tame result watch + notices
+    // F3 bridge half. force_INPUT02b zeroes hud_cast_at on an actor/area change (Tab).
     // that is not a new cast, and dispatching the stale cast_spell/cast_target logged a false GRIP01 refused not_owned.
     if(kja_force02::shown.route!=kja_throwfix01::Route::live_throw&&
        kja_force02::hud_cast_at&&kja_force02::hud_cast_at!=grip_cast_before){
@@ -4769,18 +4885,18 @@ static void KjaFrameBody() {
     force_cast_window=kja_force02::native_yielding();
     if(kja_force02::native_yielding()&&kja_force02::cast_spell!=32){
         // Existing native-cast hold consumed by JA; no extra main reserved word.
-        // Claude 2026-10-04 (director: "we stop and can't move while casting force powers"): no BUSY hold and no key wipe;
         // K2's native action still applies the power while JA keeps locomotion and plays a torso gesture.
+
         auto t=kja_get_throw(&output);t.flags=(t.flags&~KJA_THROW_FORCE_SPELL_MASK)|KJA_THROW_FORCE_CAST|(kja_force02::cast_self?KJA_THROW_FORCE_SELF:0u)
             |((kja_force02::cast_spell<<KJA_THROW_FORCE_SPELL_SHIFT)&KJA_THROW_FORCE_SPELL_MASK);
-        t.target=kja_force02::cast_target; // FCAST01: spell row + K2 target for JA's gesture during the cast window
-        // Reuse the existing TN01 voluntary movement hold. No cast, effect or ticket is generated here.
+        t.target=kja_force02::cast_target; // Spell row + K2 target for JA's gesture during the cast window
+        // Reuse the existing TN01 voluntary movement hold.
         kja_put_throw(&output,&t);output.mouse_buttons=0;
     }
     castcontrol241_trace(false,peer,have&&kja::valid_pose(j),
         have?kja::age_ms(j.qpc,output.qpc,kja::frequency()):-1.);
-    // THROWMOVE01 (Claude 2026-10-31): THROWNATIVE held JA for the whole native throw window (BUSY zeroed forward/right/jump
-    // for conj+cast+catch+600 ms; 3.6 s per throw live on Oct 25). Now like an F-cast: no BUSY hold, FORCE_CAST + the throw row
+    // THROWNATIVE held JA for the whole native throw window (BUSY zeroed forward/right/jump
+    // for conj+cast+catch+600 ms; Now like an F-cast: no BUSY hold, FORCE_CAST + the throw row
     // so JA plays its FCAST01 torso gesture and keeps locomotion, the JA body stays on (pose block below), no swing, alt or
     // saber toggle mid-throw. K2's native cast, flight visual and d20 damage are unchanged.
     if(throw_move&&kja_throw::yielding()){
@@ -4792,11 +4908,11 @@ static void KjaFrameBody() {
             if(key>0&&key<256)kja::set_bit(output.keys_down,unsigned(key),false);}
         output.mouse_buttons=0;
     }
-    {   // SPEED01 v001 (director 2026-10-04: "the force speed buff isn't being applied when I cast it"): K2 keeps effect
+    { // K2 keeps effect
         // authority and JA moves the player, so publish the native movement factor and Force Speed tier every frame in TN01
         // flags bits 8..15/28..31 (after kja_throw::tick and FCAST01; THROWNATIVE republishes its own copy each frame).
         const kja_speed_native::Sample s=host.player_valid?kja_speed_native::read(speed01):kja_speed_native::Sample{};
-        // SPEEDFX13J: every failed term is observable; only a K2-owner gap can receive a bounded clock/visual lease.
+        // Every failed term is observable; only a K2-owner gap can receive a bounded clock/visual lease.
         const uint32_t speed_terms=(!host.player_valid?1u:0u)|(!host.foreground?2u:0u)|(host.gui?4u:0u)
             |(host.paused?8u:0u)|(scripted.loading?16u:0u)|(scripted.no_world?32u:0u)|(k2_scripted_scene?64u:0u)
             |(module_rt.held()?128u:0u)|(!control.requested?256u:0u)|(control.combat_mode!=KJA_COMBAT_ACTION?512u:0u)
@@ -4806,7 +4922,7 @@ static void KjaFrameBody() {
             &&kja_force02::cast_spell==s.spell&&kja_force02::player==combat_stream.state.player_id
             &&kja_force02::area==combat_stream.state.area_id;
         kja_forcejka::frame(s,speed_terms,speed_cast,combat_stream.state.player_id,combat_stream.state.area_id,combat_stream.state.host_epoch);
-        kja_mobfx::tick(have?&j:nullptr,speed_terms|(classic_cursor?uint32_t(kja_mobfx::G_CLASSIC):0u),combat_stream.state.player_id,combat_stream.state.area_id,combat_stream.state.host_epoch); // MOBFX13M v002: same gate terms as SPEEDFX13J + classic cursor
+        kja_mobfx::tick(have?&j:nullptr,speed_terms|(classic_cursor?uint32_t(kja_mobfx::G_CLASSIC):0u),combat_stream.state.player_id,combat_stream.state.area_id,combat_stream.state.host_epoch); // Same gate terms as SPEEDFX13J + classic cursor
         auto t=kja_get_throw(&output);
         if(t.tag==KJA_THROW_TAG){
             t.flags&=~KJA_SPEED_MASK;
@@ -4820,20 +4936,20 @@ static void KjaFrameBody() {
                     int(host.player_valid),int(kja_speed_native::faulted),kja_speed_native::faults);}
         }
     }
-    // merge v004z6: one owner of entities[] per frame (slot 63 stays THROWNATIVE's): CM01 Classic proxies during Classic
     // gameplay, otherwise CAM01's camera-only creature bounds.
+
     output.entity_count=0;
     if(classic_gameplay){if(!kja_classic_native::entities(output))log("CM01 entity sample rejected");}
     else camera_entities_CAM01();
-    {   // ENEMY01 v002 frame order (design 4.2 rule 4): state machine + suppression, CB01 (incl. IN verdicts), then
+    { // IN verdicts), then
         // deaths/effects/HP-drop accounting and the npc.v2 k2 publish.
         kja_enemy::FrameIn ein{};ein.requested=control.requested&&scene_safe_guard.decision.allows()&&control.active&&output.player_owner==KJA_OWNER_JA;ein.action=control.combat_mode==KJA_COMBAT_ACTION;
         ein.paused=host.paused;ein.gui=host.gui;ein.focus=host.foreground;ein.loading=scripted.loading;
         ein.scripted=k2_scripted_scene||scripted.fault||scripted.no_world||(peer&&kja_dlgpose13s::enabled&&kja_dlgpose13s::native_control);ein.pose=pose_stream.enabled;
         ein.brief=(brief50_interaction||scripted.approach)&&!scripted.server_dialogue&&!scripted.client_dialogue&&!scripted.cutscene&&
-            !scripted.movie&&!scripted.stunt&&!scripted.fault&&!scripted.no_world&&!host.gui&&!host.paused; // FOLLOWKEEP50
+            !scripted.movie&&!scripted.stunt&&!scripted.fault&&!scripted.no_world&&!host.gui&&!host.paused;
         ein.equip_visit=module_rt.visit;
-        ein.loading=ein.loading||module_rt.held(); // MODRT01: no NPC grants while the module is held (false when off/legacy)
+        ein.loading=ein.loading||module_rt.held(); // No NPC grants while the module is held (false when off/legacy)
         auto npc_context=combat_stream.state;
         if(host.player_valid){npc_context.player_id=polled_equipment.player_id;
             __try{const auto c=kja_enemy_native::creature(npc_context.player_id);if(c)npc_context.area_id=kja_cb_native::field<uint32_t>(c,0x90);}
@@ -4883,17 +4999,17 @@ static void KjaFrameBody() {
         previous_cast_input.observed=observed;
         const auto holdStop=rag01_visible::from_stop(kja_grip_native::out.stop_reason);
         if(holdStop!=rag01::HoldEnd::keep)rag01_visible::break_held(holdStop);
-        // LIVEKEEP01: MODRT snapshot grace can still say READY on the first no-player frame.
+        // MODRT snapshot grace can still say READY on the first no-player frame.
         // Such a frame is native-owned waiting, not a failed movement qualification that may save OFF.
         crash354::mark(frame,crash354::stealth);
         kja_stealth_runtime::begin(npc_context,frame,ein.requested&&ein.action&&!ein.paused&&!ein.gui&&ein.focus&&!ein.loading&&!ein.scripted
             &&livekeep01.motion_context(host.player_valid,host.scripted_reason||host.dialogue||host.cutscene));
-        trig01_npc_block=ein.paused||ein.gui||ein.loading||ein.scripted||!ein.requested||!ein.action; // TRIG01 v001
+        trig01_npc_block=ein.paused||ein.gui||ein.loading||ein.scripted||!ein.requested||!ein.action;
         kja_tame_native::refresh(npc_context.player_id,npc_context.area_id,ein.loading,ein.paused||ein.gui||ein.scripted||!ein.focus,[](uint32_t id){
             auto& r=kja_enemy::runtime;const int i=r.owner.find_owning(id);
             return r.live()&&r.peer_fresh&&i>=0&&r.slot[i].active_echo;
         });
-        // MINDTRICK13O v001: K2 mind-tricked enemies (kja_mt_cast, spells 181/200) join the tamed-ally path while K2 keeps them turned;
+        // K2 mind-tricked enemies (kja_mt_cast, spells 181/200) join the tamed-ally path while K2 keeps them turned.
         // a side flip skips the 5 s regrant backoff once so the creature is re-granted on its new side at once.
         kja_mindtrick_native::refresh(npc_context.player_id,npc_context.area_id,ein.loading,ein.paused||ein.gui||ein.scripted||!ein.focus,
             [](uint32_t id){for(int i=0;i<3;++i)if(kja_companion_native::member_raw(i)==id)return true;return false;},
@@ -4908,9 +5024,9 @@ static void KjaFrameBody() {
         crash354::mark(frame,crash354::enemy);
         kja_enemy::runtime.tick(ein,npc_context);
         kja_e08b_native::frame(ein,npc_context,output.module_name); // fence a newly granted native floor before CB01
-        kja_scaleall::frame(ein,npc_context,output.module_name); // SCALEALL01: clamp a newly granted K2-scaled hostile once, before CB01
-        kja_echani_native::runtime.tick(ein.loading); // ECHANI01: session/floors/rules for this frame, before CB01 vetoes
-        kja_melee_native::tick(ein.loading,!ein.paused&&!ein.gui&&!ein.scripted&&ein.focus); // MELEEPOPUP01: tips wait for gameplay
+        kja_scaleall::frame(ein,npc_context,output.module_name); // Clamp a newly granted K2-scaled hostile once, before CB01
+        kja_echani_native::runtime.tick(ein.loading); // Session/floors/rules for this frame, before CB01 vetoes
+        kja_melee_native::tick(ein.loading,!ein.paused&&!ein.gui&&!ein.scripted&&ein.focus); // Tips wait for gameplay
         kja_cr02_bridge::souls_observe(j,have&&control.active&&output.player_owner==KJA_OWNER_JA&&kja::valid_pose(j)
             &&(j.flags&KJA_JA_RUNNING)&&!(j.flags&(KJA_JA_DEAD|KJA_JA_PAUSED|KJA_JA_FOLLOWING))
             &&kja::age_ms(j.qpc,kja::now(),kja::frequency())<=100&&!ein.paused&&!ein.gui&&!ein.loading&&!ein.scripted&&ein.focus);
@@ -4922,9 +5038,9 @@ static void KjaFrameBody() {
         // Reserve DISM04 holds for real scenes/transitions and use the same gate on both sides of CB01.
         const bool dism_hold=kja_v104e::dismember_hold(scripted.loading,k2_scripted_scene,scripted.fault);
         kja_dism4_native::hold(dism_hold,scripted.no_world);
-        combat_stream.tempo.paused=host.paused||host.gui; // TEMPO01: tokens refill on unpaused time only
+        combat_stream.tempo.paused=host.paused||host.gui; // Tokens refill on unpaused time only
         kja_perf106::perf01::mark(6);
-        kja_lethality_min1::set_module(output.module_name); // DAMAGE01 v004: Min1HP guard skip list (scripted non-lethal modules)
+        kja_lethality_min1::set_module(output.module_name); // Min1HP guard skip list (scripted non-lethal modules)
         kja_mesh_native::suspended=scripted.loading||scripted.no_world||host.paused||host.gui;
         const bool classic_rag=native_enabled&&output.combat_mode==KJA_COMBAT_CLASSIC&&
             output.player_owner!=KJA_OWNER_JA&&host.player_valid&&kja_dism4_native::presentation_enabled;
@@ -4945,7 +5061,7 @@ static void KjaFrameBody() {
         duelfx02_tick(); kill364::mark("duelfx02_tick"); // DUELFX02 after combat/ownership updates, before next native Animate
         kja_perf106::perf01::mark(7); // PERF01 s7: combat_stream.tick
         crash354::mark(frame,crash354::dism_droid);
-        kja_dismdroid_native::tick(combat_stream,host.paused||host.gui,scripted.loading,scripted.no_world); kill364::mark("kja_dismdroid_native::tick"); // DISMDROID01: K2-origin receipts, debris
+        kja_dismdroid_native::tick(combat_stream,host.paused||host.gui,scripted.loading,scripted.no_world); kill364::mark("kja_dismdroid_native::tick"); // K2-origin receipts, debris
         crash354::mark(frame,crash354::dism_parts);
         kja_dism4_native::tick(combat_stream.state,classic_rag?kja_throwfix02::classic_session:combat_stream.cursor.session,
             host.paused||host.gui,dism_hold,scripted.no_world); kill364::mark("kja_dism4_native::tick");
@@ -4983,23 +5099,23 @@ static void KjaFrameBody() {
     mdcam13s1_tick(); // photo native-pause lifecycle and read-only K2 kill verdict observation
     crash354::mark(frame,crash354::hud);
     kja_hud02::tick(hud02_boundary(),combat_stream.state,have?&j:nullptr,polled_equipment.right.weapon_class); kill364::mark("kja_hud02::tick");
-    kja_forcejka::keep_screen_hook(); // SPEEDFX13J: qualified Render-only cosmetic lease; HUD/input/ownership gates stay authoritative
+    kja_forcejka::keep_screen_hook(); // Qualified Render-only cosmetic lease; HUD/input/ownership gates stay authoritative
     sabervfx03c::pass_tick(); // restore any unpaired weapon-only draw visibility
     sabervfx01_boundary(); // discard old presentation at pause/menu/load/owner/equipment boundaries
     sabervfx03::boundary();
     hitfx01::boundary();
     if(!fpv01_render)fpsound1_tick(); // FPPOLISH1 B: third-person accepted-shot barrel audio
-    pause02_tick(); // PAUSE02: PAUSE01 edges, latch repair/FP clamp, Mouse Look guard, FP RMB mask (after polled_equipment)
-    aim13n_tick(); // AIM13N v001: AIM13N K2 block / JA crosshair ray, VFX01 3P bolt convergence chain, CURSOR01 decision line
-    // C009-FIX (review B2): a stuck heal keeps FP through its lease/release and the TELEPORT re-sync wait until Live returns.
+    pause02_tick(); // PAUSE01 edges, latch repair/FP clamp, Mouse Look guard, FP RMB mask (after polled_equipment)
+    aim13n_tick(); // AIM13N K2 block / JA crosshair ray, VFX01 3P bolt convergence chain, CURSOR01 decision line
+    // A stuck heal keeps FP through its lease/release and the TELEPORT re-sync wait until Live returns.
     if(control.active||!control.requested)int04_heal_syncs_seen=control.heal_syncs;
     const bool fpv08_heal=(control.lease_now()&&control.lease_heal)||(control.motion.waiting&&control.heal_syncs!=int04_heal_syncs_seen);
-    fpv08_step(interacting&&!kja_saberunlock::fpcam.on,fpv08_heal||item_holding);/* FPITEM355: the native item animation plays on the own body, seen in first person */ // SABERUNLOCK01: no FP keep for a K2-camera Use Lightsaber hold. FPV08: keep/release edges ("FPV08 keep gui=... obj=...", "FPV08 release reason=..."), before fpv01_tick
+    fpv08_step(interacting&&!kja_saberunlock::fpcam.on,fpv08_heal||item_holding);/* The native item animation plays on the own body, seen in first person */ // No FP keep for a K2-camera Use Lightsaber hold. Keep/release edges ("FPV08 keep gui=... obj=...", "FPV08 release reason=..."), before fpv01_tick
     fpv01_tick();
-    fpv07_report(); // FPV07: one line per stale-blip hold edge (begin, recovered, expired, released)
-    hud03_lifetime(); // HUD03: game-thread release on OFF, barriers, faults, load and equipment epochs
-    qs01_frame(scripted); // QUICKSLOT01 v002: presses latched by KjaKeyboard -> K2's own click/cycle on that quick slot (fresh gate re-check)
-    fphud02_frame(scripted); // FPHUD02 v001: H swap confirmation from the published loadout; latched F2/F3 -> K2's own portrait click (fresh gate re-check)
+    fpv07_report(); // One line per stale-blip hold edge (begin, recovered, expired, released)
+    hud03_lifetime(); // Game-thread release on OFF, barriers, faults, load and equipment epochs
+    qs01_frame(scripted); // Presses latched by KjaKeyboard -> K2's own click/cycle on that quick slot (fresh gate re-check)
+    fphud02_frame(scripted); // H swap confirmation from the published loadout; latched F2/F3 -> K2's own portrait click (fresh gate re-check)
     // VERT01 rules/feat transport only. Safe-handoff runtime is NOT integrated.
     {wchar_t jump_file[MAX_PATH];path(jump_file,L"kja_jump_rules.ini");
      if(vertical.tick(jump_file,output,game_thread,scripted.loading))
@@ -5007,7 +5123,7 @@ static void KjaFrameBody() {
             vertical.actor.module,vertical.epoch,std::min(vertical.rules.global_cap,vertical.rules.module_cap),
             double(vertical.rules.normal_scale),vertical.rules.safe_landing_only,vertical.rules.volume_count,
             vertical.diagnostic.empty()?"loaded":vertical.diagnostic.c_str());
-     // FEATS02: feat tier into the acrobatics level + the DODGE01 bits, before the WALLACRO01 log and the force gate below.
+     // Feat tier into the acrobatics level + the DODGE01 bits, before the WALLACRO01 log and the force gate below.
      kja_feats02_native::runtime.apply(vertical,game_thread,scripted.loading);
      {static uint32_t old_key=~0u,old_actor=~0u;const auto& fr=kja_feats02_native::runtime;const auto& ff=fr.feats;
       const uint32_t key=vertical.acro|(vertical.feats02_bits<<4)|(uint32_t(fr.src)<<20)|(kja_feats02::tier(ff)<<24);
@@ -5016,7 +5132,7 @@ static void KjaFrameBody() {
             vertical.actor.id,ff.acro,ff.advanced,ff.strikes,vertical.rank,unsigned(vertical.actor.force_user),vertical.force_user_acro_base,
             kja_feats02::tier(ff),(vertical.feats02_bits&kja_feats02::flag_strikes)!=0,(vertical.feats02_bits&kja_feats02::flag_evasive)!=0,
             (vertical.feats02_bits&kja_feats02::flag_advanced)!=0,kja_acro::cap(vertical.acro_caps),vertical.acro,kja_feats02::source_name(fr.src));}}
-     {static uint64_t fh_at=0;static uint32_t fh_seen=0;const uint64_t fh_now=GetTickCount64(); // FEATHOLD01: 30 s summary, only when it moved
+     {static uint64_t fh_at=0;static uint32_t fh_seen=0;const uint64_t fh_now=GetTickCount64(); // 30 s summary, only when it moved
       const auto& ms=kja_melee_feat_native::tier_hold.stats;const auto& fs=kja_feats02_native::runtime.hold.stats;
       const uint32_t fh_key=ms.held+fs.held+ms.expired+fs.expired+ms.cold+fs.cold;
       if(fh_key!=fh_seen&&fh_now-fh_at>=30000){fh_at=fh_now;fh_seen=fh_key;
@@ -5026,7 +5142,7 @@ static void KjaFrameBody() {
         static uint32_t old_rank=~0u,old_actor=~0u;
         if(vertical.rank!=old_rank||vertical.actor.id!=old_actor){old_rank=vertical.rank;old_actor=vertical.actor.id;
             log("VERT01 jump actor=%08x feats=%u/%u/%u jedi=%u base=%u rank=%u JUMPFEAT13P on=%u owned_advanced=%u",old_actor,vertical.actor.feat101,vertical.actor.feat102,vertical.actor.feat103,vertical.actor.force_user,vertical.force_user_base_rank,old_rank,unsigned(kja_feats02_native::runtime.jump_progression),unsigned(kja_feats02_native::runtime.feats.ok&&kja_feats02_native::runtime.feats.advanced));}
-        // WALLACRO01: one line per change of the acrobatics level, actor or module cap (the visible gate).
+        // One line per change of the acrobatics level, actor or module cap (the visible gate).
         static uint32_t old_acro=~0u,old_acro_actor=~0u,old_acro_cap=~0u;const uint32_t acro_cap=kja_acro::cap(vertical.acro_caps);
         if(vertical.acro!=old_acro||vertical.actor.id!=old_acro_actor||acro_cap!=old_acro_cap){old_acro=vertical.acro;old_acro_actor=vertical.actor.id;old_acro_cap=acro_cap;
             log("WALLACRO01 acro actor=%08x module=%s jump=%u acro=%u base=%u cap=%u global=%u module_cap=%u",old_acro_actor,vertical.actor.module,vertical.rank,old_acro,
@@ -5047,17 +5163,17 @@ static void KjaFrameBody() {
     if(GetCurrentThreadId()==game_thread)gunplay01_frame();
     if(GetCurrentThreadId()==game_thread)
         vfx01.tick(native_enabled&&control.active&&output.player_owner==KJA_OWNER_JA&&!kja_script_blocked(&output)&&control.combat_mode==KJA_COMBAT_ACTION,polled_equipment);
-        if(vfx01.enabled&&vfx01.why!=vfx01.why_logged){vfx01.why_logged=vfx01.why;log("VFX01 active=%d why=0x%x cc_id=%08x player=%08x valid=%d",vfx01.why==0,vfx01.why,vfx01.cc_id,polled_equipment.player_id,kja_valid_loadout(&polled_equipment));} // v004z2 diagnostic
-        if(GetCurrentThreadId()==game_thread)blaster13n_tick(); // BLASTER13N v001: held contacts + fly-past bolts, after VFX01
-        {static uint32_t vfx_logged=0;if(vfx01.consumed>=vfx_logged+6){vfx_logged=vfx01.consumed;log("VFX01 consumed=%u spawned=%u sounds=%u lost=%u rejected=%u fault=%d",vfx01.consumed,vfx01.spawned,vfx01.sounds,vfx01.lost,vfx01.rejected,vfx01.faulted);}} // v004z4 live counters
-    // MINES01 v001: qualify this frame's player bolt segments against detected mines and post K2's own fire request (game thread,
+        if(vfx01.enabled&&vfx01.why!=vfx01.why_logged){vfx01.why_logged=vfx01.why;log("VFX01 active=%d why=0x%x cc_id=%08x player=%08x valid=%d",vfx01.why==0,vfx01.why,vfx01.cc_id,polled_equipment.player_id,kja_valid_loadout(&polled_equipment));}
+        if(GetCurrentThreadId()==game_thread)blaster13n_tick(); // Held contacts + fly-past bolts, after VFX01
+        {static uint32_t vfx_logged=0;if(vfx01.consumed>=vfx_logged+6){vfx_logged=vfx01.consumed;log("VFX01 consumed=%u spawned=%u sounds=%u lost=%u rejected=%u fault=%d",vfx01.consumed,vfx01.spawned,vfx01.sounds,vfx01.lost,vfx01.rejected,vfx01.faulted);}}
+    // Qualify this frame's player bolt segments against detected mines and post K2's own fire request (game thread.
     // unpaused, no scene, VM idle, rate-limited, one request per mine per VFX01 epoch + area).
     if(GetCurrentThreadId()==game_thread){kja_mines01::Frame mf;mf.live=vfx01.enabled&&!vfx01.faulted&&vfx01.wasActive;
      mf.paused=host.paused;mf.scene=host.gui||host.scripted_reason!=0;mf.epoch=vfx01.epoch;mf.now=GetTickCount64();kja_mines01::frame(mf);}
     if(GetCurrentThreadId()==game_thread){
         gunsl01_sample(stun_player_held); // before any dual-ready tick/ownership handoff
         if(!md13s1_emote.active)tpaction01_tick(stun_player_held);else third_person_actions.stop(); // MDUI13S1 emote owns cosmetic body only
-        // ROLLARMS53: JA body moves (rolls, flips, dodges, knockdowns, get-ups) own the arms and the head.
+        // JA body moves (rolls, flips, dodges, knockdowns, get-ups) own the arms and the head.
         bool rollarms53_now=false;
         if(ra53.enabled&&have){const int la=j.legs_anim,ta=j.torso_anim;rollarms53_now=rollarms53_body_move(la)||rollarms53_body_move(ta);
             if(rollarms53_now!=ra53.down){ra53.down=rollarms53_now;
@@ -5066,15 +5182,15 @@ static void KjaFrameBody() {
                 else if(ra53.told<24){++ra53.told;log("ROLLARMS53 resume n=%u",ra53.count);}}}
         const bool allowed=native_enabled&&control.active&&have&&!(j.flags&KJA_JA_DEAD)&&!kja_throw::yielding()&&!host.paused&&!stun_player_held&&
             output.player_owner==KJA_OWNER_JA&&!kja_script_blocked(&output)&&control.combat_mode==KJA_COMBAT_ACTION&&
-            flourish.phase==kja_flourish::idle&&!kja_force02::yielding()&&vfx01.wasActive&&pose_stream.enabled&&input02_drawn&&!third_person_actions.holding_ready()&&!rollarms53_now; // ROLLARMS53
-        // Use the same native rig ownership/scene/Force/stun/flourish gates;
+            flourish.phase==kja_flourish::idle&&!kja_force02::yielding()&&vfx01.wasActive&&pose_stream.enabled&&input02_drawn&&!third_person_actions.holding_ready()&&!rollarms53_now;
+        // Use the same native rig ownership/scene/Force/stun/flourish gates.
         // single ranged weapons do not depend on the dual-arm run being active.
         pose_stream.head_aim_frame.allowed=allowed&&!c009_fp_mode&&!fpvm01_exclusive();
         pose_stream.head_aim_frame.drawn=input02_drawn&&party01_valid;
         pose_stream.head_aim_frame.third_person=!c009_fp_mode;
         pose_stream.head_aim_frame.right_class=polled_equipment.right.weapon_class;
         pose_stream.head_aim_frame.left_class=polled_equipment.left.weapon_class;
-        blaster02_arms.droid_body=kja_playdroid_native::controlled(); // T3ARM53
+        blaster02_arms.droid_body=kja_playdroid_native::controlled();
         blaster02_arms.tick(allowed,polled_equipment,vfx01.area,double(kja::now())/double(kja::frequency()));
         static bool fault_logged=false;if(blaster02_arms.faulted&&!fault_logged){fault_logged=true;log("BLASTER02 arms fault; keep_ja=1");}
     }
@@ -5083,10 +5199,10 @@ static void KjaFrameBody() {
         combat_stream.cuts_accepted,combat_stream.cuts_rejected,combat_stream.corpses.count,combat_stream.cuts_ledger_failed,combat_stream.cuts_faulted,
         kja_dism4_native::runtime.config.enabled?"DISM04":"off");
     if(frame%600==0)kja_dism4_native::status();
-    if(frame%600==0)kja_dismdroid_native::status(); // DISMDROID01
-    // BLASTER01: combat runtime logs every rolled contact, including multiple bolts in one frame.
+    if(frame%600==0)kja_dismdroid_native::status();
+    // Combat runtime logs every rolled contact, including multiple bolts in one frame.
     gui03_service(); // native checkbox mirror; preserve VERT02 neutral input
-    duelcam13o_service(); // DUELCAM13O v001: push the camera distance to JA through a free EXEC slot
+    duelcam13o_service(); // Push the camera distance to JA through a free EXEC slot
     mdcam13s1_service(); // height/shoulder, same free-slot rule
     party02_publish();
     {using namespace kja_jump13r;
@@ -5094,7 +5210,7 @@ static void KjaFrameBody() {
      AcquireSRWLockShared(&input_lock);
      physical=kja_keylog::Logger::physical(keys,buttons,key);
      ReleaseSRWLockShared(&input_lock);
-     // PAD53 v012 (Dec 3 2026, director: "I don't seem to be able to jump, how do we jump with the controller?"): JUMP13R owns
+     // JUMP13R owns
      // every jump and took its press from the keyboard / mouse state only, so the pad's A (merged onto the jump key for the
      // ordinary key path) never reached it.
      {const bool pad_jump=md13s1_pad_action("jump");static bool pad_jump_was=false;static unsigned pad_jump_told=0;
@@ -5146,7 +5262,7 @@ static void KjaFrameBody() {
         { if(!scene352_passive()) crash354::mark(frame,crash354::publish), kja::write(shared->k2,output); }
         output.flags=saved_flags;
     }
-    iowarm47::set_live(!scripted.loading && !scripted.no_world && !scripted.fault); // IOWARM47: only live play is remembered
+    iowarm47::set_live(!scripted.loading && !scripted.no_world && !scripted.fault); // Only live play is remembered
     hunterav162_host::frame(!scripted.loading && !scripted.no_world && !scripted.fault,
         h && host.foreground && !host.gui && !host.paused && !scripted.pause &&
         !scripted.loading && !scripted.no_world && !scripted.fault &&
@@ -5160,33 +5276,33 @@ static void KjaFrameBody() {
     crash354::mark(frame,crash354::telemetry);
     telemetry(have?&j:nullptr,h);
     if(kja::now()-pose_csv_clock>=kja::frequency()/10){
-        pose_csv_clock=kja::now(); // PERF106 v001: kept-open writer, same header/row/20 MB rotation
+        pose_csv_clock=kja::now(); // Kept-open writer, same header/row/20 MB rotation
         csv_row(pose_csv,L"kja_pose_v004.csv",20ull*1024*1024,"k2_frame,pose_frame,epoch,generation,owner,state,reject,model,skin_calls,write_passes,reposed_parts,cache_builds,rejects,retarget_us,max_ik_clamp_m\n",
             "%u,%u,%u,%u,%u,%s,%s,%s,%llu,%llu,%llu,%llu,%llu,%.3f,%.9g\n",frame,pose_stream.packet.frame,pose_stream.packet.ownership_epoch,pose_stream.packet.entity_generation,output.player_owner,pose_stream.state,kja_pose::reason(pose_stream.rejection),pose_stream.cache.name,pose_stream.calls,pose_stream.writes,pose_stream.reposed,pose_stream.cache_builds,pose_stream.rejects,pose_stream.retarget_us,pose_stream.max_clamp);
         // THROWANIM: at most once per second, the largest finger/head corrections (cm/deg) when a JA clip needed them.
         static uint32_t rig_ticks=0;auto& rig=pose_stream.rig;
-        // PT6 B4 (Claude 2026-10-05): DEFORM-1 step 4b, the shoulder/neck girdle socket correction (metres; Lane D's
+        // 1 step 4b, the shoulder/neck girdle socket correction
         // RigStats::girdle_m) also opens the line, so Kreia's 17 cm shoulder lever shows while it is being corrected.
         if(++rig_ticks>=10){rig_ticks=0;if(rig.finger_m>.02||rig.head_deg>25||rig.girdle_m>.02)
             log("rig: THROWANIM finger_fix=%.1fcm (torso_anim=%d legs_anim=%d) head_fix=%.1fcm head_tilt=%.0fdeg kept=%.0fdeg girdle=%.3f arms02_shift=%.3f",rig.finger_m*100,
                 rig.torso_anim,rig.legs_anim,rig.head_m*100,rig.head_deg,rig.head_kept_deg,rig.girdle_m,rig.arm_shift_m);rig=kja_pose::RigStats{};
-            // SABERGRIP01 (Claude 2026-10-10): once per second while a JA reverse grip turned a K2 hilt (player frames + NPC frames).
+            // Once per second while a JA reverse grip turned a K2 hilt (player frames + NPC frames).
             auto& sg=kja_sabergrip::stats;
             if(sg.turned||sg.npc_turned)log("SABERGRIP01 turned player=%u/%u npc=%u max_theta=%.0fdeg w=%.2f (torso_anim=%d legs_anim=%d)",sg.turned,sg.frames,sg.npc_turned,sg.theta_deg,sg.w,sg.torso_anim,sg.legs_anim);
             sg=kja_sabergrip::Stats{};}}
     kja_perf106::perf01::mark(11); // PERF01 s11: party02_publish+write+telemetry/pose CSV
     crash354::mark(frame,crash354::overlays);
     peer05_overlay_tick();
-    modcov_frame(); // MODCOV01: coverage notice (after the VERT05 overlay tick: its Render slot chains peer05_render)
-    qs01_overlay_tick(); // QUICKSLOT01 v002: digit labels (Render slot chains modcov_render; arms the main copy only when kja_hud hides nothing)
-    hk50_recovery_frame(); // HK50REC01: final script job, fresh guards and exact actor only.
-    fp327::timed(fp327::frame_vm, [&]{ return fpvm01_frame(); }); // FPVM01: observe load identity and retire hidden private scenes
+    modcov_frame(); // Coverage notice (after the VERT05 overlay tick: its Render slot chains peer05_render)
+    qs01_overlay_tick(); // Digit labels (Render slot chains modcov_render; arms the main copy only when kja_hud hides nothing)
+    hk50_recovery_frame(); // Final script job, fresh guards and exact actor only.
+    fp327::timed(fp327::frame_vm, [&]{ return fpvm01_frame(); }); // Observe load identity and retire hidden private scenes
     pre_render_hits=pre_render_other=keyboard_polls=0;camera_valid=false;
     crash354::mark(frame,crash354::body_end);
     ua12_completed_frame=frame; kill364::mark("frame_body_end"); // Reached actual body end, including K2 block publication.
 }
 namespace {
-// CM01: all native pointer reads stay on this thread and inside SEH. Fault = vanilla.
+// All native pointer reads stay on this thread and inside SEH. Fault = vanilla.
 bool item_animation_boundary(uintptr_t actor){
     if(scene352_input_hold()) return false;
     if(GetCurrentThreadId()!=game_thread||!shared||!kja::header(*shared)
@@ -5259,7 +5375,7 @@ void camera_quat(const kja_ja_block& j,float q[4]) {
     else if(m11>m22){float s=std::sqrt(1.f+m11-m00-m22)*2.f;q[0]=(m02-m20)/s;q[1]=(m01+m10)/s;q[2]=.25f*s;q[3]=(m12+m21)/s;}
     else{float s=std::sqrt(1.f+m22-m00-m11)*2.f;q[0]=(m10-m01)/s;q[1]=(m02+m20)/s;q[2]=(m12+m21)/s;q[3]=.25f*s;}
 }
-// Render side (live finding 2026-10-04): the server tick snaps the player's z to the walkmesh every frame and the
+// Render side: the server tick snaps the player's z to the walkmesh every frame and the
 // model inherits it, so JA's height never reached the screen. Write JA's pose into the player model's Gob (local
 // translation +0xA4, quaternion WXYZ +0xB0; Part::AccumulateWorldTransform) right before rendering. The Gob is found
 // once per area by scanning the client creature for a pointer (one or two levels) whose +0xA4 equals the creature
@@ -5341,7 +5457,7 @@ void cast_observer_log(bool force){
     const auto& s=cast_observer;const uint64_t now=GetTickCount64();
     const bool applied=pose_stream.cast_upper>0.f&&cast_application.serial==s.serial&&cast_application.last_applied;
     const bool changed=cast_log_revision!=s.revision||cast_logged_applied!=applied;
-    if(s.settings.native_throw&&!force&&(!s.serial||!changed))return; // THROWMOVE13K: change only
+    if(s.settings.native_throw&&!force&&(!s.serial||!changed))return; // Change only
     if(!s.settings.native_throw&&!force&&(!s.serial||(!changed&&now-cast_log_at<1000)||(changed&&now-cast_log_at<250)))return;
     if(!force&&!changed&&(s.phase==kja_cast_observer::Phase::Idle||s.phase==kja_cast_observer::Phase::Ended))return;
     cast_log_revision=s.revision;cast_log_at=now;cast_logged_applied=applied;
@@ -5391,30 +5507,30 @@ void cast_observer_sample(){
         }
     }
 }
-#include "first_person_weapon_native_FPWEAP02_v003.inl" // FPRIFLE01 v003 (= v002 + authored arm rows)
+#include "first_person_weapon_native_FPWEAP02_v003.inl"
 #include "fp_body_animation_native_FPBODYANIM2_v003.inl" // scoped readback samples on the existing body arm seam
 #include "fp_super_native_FPSUPER_v001.inl"
-#include "duelfx02_native_v002.inl" // DUEL13M receiver v002, transport v5 (supersedes duelfx02_native_v001.inl)
-#include "first_person_fov_native_FPV09_v001.inl" // FPWEAP01 v002 QW1/QW2: Hor+ request, near plane, torso-visible rule
+#include "duelfx02_native_v002.inl"
+#include "first_person_fov_native_FPV09_v001.inl"
 #include "blastfeel02_camera_v003.h"
 #include "camera_native_FPV01_v003.h"
-bool fp53_droid_body(){return kja_playdroid_native::controlled();} // T3FP53
-#include "camera_k2match_CAM03_v003.h" // CAM03 v003 (round 19 cam01): KOTOR's own 3P camera rule + K2 collision on JA's feet/aim (JA-block aim)
-#include "first_person_pause_FPV04_v001.inl" // PAUSE02/FPV04: raw-mask FP pause (replaces first_person_pause_FPV03_v001.inl)
+bool fp53_droid_body(){return kja_playdroid_native::controlled();}
+#include "camera_k2match_CAM03_v003.h" // KOTOR's own 3P camera rule + K2 collision on JA's feet/aim (JA-block aim)
+#include "first_person_pause_FPV04_v001.inl" // Raw-mask FP pause (replaces first_person_pause_FPV03_v001.inl)
 #include "first_person_gui_native_FPV08_v002.inl"
-#include "holster_bridge_HOLSTER01_v002.inl" // HOLSTER13M v002: frame glue (after FPV01 body v004 and FPV08)
+#include "holster_bridge_HOLSTER01_v002.inl" // Frame glue
 #include "holster13s1_bridge_v001.inl" // HOLSTER13S1 original party sheath/placement adapter
 #include "holster326_trace.inl"
 #include "mdjet13s1_bridge_v003.inl" // MDJET13S1 shared Registry/IO jetpack extension
 #include "hunterflight04_selection_v001.h"
 #include "bhfxpull03_wrist_v001.inl"
 #include "kja_calo_host_v001.inl"
-#include "speeder40_runtime_v001.inl" // SPEEDER40: 302NAR Serroco speeder boss
+#include "speeder40_runtime_v001.inl" // 302NAR Serroco speeder boss
 #include "bhabilclass02_classic_v002.inl"
 #include "playerjet148_wrist_pose.inl"
-#include "first_person_continuity_native_FPCONT01_v001.inl" // FPV08 v002: GUI classification (panel vtables), keep step, FP camera while kept
+#include "first_person_continuity_native_FPCONT01_v001.inl" // GUI classification (panel vtables), keep step, FP camera while kept
 #include "camera_interaction_native_CAM03_v006.inl"
-#include "camera_stability_CAMINT13R_v005.inl" // CAMINT13R: GUI retention and native dialogue cuts; camint13r=0 is 13q
+#include "camera_stability_CAMINT13R_v005.inl" // GUI retention and native dialogue cuts; camint13r=0 is 13q
 
 void castcontrol241_trace(bool render,bool peer,bool valid_pose,double age_ms){
     if(GetCurrentThreadId()!=game_thread||!castcontrol241_until||GetTickCount64()>castcontrol241_until)return;
@@ -5445,11 +5561,11 @@ void castcontrol241_trace(bool render,bool peer,bool valid_pose,double age_ms){
         unsigned(pose_stream.packet.torso_anim),unsigned(pose_stream.packet.legs_anim),packet.flags);
 }
 #include "mdcam13s1_bridge_v006.inl" // original camera adapters, no engine/mode-switch edits
-#include "droid_optics_native_DROIDEYE01_v001.inl" // FPWEAP01 v002 QW6: DROIDEYE01 droid optics underlay (HUD02 main_render seam)
-#include "aim13n_bridge_AIM13N_v002.inl" // AIM13N v002: 3P crosshair to the aim point, 3P bolt convergence, AIM13N wire, cursor line
+#include "droid_optics_native_DROIDEYE01_v001.inl"
+#include "aim13n_bridge_AIM13N_v002.inl" // 3P crosshair to the aim point, 3P bolt convergence, AIM13N wire, cursor line
 #include "draw_event_bridge_GUNSL01_v001.inl"
 #include "third_person_actions_bridge_TPACTION01_v001.inl"
-#include "fp_viewmodel_bridge_FPVM01_v002.inl" // FPRIFLE01 v002: FPVM01 + X clip route, admission retry, stage log
+#include "fp_viewmodel_bridge_FPVM01_v002.inl" // FPVM01 + X clip route, admission retry, stage log
 #include "kja_charge_bridge_GUNPLAY01_v002.inl"
 #include "hunterav162_host_v001.inl"
 bool ordnance243_player_air_steering(uint32_t actor,uint32_t area,uint32_t epoch) {
@@ -5457,12 +5573,12 @@ bool ordnance243_player_air_steering(uint32_t actor,uint32_t area,uint32_t epoch
     return shared && kja::header(*shared) && kja::read(shared->ja,peer) &&
         hunterav162_host::playerAirSteering(true,actor,area,epoch,&peer);
 }
-#include "blaster13n_feel_BLASTER13N_v001.inl" // BLASTER13N v001: K2 verdicts that read on blaster contacts + JKA bolt / muzzle / impact layers
+#include "blaster13n_feel_BLASTER13N_v001.inl" // K2 verdicts that read on blaster contacts + JKA bolt / muzzle / impact layers
 #include "orbit_bridge_ORBIT01_v001.inl"
 #include "sabervfx_bridge_SABERVFX02_v001.inl"
 #include "sabervfx_bridge_SABERVFX03D_v002.inl" // 13m SABERFX13M: clash-only sprite gain + K2 parry/deflect to CLASH13M
 #include "sabervfx_bridge_SABERVFX01_v002.inl" // 13m SABERFX13M: route after the same-point merge, lock ticks, TP ribbon gain
-#include "clash13m_bridge_v002.inl" // 13m SABERFX13M v002: CLASH13M procedural clash / lock / deflect / scorch / ignite VFX (rings capped)
+#include "clash13m_bridge_v002.inl"
 #include "sabervfx_bridge_SABERVFX03C_v001.inl"
 #include "throwfix02_classic_v001.inl"
 #include "classic_impact_RAGDISMPAR02_v001.inl"
@@ -5705,16 +5821,16 @@ void skin(uintptr_t gob, bool owned, uintptr_t player) {
 #include "forcevisible139_host_v001.inl"
 #include "wristvis233_host_v001.inl"
 #include "dism_duel_contact_DISMLOC13P_v002.inl" // read-only native exchange blade samples, after SABERVFX03C
-#include "sabervfx_cut_bridge_SABERVFX03_v003.inl" // SABERBODY13M: CAPCOVER table (60/60 profiles), CAPFACE caps, 30 s life, 16 cuts, SPRAY draw, throw-cut colour
+#include "sabervfx_cut_bridge_SABERVFX03_v003.inl" // CAPCOVER table (60/60 profiles), CAPFACE caps, 30 s life, 16 cuts, SPRAY draw, throw-cut colour
 #include "sabervfx_bridge_SABERVFX03_v001.inl"
-#include "slice13n_bridge_SLICE13N_v001.inl" // SLICE13N v001: conformed, skinned slice lines from the MESHCOLL01 receipt + blade quad (presentation only)
-#include "crsaber_feedback_CRSABER13N_v001.inl" // CRSABER13N v001
+#include "slice13n_bridge_SLICE13N_v001.inl" // Conformed, skinned slice lines from the MESHCOLL01 receipt + blade quad (presentation only)
+#include "crsaber_feedback_CRSABER13N_v001.inl"
 #include "hitfx_bridge_HITFX01_v002.inl" // 13m SABERFX13M: LOWHP13M amber low-health edge inside the HITFX01 overlay
-#define KJA_FPV09_TORSO_VISIBLE() fpv09_torso_visible() // FPWEAP01 v002 QW2 (first_person_native_FPV05_v001.inl)
-#define KJA_FPWEAP02_ARMS_SEEN(arms) fpweap02_arms_seen(arms) // FPWEAP01 v002 QW3
+#define KJA_FPV09_TORSO_VISIBLE() fpv09_torso_visible()
+#define KJA_FPWEAP02_ARMS_SEEN(arms) fpweap02_arms_seen(arms)
 #define KJA_DISM_PASS_BEGIN(gob,bp,shadow) kja_dism4_native::pass_begin(gob,bp,shadow)
 #define KJA_DISM_PASS_END(bp,shadow) kja_dism4_native::pass_end(bp,shadow)
-bool fpv03p_snapshot(kja_fpv02::Snapshot& s); // FPV03-PERAGUS dispatcher, defined after the FPV02/FPV05 native include
+bool fpv03p_snapshot(kja_fpv02::Snapshot& s); // PERAGUS dispatcher, defined after the FPV02/FPV05 native include
 #define KJA_FPV02_SNAPSHOT fpv03p_snapshot
 bool fpv06_pass_begin(uintptr_t,uintptr_t,bool);
 bool fp1_dispatch_begin(uintptr_t,uintptr_t,bool);
@@ -5724,11 +5840,11 @@ void fpv06_pass_end(uintptr_t,bool);void fpv06_release();
 #define KJA_FPV06_END(bp,shadow) fp1_dispatch_end(bp,shadow)
 #define KJA_FPV06_RELEASE() fp1_dispatch_release()
 #include "first_person_native_FPV05_v001.inl"
-#include "first_person_race_native_FPV06_v001.inl" // FPV05: FPV02 v001 + two-sided arm draw (never include both)
+#include "first_person_race_native_FPV06_v001.inl"
 #include "first_person_native_FP1_v002.inl"
 #include "fp_perf327_bridge.inl"
 #include "fp_sabers_native_FP19B_v001.inl"
-#include "first_person_snapshot_FPV03-PERAGUS_v001.inl" // FPV03-PERAGUS (integrated after FPV05; seam ported into the FPV05 .inl)
+#include "first_person_snapshot_FPV03-PERAGUS_v001.inl" // (integrated after FPV05; seam ported into the FPV05 .inl)
 #include "dialogue_pose_native_DLGPOSE13S_v001.inl"
 #include "player_cull_v002.inl"
 void release_visuals() {
@@ -5740,8 +5856,8 @@ void release_visuals() {
     pose_stream.head_aim_frame={};
     blaster02_arms.stop();pose_stream.blaster_mask={};pose_stream.flourish_upper=0.f;
     pose_stream.native_throw=false;pose_stream.cast_upper=0.f;cast_pose_proof.reset();cast_observer.reset(kja_cast_observer::Reason::Context);cast_observer_log();
-    // PT6 FL04-7 (Claude 2026-10-05): FLOURISH04 change 7, invalidate on area/owner handoff and log it when a flourish ran.
-    duelfx02_stop(); // DUELFX02: release only current owned runs, before invalidation
+    // FLOURISH04 change 7, invalidate on area/owner handoff and log it when a flourish ran.
+    duelfx02_stop(); // Release only current owned runs, before invalidation
     fpsuper01_off(); // FPSUPER: named loops stop before old player handles are invalidated
     flourish_abort("visual release: party switch, script/dialog, Live off, classic K2 owner, stale JA or area");
     release_camera();
@@ -5758,13 +5874,13 @@ void release_visuals() {
             update_dependents(body); // native head/hand sockets after restoration
         }
     } __except(EXCEPTION_EXECUTE_HANDLER) {}
-    // M1FIX B1 (Claude 2026-10-05): a visual release is a hand-back only when JA can see it (published owner!=JA or
+    // A visual release is a hand-back only when JA can see it (published owner!=JA or
     // script-blocked). Otherwise :1013 retakes next frame at the same JA epoch, which the old lease rejected for the whole visit.
     pose_stream.owner(false,output.player_owner!=KJA_OWNER_JA||kja_script_blocked(&output)!=0);pose_stream.ready=false;
-    trig01_reseed(); // TRIG01 v001: K2 may move the body now; the next Live move is destination-only (no long segment)
+    trig01_reseed(); // K2 may move the body now; the next Live move is destination-only (no long segment)
     // Invalidate old-area handles without dereferencing them after a load.
-    // M1FIX B16 (Claude 2026-10-05): reset the state with the cache so a stale "unsupported_or_incomplete_model" from the
-    // previous body never reaches the PARTY01 fallback log, dump_skeleton or the CSV (prepare() uses the same value).
+    // Reset the state with the cache so a stale "unsupported_or_incomplete_model" from the
+    // previous body never reaches the PARTY01 fallback log, dump_skeleton or the CSV (prepare uses the same value).
     pose_stream.state="disabled_or_K2_owner";pose_stream.cache={};cull_count=0;cull_gob=0;root_gob=0;
     root_frame=cull_hook_frame=0xffffffffu;gob_cc=0;gob_o1=gob_o2=-1;gob_searched=false;gob_retry_at=0;
 }
@@ -5795,7 +5911,7 @@ void discover_gob(uintptr_t cc,const kja_vec3& k2_facing){
     gob_searched=false;gob_cc=cc;gob_o1=gob_o2=-1;
     gob_retry_at=GetTickCount64()+150;
     const kja_vec3 pos=*reinterpret_cast<kja_vec3*>(cc+0x24);
-    // PT7: the qualified client-body chain is stable across interpolation; re-resolve it each discovery.
+    // The qualified client-body chain is stable across interpolation; re-resolve it each discovery.
     // Only this typed chain gets the wider tolerance. The generic scan remains at 5 cm.
     uintptr_t visual=0,body=0;
     if(rd(cc+0x68,visual)&&visual>=0x10000&&!(visual&3)&&rd(visual+0xb8,body)
@@ -5808,11 +5924,11 @@ void discover_gob(uintptr_t cc,const kja_vec3& k2_facing){
     if(gob_o1<0){log("gob: not found near client creature (pos %.2f %.2f %.2f)",pos.x,pos.y,pos.z);return;}
     gob_searched=true;gob_retry_at=0;
     uintptr_t g=gob_from(cc);const float* q=reinterpret_cast<const float*>(g+0xb0);
-    // v004z (FLOURISH): v003 subtracted the creature facing AFTER takeover had written JA's yaw into it, so the offset was
-    // (K2 facing at discovery - 90 deg - JA yaw) and changed on every rediscovery (live log 2026-10-04: -2.618, -4.533,
-    // 3.665, 1.936, 2.775, -0.524 ...). The JA pose hid it (its correction composes against the live Gob), but every frame
+    // (K2 facing at discovery - 90 deg - JA yaw) and changed on every rediscovery
+    // 3.665, 1.936, 2.775, -0.524...). The JA pose hid it (its correction composes against the live Gob), but every frame
     // K2 animates the body itself (flourish, focus hold) faced that error. K2's Gob yaw is its facing - 90 deg (model +Y
     // forward, the yaw(-pi/2) the pose solver uses). The value measured against K2's own facing is logged as evidence.
+
     const float measured=std::remainder(2.f*std::atan2(q[3],q[0])-std::atan2(k2_facing.y,k2_facing.x),6.2831853f);
     gob_yaw_offset=gob_yaw_measured?measured:-1.5707963f;
     log("gob: cc+0x%X%s -> %p q=(%.3f,%.3f,%.3f,%.3f) yaw_offset=%.3f (measured vs K2 facing %.3f%s)",gob_o1,gob_o2>=0?" -> +offset":"",
@@ -5823,8 +5939,8 @@ void discover_gob(uintptr_t cc,const kja_vec3& k2_facing){
 void handoff_visible(kja_vec3 point){
     // Server SetPosition has already committed this validated point and emitted
     // its native dirty/spatial notifications. Mirror that SAME point through
-    // v004's established local-client/Gob path before a native camera can draw
     // the old elevated XY snapped into a prop for one network-update frame.
+
     if(GetCurrentThreadId()!=game_thread||!kja::finite(point))return;
     __try{
         auto app=*reinterpret_cast<uintptr_t*>(0xa1b4a4);auto cl=app?*reinterpret_cast<uintptr_t*>(app+4):0;
@@ -5835,7 +5951,7 @@ void handoff_visible(kja_vec3 point){
         if(gob){*reinterpret_cast<kja_vec3*>(gob+0xa4)=point;update_dependents(gob);}
     }__except(EXCEPTION_EXECUTE_HANDLER){log("VERT handoff local visual mirror fault; native commit retained");}
 }
-// FCAST01 (Claude 2026-10-04): mirror SetPosition 0x00543F50 -> UpdateObjectXOrder 0x00522E00 (call 0x00544120) after the
+// Mirror SetPosition 0x00543F50 -> UpdateObjectXOrder 0x00522E00 (call 0x00544120) after the
 // raw +0x94 write, so GetFirstObjectInShape 0x00685960 / lower bound 0x00522AF0 over area+0x194/+0x198 see the JA-driven
 // player. 0x00522E00 (thiscall(area,obj), ret 4) swaps through index -1 when FindIndex misses, so it runs only when listed.
 void xorder_update(uintptr_t creature,uint32_t id){
@@ -5845,7 +5961,22 @@ void xorder_update(uintptr_t creature,uint32_t id){
         if(listed)reinterpret_cast<int(__thiscall*)(uintptr_t,uintptr_t)>(0x522e00)(area,creature);
     }__except(EXCEPTION_EXECUTE_HANDLER){}
 }
+#ifndef KJA_PLAYFIX57_DEFINED // Shared state; defined by whichever of its two users comes first
+#define KJA_PLAYFIX57_DEFINED
+namespace kja_playfix57{inline bool queue=true,zero_z=true,cast=true,loaded=false;inline unsigned queue_releases=0,zero_z_refused=0,cast_releases=0;
+    inline kja_vec3 good{};inline uint32_t good_id=0,good_area=0;inline uint64_t good_at=0;}
+#endif
+static void playfix57_config(){ // Kill switches, read once (kja_bridge.ini [kja]; code defaults on)
+    if(kja_playfix57::loaded)return;kja_playfix57::loaded=true;
+    wchar_t ini[MAX_PATH];path(ini,L"kja_bridge.ini");
+    kja_playfix57::queue=GetPrivateProfileIntW(L"kja",L"playfix57_queue",1,ini)!=0;
+    kja_playfix57::zero_z=GetPrivateProfileIntW(L"kja",L"playfix57_zero_z",1,ini)!=0;
+    kja_playfix57::cast=GetPrivateProfileIntW(L"kja",L"playfix57_cast",1,ini)!=0;
+    log("PLAYFIX57 v002 config queue=%d zero_z=%d cast=%d (scripted-queue / knocked-down NPC goes back to K2 alone; K2 z=0 off-walkmesh drop restored)",
+        int(kja_playfix57::queue),int(kja_playfix57::zero_z),int(kja_playfix57::cast));
+}
 void takeover(const kja_ja_block& live_j) {
+    playfix57_config();
     crash354::mark(frame,crash354::player_takeover);
  kja_ja_block j=live_j;
  if(kja_duelfx02_pose::transform)kja_duelfx02_pose::transform(polled_equipment.player_id,j.feet_k2,j.body_yaw_k2);
@@ -5857,16 +5988,51 @@ void takeover(const kja_ja_block& live_j) {
     using Id=uint32_t(__thiscall*)(void*);using Creature=uintptr_t(__thiscall*)(void*,uint32_t);using Client=uintptr_t(__thiscall*)(void*);
     uint32_t id=reinterpret_cast<Id>(0x51c8f0)(server);if(id==0x7f000000)return;
     uintptr_t creature=reinterpret_cast<Creature>(0x51c100)(server,id);if(!creature)return;
-    if(sj53.enabled){ // SCRIPTJUMP53: a K2 position far from our own last write is the game's (a script jump): keep it
+    if(sj53.enabled){ // A K2 position far from our own last write is the game's (a script jump): keep it
         if(sj53.pending)return;
         const kja_vec3 sj_k2=*reinterpret_cast<const kja_vec3*>(creature+0x94);const uint64_t sj_t=GetTickCount64();
+        if(sj56.hold){ // The issued re-sync is unconfirmed: write nothing until JA stands at the game's position
+            const auto sj56_d=[](const kja_vec3& a,const kja_vec3& b){const float x=a.x-b.x,y=a.y-b.y,z=a.z-b.z;return std::sqrt(x*x+y*y+z*z);};
+            const float ack_m=float(sj56.ack_cm)*.01f,dja=sj56_d(j.feet_k2,sj53.to),djk=sj56_d(j.feet_k2,sj_k2),dk2=sj56_d(sj_k2,sj53.to);
+            const char* drop=id!=sj53.id?"player":party01_area!=sj53.area?"area":sj_t-sj56.hold_at>sj56.hold_ms?"timeout":nullptr;
+            if(drop){sj56.hold=false;log("SCRIPTJUMP56 resync dropped #%u why=%s ja_dist=%.1f restarts=%u",sj53.count,drop,double(dja),sj56.restarts);}
+            else if(std::isfinite(dja)&&std::isfinite(djk)&&(dja<=ack_m||djk<=ack_m)){
+                sj56.hold=false;
+                log("SCRIPTJUMP56 resync acked #%u after %llu ms restarts=%u ja=(%.2f,%.2f,%.2f)",sj53.count,sj_t-sj56.hold_at,sj56.restarts,
+                    double(j.feet_k2.x),double(j.feet_k2.y),double(j.feet_k2.z));
+            }else{
+                if(std::isfinite(dk2)&&dk2>sj53.min_m){ // a later game jump during the hold: follow the new position
+                    sj53.to=sj_k2;sj53.pending=true;sj53.waiting_logged=false;sj53.pending_at=sj_t;++sj53.count;++sj56.restarts;sj56.hold_at=sj_t;
+                    log("SCRIPTJUMP56 resync restarted #%u why=jump to=(%.2f,%.2f,%.2f) dist=%.1f",sj53.count,double(sj_k2.x),
+                        double(sj_k2.y),double(sj_k2.z),double(dk2));
+                }else if(sj_t-sj56.req_at>=sj56.restart_ms){ // JA owns the body again without the TELEPORT (a release cleared need_sync)
+                    sj53.pending=true;sj53.waiting_logged=false;sj53.pending_at=sj_t;++sj56.restarts;
+                    log("SCRIPTJUMP56 resync restarted #%u why=released ja_dist=%.1f",sj53.count,double(dja));
+                }
+                return; // keep the game's position
+            }
+        }
         if(sj53.valid&&sj53.id==id&&sj53.area==party01_area&&sj_t-sj53.at<=sj53.fresh_ms){
             const float sx=sj_k2.x-sj53.feet.x,sy=sj_k2.y-sj53.feet.y,sz=sj_k2.z-sj53.feet.z;
             const float sd=std::sqrt(sx*sx+sy*sy+sz*sz);
+            if(std::isfinite(sd)&&sd<=0.05f&&std::fabs(sj_k2.z)>0.01f){ // K2 kept our last write = a point on its walkmesh
+                kja_playfix57::good=sj_k2;kja_playfix57::good_id=id;kja_playfix57::good_area=party01_area;kja_playfix57::good_at=sj_t;}
             if(std::isfinite(sd)&&sd>sj53.min_m){
                 sj53.valid=false;
                 if(sj_t-sj53.last_resync>=sj53.cooldown_ms){
                     sj53.pending=true;sj53.waiting_logged=false;sj53.pending_at=sj_t;sj53.to=sj_k2;++sj53.count;
+                    // K2 put him at z=0.00, 101 m under the floor, and this re-sync sent JA there too). A K2 move to exactly z=0 from more
+                    // than 2 m up and under 1 m sideways is an off-walkmesh drop, not a script jump: both sides go back to the last point
+                    // K2 accepted (<= 2 s old). Off switch: [kja] playfix57_zero_z=0 in kja_bridge.ini.
+
+                    if(kja_playfix57::zero_z&&std::fabs(sj_k2.z)<0.01f&&sj53.feet.z-sj_k2.z>2.f&&std::sqrt(sx*sx+sy*sy)<1.f&&
+                       kja_playfix57::good_id==id&&kja_playfix57::good_area==party01_area&&sj_t-kja_playfix57::good_at<=2000){
+                        sj53.to=kja_playfix57::good;*reinterpret_cast<kja_vec3*>(creature+0x94)=sj53.to;xorder_update(creature,id);
+                        ++kja_playfix57::zero_z_refused;
+                        log("PLAYFIX57 zero_z refused id=%08x from=(%.2f,%.2f,%.2f) k2=(%.2f,%.2f,%.2f) restored=(%.2f,%.2f,%.2f) n=%u",id,
+                            double(sj53.feet.x),double(sj53.feet.y),double(sj53.feet.z),double(sj_k2.x),double(sj_k2.y),double(sj_k2.z),
+                            double(sj53.to.x),double(sj53.to.y),double(sj53.to.z),kja_playfix57::zero_z_refused);
+                    }
                     log("SCRIPTJUMP53 game moved the player id=%08x area=%08x from=(%.2f,%.2f,%.2f) to=(%.2f,%.2f,%.2f) dist=%.1f #%u",
                         id,party01_area,double(sj53.feet.x),double(sj53.feet.y),double(sj53.feet.z),
                         double(sj_k2.x),double(sj_k2.y),double(sj_k2.z),double(sd),sj53.count);
@@ -5877,20 +6043,20 @@ void takeover(const kja_ja_block& live_j) {
         }
     }
     if(kja_appear::active()&&!appear01_player(creature,kja_enemy_native::gob_of(kja_enemy_native::client_creature(creature))))return;
-    const kja_vec3 k2_facing=*reinterpret_cast<kja_vec3*>(creature+0xa0); // v004z (FLOURISH): K2's own facing, before JA's is written
+    const kja_vec3 k2_facing=*reinterpret_cast<kja_vec3*>(creature+0xa0);
     flourish_ja_yaw=j.body_yaw_k2;flourish_k2_yaw=std::atan2(k2_facing.y,k2_facing.x);
-    // TRIG01 v001 (Claude 2026-10-07, c010 r19; director: walk-in module transitions never fired in JKA mode): K2's own
+    // K2's own
     // keyboard order is UpdateSubareasOnMoveTo(old, new, click=0) THEN the position write (0x00775AA0). Same call, same
     // flags, from the committed server position to JA's feet, before the raw +0x94 write below.
-    if(!console01_noclip_active())trig01_player(creature,id,j.feet_k2); // CONSOLE01: flying through a module trigger must not travel/save
+    if(!console01_noclip_active())trig01_player(creature,id,j.feet_k2); // Flying through a module trigger must not travel/save
     {const float old_x=*reinterpret_cast<float*>(creature+0x94);*reinterpret_cast<kja_vec3*>(creature+0x94)=j.feet_k2;
-     if(old_x!=j.feet_k2.x)xorder_update(creature,id);} // FCAST01: keep the area X order valid
+     if(old_x!=j.feet_k2.x)xorder_update(creature,id);} // Keep the area X order valid
     if(!(kja_enemy::runtime.player_effects.mask&kja_forcepwr13_wire::Whirl))*reinterpret_cast<kja_vec3*>(creature+0xa0)=kja_vec3{std::cos(j.body_yaw_k2),std::sin(j.body_yaw_k2),0.f};
     void* client=*reinterpret_cast<void**>(app+4);
     uintptr_t cc=client?reinterpret_cast<Client>(0x73f450)(client):0;
     if(cc&&cc!=gob_cc){gob_searched=false;gob_retry_at=0;}
-    sj53.valid=true;sj53.id=id;sj53.area=party01_area;sj53.feet=j.feet_k2;sj53.at=GetTickCount64(); // SCRIPTJUMP53: our own write
-    b2z_live(id,creature,j); // B2HANDZ v002: JA's last (grounded) feet of this creature + its K2-valid anchor, as written to +0x94 above
+    sj53.valid=true;sj53.id=id;sj53.area=party01_area;sj53.feet=j.feet_k2;sj53.at=GetTickCount64(); // Our own write
+    b2z_live(id,creature,j); // JA's last (grounded) feet of this creature + its K2-valid anchor, as written to +0x94 above
     // Discover against K2's own client position before publishing JA's newer/older feet.
     // A missed discovery is retried, so one moving handback cannot latch a bodyless camera.
     if(cc&&!gob_searched&&GetTickCount64()>=gob_retry_at)discover_gob(cc,k2_facing);
@@ -5907,7 +6073,7 @@ void takeover(const kja_ja_block& live_j) {
         if(frame-cull_scan_frame>=30||cull_count==0){cull_scan_frame=frame;cull_refresh(g,true);}
         root_gob=g;cal_gob=g;root_feet=j.feet_k2;const float a=((flourish_direct.active?kja_flourish::flourish_gob_yaw(j.body_yaw_k2):kja_rageanim::gob_yaw(j.body_yaw_k2,gob_yaw_offset)))*.5f;root_q[0]=std::cos(a);root_q[1]=0.f;root_q[2]=0.f;root_q[3]=std::sin(a);root_frame=frame;
         cull_hook_frame=frame;}
-    // JKAFLICK01: final render path alone commits 3P view + culling pose; takeover only owns the body.
+    // Final render path alone commits 3P view + culling pose; takeover only owns the body.
     if(cam03b::stability_on && (j.flags&KJA_JA_THIRD_PERSON))return;
     float q[4];camera_quat(j,q);
     ++camera_override_version;*reinterpret_cast<kja_vec3*>(0xa32a58)=j.cam_pos_k2;
@@ -5926,10 +6092,10 @@ bool appear01_player(uintptr_t creature,uintptr_t gob){
     return r.ok();
 }
 }
-// SPEEDER41 (director Nov 30: "after the dialogue event where the leader says "No Chance" We need to immediately switch to a scripted
 // scene of the speeder's entrance"). While the speeder runtime holds its entrance scene, the camera stands on the scene's eye point and
 // follows the speeder. Written after every other camera writer of this pre-render pass, the way the Classic path commits a pose
 // (camera pose + the engine override the other consumers read); released once when the scene ends.
+
 static void speeder41_cine_render(){
     static bool was=false;static float k2_fov=0.f,wrote_fov=0.f;
     if(!initialized||failed||GetCurrentThreadId()!=game_thread)return;
@@ -5972,11 +6138,11 @@ extern "C" void __cdecl KjaBeforeRender(uintptr_t bp) {
     KjaBeforeRenderBody(bp);
     _fxsave(perf01_fp);kja_perf106::perf01::hook_end(kja_perf106::perf01::cur.render,perf01_t);_fxrstor(perf01_fp);
 }
-// CAMSTAB13N v001 (Claude 2026-11-14): K2's own pose is sampled before every writer, and one final third-person pose is committed
+// K2's own pose is sampled before every writer, and one final third-person pose is committed
 // after all of them (camera_stability_CAMSTAB13N_v001.inl). The body below is the unchanged pre-render camera/body pass.
 static void KjaBeforeRenderBodyCS13N(uintptr_t bp);
-static void KjaBeforeRenderBody(uintptr_t bp) {mdcam13s1_before(bp);camstab13n_pre(bp);KjaBeforeRenderBodyCS13N(bp);if(initialized&&!failed&&GetCurrentThreadId()==game_thread&&kja_pose::field<uintptr_t>(bp,4)==0x7a24ca)dlgpose13s_render();camstab13n_post(bp);mdcam13s1_after(bp);kja_speeder40::render_now(); /* SPEEDER50C: pilot held in the air at render time (guarded inside) */ speeder41_cine_render(); // SPEEDER41: last camera writer
-    headguard355(); // HEADGUARD355
+static void KjaBeforeRenderBody(uintptr_t bp) {mdcam13s1_before(bp);camstab13n_pre(bp);KjaBeforeRenderBodyCS13N(bp);if(initialized&&!failed&&GetCurrentThreadId()==game_thread&&kja_pose::field<uintptr_t>(bp,4)==0x7a24ca)dlgpose13s_render();camstab13n_post(bp);mdcam13s1_after(bp);kja_speeder40::render_now(); /* Pilot held in the air at render time (guarded inside) */ speeder41_cine_render(); // Last camera writer
+    headguard355();
     if(GetCurrentThreadId()==game_thread&&camstab13n::post_frame==frame)castcontrol241_trace(true);
 }
 static void KjaBeforeRenderBodyCS13N(uintptr_t bp) {
@@ -5997,20 +6163,20 @@ static void KjaBeforeRenderBodyCS13N(uintptr_t bp) {
         camera_fov=*reinterpret_cast<float*>(camera+0x204);
         camera_valid=kja::finite(camera_observed)&&std::isfinite(camera_fov);
         memcpy(camera_q,reinterpret_cast<void*>(camera+0xb4),sizeof(camera_q));
-        cam03_begin_frame(mod,camera); // CAM03: area style, hook, K2's own pose -> CAM03 K2 block (before any write)
-        // ENEMY01 v002: owned NPC transforms (server/client/Gob), always-draw, pose pairing (Rule R inside).
+        cam03_begin_frame(mod,camera); // Area style, hook, K2's own pose -> CAM03 K2 block (before any write)
+        // Owned NPC transforms (server/client/Gob), always-draw, pose pairing (Rule R inside).
         crash354::mark(frame,crash354::npc_render);
     __try{kja_enemy::runtime.render(frame,*reinterpret_cast<uintptr_t*>(camera+0x98),kja::now());}
         __except(EXCEPTION_EXECUTE_HANDLER){log("ENEMY01 render hook fault");}
         if(cam03_interaction_render(mod,camera))return; // ordinary 3P interaction / return continuity
-        if(fpv08_live_render(mod,camera))return; // FPV08: FP kept while K2 owns without a script block (lease, return window)
+        if(fpv08_live_render(mod,camera))return; // FP kept while K2 owns without a script block (lease, return window)
         // CAM01 publishes telemetry after the final pose/FOV write below.
         // Keep drawing the player at JA's pose while kja is on but momentarily inactive (focus/GUI), so the model never
         // drops to K2's snapped position; the camera is released in that case so menus look normal.
         if(classic_gameplay&&output.player_owner==KJA_OWNER_K2&&shared) {
             kja_ja_block j{};
             if(kja::read(shared->ja,j)&&kja::age_ms(j.qpc,kja::now(),kja::frequency())<=KJA_STALE_MS&&kja::valid_pose(j)) {
-                if(cam03_frame(mod,camera,j,Cam03Mode::classic))return; // CAM03: Classic shows the same K2-match camera
+                if(cam03_frame(mod,camera,j,Cam03Mode::classic))return; // Classic shows the same K2-match camera
                 if(cam03b::stability_on && cam03_ja_refused(j)){release_camera();return;}
                 float q[4];camera_quat(j,q);++camera_override_version;*reinterpret_cast<kja_vec3*>(0xa32a58)=j.cam_pos_k2;
                 memcpy(reinterpret_cast<void*>(0xa32a70),q,sizeof(q));
@@ -6022,15 +6188,15 @@ static void KjaBeforeRenderBodyCS13N(uintptr_t bp) {
         // INT04 C: during an interaction lease K2 animates the body (approach, native use animation) while JA follows it, and
         // JA keeps the camera: its live view of the followed body through the same CAM01 path as the live frame (3P chase or
         // FP eye with the FPV01 body hide; first_person_bridge_FPV01_v004.inl keeps FP through a lease), the engine override
-        // as takeover() writes it, but NO takeover(): the body stays K2-animated. Any CAM01 refusal = K2 camera, as live.
-        // Review D4: JA must really follow the leased body after its first 2 frames (fpv01_lease_follows, the FPV01 v004
+        // as takeover writes it, but NO takeover: the body stays K2-animated. Any CAM01 refusal = K2 camera, as live.
         // predicate), else the K2 camera. D6: fpv03_remember as the live path, so a FP pause in a lease holds a fresh camera.
+
         if(native_enabled&&shared&&control.lease_now()&&control.combat_mode==KJA_COMBAT_ACTION&&output.player_owner==KJA_OWNER_K2){
             kja_ja_block j{};
             if(fpc_lease_read(j)){
                 if(!fpv01_lease_follows(j)){release_camera();return;}
                 if(cam03_frame(mod,camera,j,Cam03Mode::lease)){fpv03_remember(mod,camera,j);++int04_lease_draws;publish_testcam(camera);return;} // CAM03 on the leased body
-                if(cam03_ja_refused(j)){release_camera();return;} // CAM03: JA kept a refused CAM01 camera for CAM03; never render it
+                if(cam03_ja_refused(j)){release_camera();return;} // JA kept a refused CAM01 camera for CAM03; never render it
                 float q[4];camera_quat(j,q);++camera_override_version;*reinterpret_cast<kja_vec3*>(0xa32a58)=j.cam_pos_k2;
                 memcpy(reinterpret_cast<void*>(0xa32a70),q,sizeof(q));
                 MemoryBarrier();*reinterpret_cast<volatile uint32_t*>(0xa32a54)=1;override_on=true;
@@ -6048,16 +6214,16 @@ static void KjaBeforeRenderBodyCS13N(uintptr_t bp) {
                 :have&&kja::age_ms(j.qpc,kja::now(),kja::frequency())<=(hold?(host.paused?1e9:5000.0):double(KJA_STALE_MS))&&kja::valid_pose(j);
             if(usable) {
                 // A coherent pair drives both transform and body; rejected v2
-                // leaves v003 movement working with native K2 body animation.
-                // v004z (FLOURISH) + THROWNATIVE: fw = JA share of the body pose (1 = JA solve, 0 = K2's own flourish); during a
+                // During a
                 // native throw K2's own throw/catch animation owns the body and the body faces the target K2 throws at.
+
                 const bool throw_window=!hold&&kja_throw::yielding(),throw_yield=throw_window&&!throw_move;
-                pose_stream.native_throw=throw_window&&throw_move&&throw_upper13k&&kja_throw::original; // Force casts keep the JA body (Claude 2026-10-04); THROWMOVE01: native throws too
-                // FLOURISH03: validate, never re-submit after native Animate.
+                pose_stream.native_throw=throw_window&&throw_move&&throw_upper13k&&kja_throw::original; // Force casts keep the JA body; Native throws too
+                // Validate, never re-submit after native Animate.
                 // The priority run survives ordinary base-channel updates.
                 if(flourish_direct.active){
                     if(hold||throw_window||!control.active||host.paused||control.combat_mode!=KJA_COMBAT_ACTION){
-                        // PT6 FL04-7 (Claude 2026-10-05): FLOURISH04 change 7, the takeover guard's abort leaves a "by abort" line.
+                        // FLOURISH04 change 7, the takeover guard's abort leaves a "by abort" line.
                         flourish_abort(hold?"hold":throw_window?"native throw":!control.active?"Live inactive":host.paused?"paused":"combat mode not Action");
                     }else{
                         const int r=kja_flourish::maintain_direct(flourish_direct,double(kja::now())/double(kja::frequency()),polled_equipment.revision);
@@ -6065,29 +6231,29 @@ static void KjaBeforeRenderBodyCS13N(uintptr_t bp) {
                     }
                 }
                 const float fw_flourish=kja_flourish::weight(flourish,flourish_cfg,double(kja::now())/double(kja::frequency()));
-                // RAGEANIM01 v001: JA share while K2's native forcerage owns the WHOLE body (1 = no rage); it overrides an upper-body flourish.
+                // JA share while K2's native forcerage owns the WHOLE body (1 = no rage); it overrides an upper-body flourish.
                 const float rage_w=(std::min)(kja_rageanim::weight(),md13s1_emote_weight());const bool fl_upper=flourish.upper&&rage_w>=1.f;
                 const float fw=rage_w<1.f?(flourish.upper?rage_w:(std::min)(fw_flourish,rage_w)):fw_flourish;
                 pose_stream.flourish_upper=fl_upper?1.f-fw:0.f;pose_stream.cast_upper=0.f;
-                pose_stream.wk_equip={(polled_equipment.flags&KJA_EQUIP_VALID)!=0,polled_equipment.right.weapon_class,polled_equipment.left.weapon_class}; // WOOKIEE01
+                pose_stream.wk_equip={(polled_equipment.flags&KJA_EQUIP_VALID)!=0,polled_equipment.right.weapon_class,polled_equipment.left.weapon_class};
                 if(!hold&&!throw_yield){pose_stream.blend=fl_upper?1.f:fw;pose_stream.prepare(shared,j);if(fw<=0.f&&!fl_upper)pose_stream.ready=false;}
                 else{pose_stream.blend=1.f;pose_stream.flourish_upper=0.f;pose_stream.ready=false;}
                 if(kja_enemy::runtime.player_effects.mask&kja_forcepwr13_wire::Whirl){pose_stream.cache.restore();pose_stream.ready=false;}
                 {kja_ja_block body=j;if(throw_yield)body.body_yaw_k2=kja_throw::rt.face_yaw;takeover(body);}
                 pose_stream.arm(*reinterpret_cast<uintptr_t*>(camera+0x98),gob_from(gob_cc),frame);
                 if(!kja_cam::owns(control.active,control.combat_mode==KJA_COMBAT_ACTION,output.player_owner==KJA_OWNER_JA,kja_script_blocked(&output))){
-                    // PAUSE02/FPV04 (FIX_PLAN F2.2): a first-person pause (raw mask, incl. mask 2) keeps the frozen FP
-                    // camera after takeover(), so the arms keep the JA pose; no release_camera(), no FPV01 handoff.
+                    // (FIX_PLAN F2.2): a first-person pause (raw mask, incl. Mask 2) keeps the frozen FP
+                    // camera after takeover, so the arms keep the JA pose; no release_camera, no FPV01 handoff.
                     if(hold&&fpv04_hold_render(mod,camera))return;
-                    if(hold&&cam03_pause_frame(mod,camera,j)){publish_testcam(camera);return;} // CAM03: a 3P pause holds the last pose
-                    if(cam03_exit_frame(mod,camera,kja_script_blocked(&output)?nullptr:"not_owner")){publish_testcam(camera);return;} // CAM03: 250 ms exit blend to K2's pose (scripted: cut)
+                    if(hold&&cam03_pause_frame(mod,camera,j)){publish_testcam(camera);return;} // A 3P pause holds the last pose
+                    if(cam03_exit_frame(mod,camera,kja_script_blocked(&output)?nullptr:"not_owner")){publish_testcam(camera);return;} // 250 ms exit blend to K2's pose (scripted: cut)
                     release_camera();publish_testcam(camera);return;}
-                // v004j (Claude, playtest 2026-10-04 "a lot of objects are blinking"): Camera::Render builds the six cull
+                // Camera::Render builds the six cull
                 // planes from the camera object's own pose (cam+0xA8 pos, cam+0xB4 quat; 0x0047FF74..0x0048033B) and the
                 // cell walk starts at cam+0xA8; only the view matrix honours the 0x00A32A54 override. Objects outside
                 // K2's floored chase camera were culled out of JA's view. Give the camera object the same pose.
-                if(cam03_frame(mod,camera,j,Cam03Mode::live)){compfollow_render_camera(camera,j);fpv03_remember(mod,camera,j);publish_testcam(camera);return;} // CAM03 v001
-                if(cam03_ja_refused(j)){release_camera();fpv03_pause.clear();return;} // CAM03 fallback of a JA-refused frame = v013 refusal
+                if(cam03_frame(mod,camera,j,Cam03Mode::live)){compfollow_render_camera(camera,j);fpv03_remember(mod,camera,j);publish_testcam(camera);return;}
+                if(cam03_ja_refused(j)){release_camera();fpv03_pause.clear();return;}
                 if(!camera_begin_CAM01(mod,camera,j)){release_camera();fpv03_pause.clear();return;}
                 compfollow_render_camera(camera,j);
                 fpv03_remember(mod,camera,j);
@@ -6095,16 +6261,16 @@ static void KjaBeforeRenderBodyCS13N(uintptr_t bp) {
                 return;
             }
         }
-        // c007 review fix M2: an item use animation started on the FP pause's resume bridge keeps the frozen FP camera here
-        // too (normally it renders through the scripted_barrier() path), as that path does: visuals released, FP camera on.
+        // too (normally it renders through the scripted_barrier path), as that path does: visuals released, FP camera on.
+
         if(fpv04_item){release_visuals();if(fpv04_hold_render(mod,camera))return;}
-        if(!(host.paused&&fpv03_pause.holding))fpv03_pause.clear(); // PAUSE02/FPV04: never drop a held FP pause here
-        if(cam03_exit_frame(mod,camera,(kja_script_blocked(&output)||control.script_hold)?nullptr:"gameplay")){release_visuals();return;} // CAM03: 250 ms exit blend (F10 off, Classic, owner change; scripted: cut)
+        if(!(host.paused&&fpv03_pause.holding))fpv03_pause.clear(); // Never drop a held FP pause here
+        if(cam03_exit_frame(mod,camera,(kja_script_blocked(&output)||control.script_hold)?nullptr:"gameplay")){release_visuals();return;} // 250 ms exit blend (F10 off, Classic, owner change; scripted: cut)
         release_camera();
         release_visuals();
     } __except(EXCEPTION_EXECUTE_HANDLER) {camera_valid=false;release_camera();handoff_off();log("takeover fault; off");}
 }
-// v004h (Claude, playtest video 2026-10-04 19:44: the head is culled, not misplaced). Attached Gobs get "in view"
+// Attached Gobs get "in view"
 // (+0x11) only through "propagateviewvolume" from the body, and the body's sphere test 0x004943B0 runs inside the scene
 // cull 0x00499610 against the body's +0xA4/+0xB0, which K2 has re-snapped to the walkmesh by then (the +0x12 always-draw
 // flag kept the body itself, not its attachments). Re-apply JA's root transform at the cull entry so the sphere test, the
@@ -6131,7 +6297,7 @@ extern "C" void __cdecl KjaBeforeCull() {
 static void KjaBeforeCullBody() {
     if(!initialized||failed||GetCurrentThreadId()!=game_thread)return;
     if(kja_dlgpose13s::enabled)dlgpose13s_poll(); // recheck after native controllers, before any cached cull pose
-    if(kja_enemy::runtime.drawing(frame)){ // ENEMY01 v002: re-apply owned NPC roots + pose before the sphere test
+    if(kja_enemy::runtime.drawing(frame)){ // Re-apply owned NPC roots + pose before the sphere test
         alignas(16) unsigned char npc_fp[512];_fxsave(npc_fp);
         __try{kja_enemy::runtime.cull(frame);}__except(EXCEPTION_EXECUTE_HANDLER){log("ENEMY01 cull hook fault");}
         _fxrstor(npc_fp);
@@ -6147,7 +6313,7 @@ static void KjaBeforeCullBody() {
     __try{if(!(kja_enemy::runtime.player_effects.mask&kja_forcepwr13_wire::Whirl)){*reinterpret_cast<kja_vec3*>(root_gob+0xa4)=root_feet;memcpy(reinterpret_cast<void*>(root_gob+0xb0),root_q,sizeof(root_q));}}
     __except(EXCEPTION_EXECUTE_HANDLER){root_gob=0;return;}
     flourish_bones_FLOURISH03(root_gob,"native",true);
-    // v004j (playtest: "the head is not tracking during jumping animations"): K2 re-animates the body between frames,
+    // K2 re-animates the body between frames,
     // so the head was placed from K2's own pose until the body drew. Write this frame's JA pose first (the body's
     // render hook re-applies the same solve after K2's Animate), then re-place the head from it.
     if(pose_stream.ready){
@@ -6159,7 +6325,7 @@ static void KjaBeforeCullBody() {
             mask.transition=std::clamp(float((double(kja::now())/double(kja::frequency())-blaster02_arms.start)/blaster02_arms.fade),0.f,1.f);
             mask.yaw=std::remainder(pose_stream.paired.view_yaw_k2-pose_stream.paired.body_yaw_k2,float(2*kja_pose::pi));
             mask.pitch=std::clamp(pose_stream.paired.view_pitch_deg,-80.f,80.f)*float(kja_pose::pi/180);
-            mask.model_aim=blaster02_arms.model_aim;mask.spine_split=blaster02_arms.spine_split; // PT7 AIM1 (Claude 2026-10-05)
+            mask.model_aim=blaster02_arms.model_aim;mask.spine_split=blaster02_arms.spine_split;
         }
         alignas(16) unsigned char fp_state[512];_fxsave(fp_state);
         __try{cast_observer_sample();tpaction01_sample(root_gob);const uint64_t writes_before=pose_stream.writes;saberthrow02::skin(root_gob,control.active&&output.player_owner==KJA_OWNER_JA,root_gob);cast_application_sample(writes_before);cast_observer_log();if(pose_stream.writes>writes_before)dlgpose13s_restored();}
@@ -6167,7 +6333,7 @@ static void KjaBeforeCullBody() {
         _fxrstor(fp_state);
     }
     saberthrow02::attach(root_gob);
-    fp327::timed(fp327::weapon_axes,[]{fpweap02_measure();}); // FPWEAP02: hand-local barrel axis once per weapon, against the attachments just updated (no-op when off)
+    fp327::timed(fp327::weapon_axes,[]{fpweap02_measure();}); // Hand-local barrel axis once per weapon, against the attachments just updated (no-op when off)
 }
 void dump_skeleton(uintptr_t g){
     char name[33]{};uintptr_t root=0;
@@ -6193,18 +6359,18 @@ void dump_skeleton(uintptr_t g){
     }__except(EXCEPTION_EXECUTE_HANDLER){fprintf(f,"(fault while walking)\n");}
     fclose(f);log("skeleton: wrote kja_skeleton_%s.txt (%d parts)",name,count);
 }
-// v004i: one log line per attached child the first time a body is taken over (which Gob is the head / a weapon).
-// v004s (SABER): PartLightsaber (vtable 0x0098AF4C; draw 0x004A9EA0 = slot 25, recorder 0x004E01A0 = slot 26) does not
+// One log line per attached child the first time a body is taken over (which Gob is the head / a weapon).
+// Draw 0x004A9EA0 = slot 25, recorder 0x004E01A0 = slot 26) does not
 // draw from its live transform. The recorder pushes the Part's world pos/quat (vtbl+0xC = 0x00457510, composed from
-// Part locals +8/+0x14 and the owning Gob) into a 20-entry ring during K2's update: positions at +0xFC (12 bytes each),
+// Part locals +8/+0x14 and the owning Gob) into a 20-entry ring during K2's update: positions at +0xFC (12 bytes each).
 // quaternions WXYZ at +0x228 (16 bytes each), ages at +0x98, head short +0x3B8, tail +0x3BA, count +0x3BC. The draw
 // uses the newest entry (head-1) for the blade and the older ones for the swing trail. Those were recorded from K2's
 // own animated hand, so the lit blade stood in K2's ready pose while the hilt followed the JA hand. Right before the
 // saber Gob's Parts draw (after UpdateDependentPosition), rewrite the newest entry from the posed transform.
-// BLADE13K: ring diagnostics are keyed by Gob/model in kja_blade13k::ring_changes.
-// v004u: K2 can record more than one ring entry between two of our fixes (several update ticks per rendered frame,
+// Ring diagnostics are keyed by Gob/model in kja_blade13k::ring_changes.
+// K2 can record more than one ring entry between two of our fixes (several update ticks per rendered frame.
 // or a draw where the fix did not run). Each leftover entry kept K2's own ready-stance transform and the swing trail
-// stretched to it ("giant white fans", live 2026-10-04). Remember, per lightsaber Part, the head and transform of the
+// stretched to it. Remember, per lightsaber Part, the head and transform of the
 // last fix and rewrite every entry recorded since, interpolated between that transform and the current one.
 struct SaberRing{uintptr_t part;short head,count;float pos[3],q[4];uint32_t frame;};
 SaberRing saber_rings[24]{};
@@ -6264,16 +6430,16 @@ uintptr_t attach_logged_body=0;
 void log_attachments(uintptr_t body){
     static int logged_n=-1;
     uintptr_t kids[24]{};const int n=collect_attachments(body,kids,0,24,0);
-    if(body==attach_logged_body&&n==logged_n)return;attach_logged_body=body;logged_n=n; // v004r: re-log on (un)equip
+    if(body==attach_logged_body&&n==logged_n)return;attach_logged_body=body;logged_n=n; // Re-log on (un)equip
     log("attach: body %p has %d attached gobs",reinterpret_cast<void*>(body),n);
     for(int i=0;i<n;++i){char nm[33]{};float z=0.f;uint8_t f11=0,f12=0;
         __try{const uintptr_t m=*reinterpret_cast<uintptr_t*>(kids[i]+0x84);if(m)memcpy(nm,reinterpret_cast<const void*>(m+8),32);
             z=*reinterpret_cast<float*>(kids[i]+0xac);f11=*reinterpret_cast<uint8_t*>(kids[i]+0x11);f12=*reinterpret_cast<uint8_t*>(kids[i]+0x12);}
         __except(EXCEPTION_EXECUTE_HANDLER){}
         log("attach: [%d] gob %p model=%s z=%.2f f11=%u f12=%u",i,reinterpret_cast<void*>(kids[i]),nm,double(z),unsigned(f11),unsigned(f12));}
-    // v004r (SABER RE): CAurBehaviorAttach (ctor 0x00504810) registers fn 0x5045e0 "UpdateDependentPosition" on the
     // parent with ctx = behaviour; behaviour +0x10 child Gob, +0x14 parent Gob, +0x18 attach point (vtbl+0xC writes the
     // child's +0xA4/+0xB0). Name each attach point (as a Part: +4 Node -> GetName).
+
     uintptr_t parents[25]{body};for(int i=0;i<n&&i<24;++i)parents[i+1]=kids[i];
     using GetName=const char*(__thiscall*)(void*);
     auto model_name=[](uintptr_t g,char* out){__try{const uintptr_t m=*reinterpret_cast<uintptr_t*>(g+0x84);if(m)memcpy(out,reinterpret_cast<const void*>(m+8),32);}__except(EXCEPTION_EXECUTE_HANDLER){}};
@@ -6296,14 +6462,14 @@ void log_attachments(uintptr_t body){
                 log("attachpt: parent=%s child=%s beh=%p ap=%p vt=%p node=%s owned=%d model_z=%.2f rel_rhand=(%.2f,%.2f,%.2f)",pn,cn,reinterpret_cast<void*>(beh),reinterpret_cast<void*>(ap),reinterpret_cast<void*>(apvt),an,owner,mz,rx,ry,rz);}
         }__except(EXCEPTION_EXECUTE_HANDLER){}}
 }
-// HEADSYNC01: common player pose/dependent transaction. Early attachments use
+// Common player pose/dependent transaction. Early attachments use
 // the same cached solve and native-layer validation as the root draw, without
 // repeating FP visibility, dismemberment, NPC, flourish or cast diagnostics.
-// HEADSYNC364 (director Nov 30 02:55: "The head is still detaching"). HEADSYNC01 measured the head's socket 2-35 cm away from the JA pose
+// HEADSYNC01 measured the head's socket 2-35 cm away from the JA pose
 // when the head is drawn: the head Gob was placed from the game's own animation, and UpdateDependentPosition after the re-pose did not
 // move it. Each draw of a Gob attached at the player's headhook takes body world x posed headhook (the attach copies that socket's world
 // transform exactly); its own attachments (hair, masks) follow through the head's UpdateDependentPosition.
-// HEADSYNC40 (director Nov 30 05:00: "The head is still detaching"). A Gob attached at the player's headhook, found from the body's own
+// A Gob attached at the player's headhook, found from the body's own
 // attach behaviours (CAurBehaviorAttach 0x5045e0: +0x10 child, +0x14 parent Gob, +0x18 socket Part).
 static uintptr_t headsync40_head=0;static uint32_t headsync40_drawn=0xffffffffu,headsync40_fixed=0xffffffffu,headsync40_frame=0;
 static unsigned headsync40_draws=0,headsync40_missed=0,headsync40_logs=0;static const char* headsync40_why="-";
@@ -6357,18 +6523,18 @@ static void headsync364(uintptr_t child){
     const kja_vec3 np{float(w.p.x),float(w.p.y),float(w.p.z)};const float nq[4]{wq[3],wq[0],wq[1],wq[2]};
     *reinterpret_cast<kja_vec3*>(child+0xa4)=np;std::memcpy(reinterpret_cast<void*>(child+0xb0),nq,sizeof nq);
     update_dependents(child);
-    if(child==headsync40_head)headsync40_fixed=frame; // HEADSYNC40
+    if(child==headsync40_head)headsync40_fixed=frame;
     headsync364_last=miss;if(miss>.005f){++headsync364_fixed;if(miss>headsync364_worst)headsync364_worst=miss;}
     if(uint32_t(frame-headsync364_frame)>=300){headsync364_frame=frame;
         log("HEADSYNC364 head=%p body=%p moved_cm=%.2f fixed=%u worst_cm=%.2f",reinterpret_cast<void*>(child),reinterpret_cast<void*>(root_gob),
             double(miss)*100,headsync364_fixed,double(headsync364_worst)*100);
         headsync364_fixed=0;headsync364_worst=0;}
 }
-// HEADGL41 (director Nov 30 09:58, video: "The head is still getting detached while fighting malak"). The Gob render functions
+// The Gob render functions
 // (0x4B3FE0, 0x4B3C90) do glPushMatrix + the Gob's own +0xA4/+0xB0 (+ glScalef of +0x1E0) BEFORE they call 0x4B3D80, where this hook
 // sits, so a write into the Gob that is being drawn arrives one draw late. A head (or saber) drawn before its body was drawn at the
 // socket of K2's own animation (11-38 cm off in his fight) although HEADSYNC364 had corrected the Gob: its counters could not see it.
-// read(): the transform this draw latched, taken at the top of the hook. after(): when the hook has moved the Gob since, the same move
+// read: the transform this draw latched, taken at the top of the hook. after: when the hook has moved the Gob since, the same move
 // goes onto the current GL matrix (old^-1 x new; translation divided by the Gob scale applied after it). Body: measured only.
 namespace headgl41 {
 struct Latch{kja_vec3 p{};float q[4]{};bool ok=false;};
@@ -6477,7 +6643,7 @@ extern "C" void __cdecl KjaPoseBeforeSkin(uintptr_t gob) {
 }
 static void KjaPoseBeforeSkinBody(uintptr_t gob) {
     if(!initialized||failed||GetCurrentThreadId()!=game_thread)return;
-    headgl41::Latch latch41{};headgl41::read(gob,latch41); // HEADGL41: what this draw already put into the GL matrix
+    headgl41::Latch latch41{};headgl41::read(gob,latch41); // What this draw already put into the GL matrix
     if(kja_duelfx02_pose::animated)kja_duelfx02_pose::animated(gob,frame);
     // The detour preserves integer registers only; FPV01's fresh-peer guard uses floating point.
     alignas(16) unsigned char fpv_fp[512];_fxsave(fpv_fp);
@@ -6489,47 +6655,47 @@ static void KjaPoseBeforeSkinBody(uintptr_t gob) {
     crash354::mark(frame,crash354::skin_holster);
     if (holster326::enabled) holster326::before_skin(gob);
     else holster01_before_skin(gob);
-    mdjet13s1::before_skin(gob); // HOLSTER13M: third-person hand hide + holster root TRS + duplicate guard after native Animate
+    mdjet13s1::before_skin(gob); // Third-person hand hide + holster root TRS + duplicate guard after native Animate
     crash354::mark(frame,crash354::skin_ragdoll);
     kja_mdrag13s1_native::pose(gob); // corpse-only final articulated pose
     const bool corpse_pose=kja_mdrag13s1::rag01_enabled&&rag01_visible::pose(gob);
     crash354::mark(frame,crash354::skin_dism);
-    kja_dism4_native::skin(gob,latch41.ok?&latch41.p:nullptr,latch41.ok?latch41.q:nullptr); // DISM53: reuse the latched color transform
+    kja_dism4_native::skin(gob,latch41.ok?&latch41.p:nullptr,latch41.ok?latch41.q:nullptr); // Reuse the latched color transform
     _fxrstor(fpv_fp);
     if(corpse_pose)return; // The released dead Gob owns all its bones, including the robe helpers.
-    if(kja_enemy::runtime.drawing(frame)){ // ENEMY01 v002: an owned NPC body or attachment (never the player's Gobs)
+    if(kja_enemy::runtime.drawing(frame)){ // An owned NPC body or attachment (never the player's Gobs)
         bool handled=false;alignas(16) unsigned char npc_fp[512];_fxsave(npc_fp);
         crash354::mark(frame,crash354::skin_npc);
     __try{handled=kja_enemy::runtime.skin(gob,frame);}__except(EXCEPTION_EXECUTE_HANDLER){log("ENEMY01 skin hook fault");}
         _fxrstor(npc_fp);if(handled)return;
     }
     crash354::mark(frame,crash354::skin_player);
-    // HEADSYNC40: is this draw the player's head? Note it so an uncorrected head draw is reported with its reason.
+    // Is this draw the player's head? Note it so an uncorrected head draw is reported with its reason.
     const bool head40=gob&&root_gob&&gob!=root_gob&&headsync40_is_head(gob);
     headsync40_open(head40?gob:0,head40?(root_frame!=frame?"stale_root":(!party02_writes_allowed()||kja_script_blocked(&output)||output.player_owner!=KJA_OWNER_JA)?"not_ja_owner":!crash354_player::current_draw(gob)?"not_current_draw":"corrected_path"):nullptr);
     fix13r_dancer_skin(gob); // before the player ownership return; held/off native dancers need the same repair
-    // v004b (Claude, playtest 2026-10-04): K2 re-snaps the player's root z to the walkmesh during rendering on some
+    // K2 re-snaps the player's root z to the walkmesh during rendering on some
     // frames (logged: gob z=0 while JA z=7-12 m), so the model flickered into the pillars. Re-apply JA's root here, after
     // Animate and immediately before the Parts are drawn.
     if(!party02_writes_allowed()||kja_script_blocked(&output)||output.player_owner!=KJA_OWNER_JA){
         return;
     }
     const bool is_root=gob&&gob==root_gob&&root_frame==frame;
-    const bool cached_child=gob&&root_gob&&root_frame==frame&&(cull_has(gob)||head40); // HEADSYNC40: the head always counts
+    const bool cached_child=gob&&root_gob&&root_frame==frame&&(cull_has(gob)||head40); // The head always counts
     if((is_root||cached_child)&&!crash354_player::current_draw(gob))return;
     if(is_root){log_attachments(gob);flourish_bones_FLOURISH03(gob,"skin",false);}
     if(is_root) {
         __try{if(!(kja_enemy::runtime.player_effects.mask&kja_forcepwr13_wire::Whirl)){*reinterpret_cast<kja_vec3*>(gob+0xa4)=root_feet;memcpy(reinterpret_cast<void*>(gob+0xb0),root_q,sizeof(root_q));}}
         __except(EXCEPTION_EXECUTE_HANDLER){root_gob=0;}
     }
-    // v004g: an attachment drawn before the body this frame is re-derived from the (re-applied) body right before its
+    // An attachment drawn before the body this frame is re-derived from the (re-applied) body right before its
     // own Parts draw.
     else if(cached_child) {
         bool ok=true;
         __try{if(!(kja_enemy::runtime.player_effects.mask&kja_forcepwr13_wire::Whirl)){*reinterpret_cast<kja_vec3*>(root_gob+0xa4)=root_feet;memcpy(reinterpret_cast<void*>(root_gob+0xb0),root_q,sizeof(root_q));}}
         __except(EXCEPTION_EXECUTE_HANDLER){root_gob=0;ok=false;}
         if(ok){
-            // HEADSYNC01: native Animate can overwrite body Parts after the
+            // Native Animate can overwrite body Parts after the
             // cull solve. Reapply the owned body pose before the attachment
             // consumes its socket, without rerunning the root render hook.
             alignas(16) unsigned char attach_fp[512];_fxsave(attach_fp);
@@ -6549,11 +6715,11 @@ static void KjaPoseBeforeSkinBody(uintptr_t gob) {
                             pose_stream.writes>writes_before?1:0);
                     }
                 }
-                // HEADGL41: a Gob that hangs on the head (mask, helmet) is re-derived from the corrected head first.
+                // A Gob that hangs on the head (mask, helmet) is re-derived from the corrected head first.
                 __try{if(!head40&&headsync40_head&&headsync40_is_head(headsync40_head))headsync364(headsync40_head);}__except(EXCEPTION_EXECUTE_HANDLER){}
-                __try{headsync364(gob);}__except(EXCEPTION_EXECUTE_HANDLER){} // HEADSYNC364
+                __try{headsync364(gob);}__except(EXCEPTION_EXECUTE_HANDLER){}
                 saber_ring_fix(gob);
-                __try{headgl41::after(gob,latch41,true,head40);}__except(EXCEPTION_EXECUTE_HANDLER){headgl41::on=0;} // HEADGL41
+                __try{headgl41::after(gob,latch41,true,head40);}__except(EXCEPTION_EXECUTE_HANDLER){headgl41::on=0;}
                 hunterav162_host::capture_nozzles(gob,root_feet);
             }__except(EXCEPTION_EXECUTE_HANDLER){
                 pose_stream.cache.restore();pose_stream.ready=false;pose_stream.faulted=true;
@@ -6564,16 +6730,16 @@ static void KjaPoseBeforeSkinBody(uintptr_t gob) {
         return;
     }
     apply_player_pose_dependents_HEADSYNC01(gob,is_root);
-    // HEADSYNC40: the head follows the body's own final pose too, whichever of the two draws first.
+    // The head follows the body's own final pose too, whichever of the two draws first.
     if(is_root&&headsync40_head&&headsync40_is_head(headsync40_head)){__try{headsync364(headsync40_head);}__except(EXCEPTION_EXECUTE_HANDLER){}}
-    if(is_root){__try{headgl41::after(gob,latch41,false,false);}__except(EXCEPTION_EXECUTE_HANDLER){headgl41::on=0;}} // HEADGL41: body = measured only
+    if(is_root){__try{headgl41::after(gob,latch41,false,false);}__except(EXCEPTION_EXECUTE_HANDLER){headgl41::on=0;}} // Body = measured only
 }
-// v004p (Claude playtest 2026-10-04): JA-owned mouse buttons, wheel and look also reached K2's DirectInput mouse, so a
+// JA-owned mouse buttons, wheel and look also reached K2's DirectInput mouse, so a
 // left-click attack started a conversation with the droid. K2 polls the mouse with GetDeviceState(DIMOUSESTATE, 0x10) in
-// 0x00732E00; its success path 0x00732EE6 (mov eax,1) sees the filled state at [ebp+8]. While kja drives the player,
+// 0x00732E00; its success path 0x00732EE6 (mov eax,1) sees the filled state at [ebp+8]. While kja drives the player.
 // clear what the keymap gives JA (Mouse1/2, look, wheel). Middle mouse (pause key) and unmapped buttons stay with K2.
 uint32_t mouse_masked=0;
-// PT6 B5 (Claude 2026-10-05): playtest 5 RC-1.1c. A reverse resume after Tab is pending (K2 owns the body for up to the
+// A reverse resume after Tab is pending (K2 owns the body for up to the
 // 1000 ms watchdog): K2 must not move the new leader, or every move re-anchors the resume. Bounded by handoff.resuming
 // (cleared by done, cancel_resume, resume_gate and fallback), not by the 31 s attempt bound.
 static bool resume_hold_PT6(){
@@ -6601,9 +6767,9 @@ static void prologue331_mouse_body(uintptr_t bp) {
         if(control.active&&input01.owners[int(input_context)][kja_input::wheel]!=kja_input::K2)*reinterpret_cast<int32_t*>(st+8)=0;
         const auto input01_scene=kja_script::read();
         const bool input01_unpause=v104e_world_pause(input01_scene);
-        // PT6 B5 (Claude 2026-10-05, optional part): during a pending resume the Action-context JA buttons are also kept
+        // During a pending resume the Action-context JA buttons are also kept
         // from K2, so a click right after Tab cannot start K2 click-to-move/attack on the new leader.
-        // C009-FIX (review A2): also during an INT04/DOORBASH lease (K2 owns the body, Live inactive): a click then reached K2
+        // Also during an INT04/DOORBASH lease (K2 owns the body, Live inactive): a click then reached K2
         // as a world click (click-to-move cancels the queued Bash; "Open" on a locked door starts its fail-to-open dialogue).
         // The keyboard path stays unmasked, so walking away in K2 still ends a refused hand-back.
         const bool resume_hold=!control.active&&(resume_hold_PT6()||(control.requested&&control.lease_now()
@@ -6619,7 +6785,7 @@ static void prologue331_mouse_body(uintptr_t bp) {
             *reinterpret_cast<int32_t*>(st+8)=0;
         }
         if (ordnance_host::rightPointer.blocked(ordnance_host::keyboard.picker())) st[13]=0;
-        if(pause02_mask_di_rmb())st[13]=0; // PAUSE02: first-person pause, RMB never reaches K2 (no rotation/cursor lock)
+        if(pause02_mask_di_rmb())st[13]=0; // First-person pause, RMB never reaches K2 (no rotation/cursor lock)
         ++mouse_masked;
     }__except(EXCEPTION_EXECUTE_HANDLER){}
 }
@@ -6646,10 +6812,10 @@ static void KjaKeyboardBody(uintptr_t bp) {
     __try {
         auto pack=*reinterpret_cast<kja::KeyEvent***>(bp+8);
         auto count=reinterpret_cast<uint32_t*>(bp-4);
-        // v004z (FLOURISH): track every key event K2 sees while kja does not mask (KOTOR mode: pause, menus, dialogue). A
-        // JA-owned key pressed there and released in Action mode (where its release is masked) stayed held in K2's input,
+        // JA-owned key pressed there and released in Action mode (where its release is masked) stayed held in K2's input.
         // so K2's camera-relative move axes stayed non-zero: K2 kept a run cycle under the JA pose and chose the overlay
         // flourish 0x27AD over it. With the state tracked, the filter releases such keys to K2 on the first masked poll.
+
         const auto input01_scene=kja_script::read();
         if(native_enabled&&mask_keys&&control.requested&&host.foreground&&v104e_world_pause(input01_scene)
             &&pack&&*pack&&*count<=256){
@@ -6681,10 +6847,10 @@ static void KjaKeyboardBody(uintptr_t bp) {
                 return;
             }
         }
-        holster13s1::keyboard(pack,count,input01_scene); // v006: resolved 1 only in gameplay; GUI/native H retained
+        holster13s1::keyboard(pack,count,input01_scene); // Resolved 1 only in gameplay; GUI/native H retained
         mdcam13s1_filter_keys(pack,count); // photo: swallow presses, preserve releases and native pause
-        sf01_keyboard(pack,count,input01_scene); // SABERFORMS01: free brackets only, fresh scene gate
-        qs01_keyboard(pack,count,input01_scene); // QUICKSLOT01 v002: the one 2-7 decision: gate open -> swallowed + latched; closed -> K2 untouched
+        sf01_keyboard(pack,count,input01_scene); // Free brackets only, fresh scene gate
+        qs01_keyboard(pack,count,input01_scene); // The one 2-7 decision: gate open -> swallowed + latched; closed -> K2 untouched
         if (grenade01_cfg.on && (!ordnance_host::admitted || !grenade01_gate(input01_scene))) {
             ordnance_host::contextAt(false,GetTickCount64());
         } else if (ordnance_host::keyboard.picker()) {
@@ -6707,11 +6873,11 @@ static void KjaKeyboardBody(uintptr_t bp) {
             }
             *count=n;
         }
-        grenade01_keyboard(pack,count,input01_scene); // GRENADE01 v001: the one G decision (gate open -> press swallowed; Ctrl+G and closed gate -> K2)
-        fphud02_keyboard(pack,count,input01_scene); // FPHUD02 v001: observes H/TAB (always passed to K2); the one F2/F3 decision: gate open -> swallowed + latched
+        grenade01_keyboard(pack,count,input01_scene); // The one G decision (gate open -> press swallowed; Ctrl+G and closed gate -> K2)
+        fphud02_keyboard(pack,count,input01_scene); // Observes H/TAB (always passed to K2); the one F2/F3 decision: gate open -> swallowed + latched
         const bool input01_unpause=v104e_world_pause(input01_scene);
         auto observe=[&]{if(native_enabled&&mask_keys&&pack&&*pack&&*count<=256)*count=input01_filter.filter(*pack,*count,input01,kja_input::GUI,false,input01_unpause);};
-        // INTERACT01: drop R PRESSES (never releases) while a hold/lease is published; counted, logged by the frame.
+        // Drop R PRESSES (never releases) while a hold/lease is published; counted, logged by the frame.
         auto interact01_swallow_r=[&]{
             if(!InterlockedCompareExchange(&interact01_swallow,0,0)||!pack||!*pack||*count>256)return;
             auto ev=reinterpret_cast<kja::KeyEvent*>(*pack);uint32_t m=0;
@@ -6732,7 +6898,7 @@ static void KjaKeyboardBody(uintptr_t bp) {
                     ev[n++]=ev[i];}
                 *count=n;}}
         const bool input01_barrier=scripted_barrier();
-        // v004t: K2 pause through its own Space handling, appended AFTER the Action-mode filter (which gives Space to JA).
+        // K2 pause through its own Space handling, appended AFTER the Action-mode filter (which gives Space to JA).
         // The caller's buffer holds 256 events (GetDeviceData count 0x100, cbObjectData 0x14 at 0x00732D02), so two
         // appended events always fit when count <= 254.
         auto inject=[&]{
@@ -6753,16 +6919,16 @@ static void KjaKeyboardBody(uintptr_t bp) {
             else InterlockedExchange(&k2_space_inject,0);
             return;
         }
-        // v002 has no qualified native transform/mouse adapter, so no input is suppressed.
         // Keep this no-op when unqualified; the identical event policy is tested offline.
-        // PT6 B5 (Claude 2026-10-05): playtest 5 RC-1.1c, a held W ran the new leader in vanilla K2 during the reverse
         // resume after Tab (K2 owns the body, !control.active). Freeze native movement while that resume is pending.
+
+
         const bool resume_hold=resume_hold_PT6();
         if(!native_enabled||!mask_keys||(!control.active&&!classic_gameplay&&!resume_hold)){observe();interact01_swallow_r();inject();return;}
         if(!pack||!*pack||*count>256)return;
         auto events=reinterpret_cast<kja::KeyEvent*>(*pack);
-        // PT6 B5: while !control.active input_context is gui (:1158), which passes WASD; the Action context masks it. The
-        // filter's held[] tracking sends K2 a synthetic release for a W held across Tab, so no run key sticks.
+        // While !control.active input_context is gui (:1158), which passes WASD; the Action context masks it. The
+        // filter's held tracking sends K2 a synthetic release for a W held across Tab, so no run key sticks.
         *count=input01_filter.filter(events,*count,input01,(resume_hold&&!control.active)?int(kja_input::Action):int(input_context),true,host.paused);
         inject();
     } __except(EXCEPTION_EXECUTE_HANDLER) {handoff_off();input_context=kja::InputContext::gui;}
@@ -6833,7 +6999,7 @@ extern "C" void __cdecl KjaKeyboard(uintptr_t bp) {
 
 
 // MENUHOST02 native hosts (default off; qualified providers still required).
-// MENUHOST02. Included at file scope after reportupd_bridge_v001.inl.
+// Included at file scope after reportupd_bridge_v001.inl.
 // No independent DLL, VM opcode, shared renderer detour or capability promotion.
 #include <memory>
 #include <new>
@@ -6950,7 +7116,7 @@ struct MenuServices {
     bool (*revalidate)(uintptr_t,menu::MenuGeneration)=nullptr;
     bool (*k1_verified)(uintptr_t,menu::MenuGeneration)=nullptr;
     bool (*clear_input)(uintptr_t)=nullptr;
-    // Whole ordered pass owner: retains targets and restores ALL GL state;
+    // Whole ordered pass owner: retains targets and restores ALL GL state.
     // backdrop, galaxy, transparent model+emitters, gradient, focus, controls.
     // A false return MUST have produced no visible output (atomic fallback).
     bool (*compose)(uintptr_t,int,menu::MenuGeneration,const menu::GalaxyDraw&,double)=nullptr;
@@ -7142,7 +7308,7 @@ inline bool NativeMainMenuHost::construct() {
         if(!c)return false;
         reinterpret_cast<void(__thiscall*)(uintptr_t)>(button?0x41a510:0x419740)(c);
         made[allocated++]=c;
-        // Same deep native GFF load as OPTMENU, but these are actual NEW tags,
+        // Same deep native GFF load as OPTMENU, but these are actual NEW tags.
         // appended kind6/kind4 records, not a shallow copy of a live C++ object.
         ExoString tag{tags[i],uint32_t(strlen(tags[i])+1)};
         reinterpret_cast<void(__thiscall*)(uintptr_t,uintptr_t,const ExoString*,int,int)>(0x40f620)
@@ -7311,7 +7477,7 @@ public:
     }
     bool seed_atomic(creator::BaseClass value) override {
         if(!creator_ready()||unsigned(value)>2||seeded_||prepared_)return false;
-        // Owner snapshots ALL dependencies and verifies effective K1 rules,
+        // Owner snapshots ALL dependencies and verifies effective K1 rules.
         // level-one state and no calculation before the known native byte write.
         if(!creator_services.seed_prepare(stats_,value))return false;
         prepared_=true;
@@ -7346,7 +7512,7 @@ public:
     bool apply_atomic(const creator::RevealSite& s,const creator::RevealIdentity& identity) override {
         if(!creator_ready()||!same_site(s)||pending_||!creator_services.reveal_prepare(s,identity))return false;
         pending_=true;expected_=identity;
-        // Qualified owner updates logical recipe, fullbody, body/head/hair/C4,
+        // Qualified owner updates logical recipe, fullbody, body/head/hair/C4.
         // portrait, sex, eight choices and outfit in ONE persistent transaction.
         // DuplicateHeadAppearance alone is deliberately not used as this writer.
         return creator_services.reveal_write(s,identity);
@@ -7447,7 +7613,7 @@ struct RequestFile {
         if(h==INVALID_HANDLE_VALUE) {
             const DWORD error=GetLastError();
             if(error!=ERROR_FILE_EXISTS&&error!=ERROR_ALREADY_EXISTS){CloseHandle(dir);reason="create-new";return false;}
-            // Hold the exact old file without writer/delete sharing; remove by HANDLE,
+            // Hold the exact old file without writer/delete sharing; remove by HANDLE.
             // never by a pathname sampled before a race. No unbounded retry loop.
             HANDLE old=CreateFileW(file,FILE_READ_ATTRIBUTES|DELETE,FILE_SHARE_READ,nullptr,
                 OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
@@ -7502,7 +7668,7 @@ inline void note(const char* text) {
 inline void refused(const char* why) {
     char line[256];sprintf_s(line,"MENUSWITCH02 click refused reason=%s",why);note(line);
 }
-// MENUSWITCH03. Called during immutable configuration, never from a worker UI call.
+// Called during immutable configuration, never from a worker UI call.
 inline SwitchMode mode03=SwitchMode::select;
 #include "switch350_files.h"
 inline Session03 session03{};
@@ -7606,7 +7772,7 @@ inline void configure(const wchar_t* ini) {
     mode03=mode_n==6&&!wcscmp(mode_text,L"select")?SwitchMode::select:
         mode_n==7&&!wcscmp(mode_text,L"restart")?SwitchMode::restart:SwitchMode::invalid;
     if(mode03==SwitchMode::invalid){refused("switch-mode");return;}
-    // INTEG13Z: side-file values override these legacy defaults when present and valid.
+    // Side-file values override these legacy defaults when present and valid.
     wchar_t folder[8]{},ready[8]{};
     DWORD f=GetPrivateProfileStringW(L"kja",L"campaign_folder",L"",folder,8,ini);
     if(!f)f=GetPrivateProfileStringW(L"kja",L"campaign",L"",folder,8,ini);
@@ -7671,7 +7837,7 @@ inline Safety sample(const Slot& s,bool campaign_button=false) {
     const uintptr_t client=app?field<uintptr_t>(app,4):0;
     const uintptr_t ci=client?field<uintptr_t>(client,4):0;
     if(!ci)return q;
-    // SWITCHIDLE01: the client keeps its module object (CSWCModule, client internal+0x18) from start-up on; a module is
+    // The client keeps its module object (CSWCModule, client internal+0x18) from start-up on; a module is
     // loaded only while that object holds an area (+0x48). Client internal+0x288 is 1 while no world runs (set by the
     // main loop before a world exists and by the client's unload, cleared when an area is entered).
     const uintptr_t module=field<uintptr_t>(ci,0x18);
@@ -7680,7 +7846,7 @@ inline Safety sample(const Slot& s,bool campaign_button=false) {
     if(!manager||manager!=field<uintptr_t>(p,0x1c))return q;
     const uintptr_t list=field<uintptr_t>(manager,0x88),focus=field<uintptr_t>(manager,0x94);
     q.sole_panel=field<int>(manager,0x8c)==1&&list&&field<uintptr_t>(list,0)==p;
-    // SWITCHIDLE01: the main menu sits in the panel list only; the modal stack (+0x94 / +0x98) is empty at an idle menu.
+    // The main menu sits in the panel list only; the modal stack (+0x94 / +0x98) is empty at an idle menu.
     const int modal=field<int>(manager,0x98);
     q.top_focus=modal==0||(modal==1&&focus&&field<uintptr_t>(focus,0)==p);
     const uintptr_t movie_wrapper=field<uintptr_t>(ci,0x130);
@@ -7689,7 +7855,7 @@ inline Safety sample(const Slot& s,bool campaign_button=false) {
     q.transition_idle=!(field<unsigned>(ci,0x3d8)&8u)&&
         (!movie||field<unsigned>(movie,0x30)==0)&&(!ig||
         (!field<unsigned>(ig,0xcc)&&!field<unsigned>(ig,0xc8)&&!field<unsigned>(ig,0xf0)));
-    // No module, no load, sole main menu, and this synchronous UI callback:
+    // No module, no load, sole main menu, and this synchronous UI callback.
     // a module save cannot be in progress. No save thread/provider is invented.
     q.save_idle=q.module_absent&&q.transition_idle&&q.sole_panel&&q.top_focus;
     return q;
@@ -7749,7 +7915,7 @@ inline bool native_calls03() {
     if(std::memcmp(reinterpret_cast<const void*>(0x008827a0),b008827a0,sizeof(b008827a0)))return false;
     return true;
 }
-// MENUSWITCH03: no new detour. These helpers run only from captured UI callbacks.
+// No new detour. These helpers run only from captured UI callbacks.
 inline uintptr_t action_control03(const Slot& s,unsigned i){return s.panel+(i?0x5dc:0x40c);}
 inline uintptr_t action_callback03(unsigned i){return i?0x8827a0:0x882230;}
 inline void __fastcall action_clicked03(uintptr_t,uintptr_t,uintptr_t);
@@ -7908,8 +8074,8 @@ inline void pending_tick03(Slot& s) {
     note("MENUSWITCH03 one-shot native callback invoking consumed_before_call=1");native_action03(s,i);
 }
 
-// SWITCH13: the UI thread requests admission and polls a bounded, nonce-scoped reply.
-// This is inserted inside the existing menu namespace, after sample() and RequestFile.
+// The UI thread requests admission and polls a bounded, nonce-scoped reply.
+// This is inserted inside the existing menu namespace, after sample and RequestFile.
 inline unsigned switch13_sequence=0;
 inline HWND switch13_caption_window=nullptr;
 inline ULONGLONG switch13_caption_until=0;
@@ -7940,7 +8106,7 @@ inline void switch350_draw(){
         if(cut>59&&n<4){cut=remain.rfind(' ',59);if(cut==std::string::npos||!cut)cut=59;}
         lines[n++]=remain.substr(0,cut);remain.erase(0,cut);if(!remain.empty()&&remain[0]==' ')remain.erase(0,1);
     }
-    // HUD355: the retail panel and font, centred (was a flat console box)
+    // The retail panel and font, centred (was a flat console box)
     {static kja_wheel_text::Label labels355[5];const auto& look=kja_wheel_text::look355;const HGLRC ctx=wglGetCurrentContext();float widest=0;
      for(unsigned i=0;i<n;++i)if(kja_wheel_text::make(labels355[i],lines[i].c_str(),px*3/4,ctx))widest=std::max(widest,float(labels355[i].w));
      const float half=std::min(width,widest+px*1.6f)*.5f,mid=left+width*.5f;glDisable(GL_TEXTURE_2D);
@@ -8144,7 +8310,7 @@ inline void dispatch(uintptr_t p,uintptr_t c,bool activate) {
     const auto side=i?Campaign::k2:Campaign::k1;
     if(activate&&!s->switch13_pending&&!switch350_session()){switch13_status(launcher350);return;}
     if(activate&&side==source&&s->selected03==source){switch13_status("This game is already running. Select the other campaign to switch.");return;}
-    {const Safety q=sample(*s,side!=source||!activate);if(!safe(q)){if(activate){ // SWITCHIDLE01: on a refused click, log once which idle condition failed
+    {const Safety q=sample(*s,side!=source||!activate);if(!safe(q)){if(activate){ // On a refused click, log once which idle condition failed
         char w[640];const uintptr_t pp=s->panel;
         const uintptr_t app=*reinterpret_cast<uintptr_t*>(0xa1b4a4);const uintptr_t client=app?field<uintptr_t>(app,4):0;
         const uintptr_t ci=client?field<uintptr_t>(client,4):0;const uintptr_t manager=ci?field<uintptr_t>(ci,0x274):0;
@@ -8345,7 +8511,7 @@ inline bool uninstall() {
 BOOL WINAPI DllMain(HINSTANCE m,DWORD reason,LPVOID reserved) {
     if(reason==DLL_PROCESS_DETACH&&reserved)peer05_worker.exit_owned();
     if(reason==DLL_PROCESS_DETACH&&!reserved)body_sound349::uninstall();
-    if(reason==DLL_PROCESS_DETACH&&!reserved)kja_bink01::uninstall(); // BINK01 v001: FreeLibrary only (process exit keeps the slot)
+    if(reason==DLL_PROCESS_DETACH&&!reserved)kja_bink01::uninstall(); // FreeLibrary only (process exit keeps the slot)
     if(reason==DLL_PROCESS_ATTACH) {
         module_handle=m;DisableThreadLibraryCalls(m);
         if(!exact_exe()){OutputDebugStringA("[KJA] exact-EXE/site gate rejected; no KJA hook authorized\n");return FALSE;}
@@ -8354,12 +8520,13 @@ BOOL WINAPI DllMain(HINSTANCE m,DWORD reason,LPVOID reserved) {
         wchar_t* slash=wcsrchr(directory,L'\\');if(!slash)return FALSE;*slash=0;
         if(!kja_egprofile_native::pre_attach(directory))return FALSE;
         crash354::arm(directory);
-        kja_dlgnull::install(); // DLGNULL355
-        kja_varlimit::install(); // VARLIMIT355: before the server reads globalcat.2da
-        kja_areafix355::install(); // AREAFIX355
+        kja_dlgnull::install();
+        kja_varlimit::install(); // Before the server reads globalcat.2da
+        kja_areafix355::install();
         {wchar_t host_ini[MAX_PATH];path(host_ini,L"kja_bridge.ini");kja_menuhost02::startup(host_ini,measured_exe_sha);switch07_observation_enabled=GetPrivateProfileIntW(L"kja",L"switch07_observe_frames",0,host_ini)==1;}
         wchar_t ini[MAX_PATH], overlay_log[MAX_PATH];
         path(ini, L"kja_bridge.ini");
+        workshop54::install_test(ini); // Test only, absent key = nothing
         kja_bink01::install(ini);
         path(overlay_log, L"kja_guard.log");
         kja_overlay::startup_status = kja_overlay::install(ini, overlay_log);
@@ -8383,7 +8550,7 @@ extern "C" std::uint32_t __stdcall switch06_observe_idle(){
     }__except(EXCEPTION_EXECUTE_HANDLER){return 0;}
 }
 extern "C" BOOL __stdcall switch06_observe_peer_absent(){
-    // E1 quarantine returns before initialize(), open_mapping() and peer05_initialize().
+    // E1 quarantine returns before initialize, open_mapping and peer05_initialize.
     // The session starts NO JA for this newly created standby. It retains the visible game's peer separately.
     return switch08_host::peer_absent();
 }

@@ -5,15 +5,15 @@
 #include "../../protocol/kja_comp_abilities_COMPPOWER01_v001.h"
 #include "../../protocol/kja_enemy02_ENEMY02_v001.h"
 #include "sion_arena_native_SION01_v001.h"
-#include "lethality_DAMAGE01_v001.h" // DAMAGE01 v002: hostile ranged aim floor
-// ENEMY01 v002 (implementer K): kja_enemy::Runtime. The KIT02 Sith (any profile-matching hostile) is owned by the JA
-// fork: JA drives position, yaw, body pose, saber, blocking and Force decisions; K2 keeps existence, HP, the d20,
+#include "lethality_DAMAGE01_v001.h" // Hostile ranged aim floor
+// (implementer K): kja_enemy::Runtime. The KIT02 Sith (any profile-matching hostile) is owned by the JA
+// fork: JA drives position, yaw, body pose, saber, blocking and Force decisions; K2 keeps existence, HP, the d20.
 // damage, effects, XP and loot. Included by bridge_v004.cpp after the CB01/THROWNATIVE/VERT01 headers.
-// Game thread only (every entry point checks the thread). Frame order (design 4.2 rule 4):
-//   KjaFrame: tick() -> combat_stream.tick() (CB01 incl. IN verdicts via the hooks) -> post_combat() publishes k2.
-//   KjaBeforeRender: render()   KjaBeforeCull: cull()   KjaPoseBeforeSkin: skin()
-// Logs: every line starts with "ENEMY01 ". Faults: any SEH in a native wrapper latches ENEMY01 off (release_all(FAULT),
-// owned set empty, L5 restored, render writes stop); CB01, the player takeover and the other gates keep their latches.
+// Game thread only (every entry point checks the thread). Frame order (design 4.2 rule 4).
+// KjaFrame: tick -> combat_stream.tick (CB01 incl. IN verdicts via the hooks) -> post_combat publishes k2.
+// KjaBeforeRender: render KjaBeforeCull: cull KjaPoseBeforeSkin: skin
+// Logs: every line starts with "ENEMY01 ". Faults: any SEH in a native wrapper latches ENEMY01 off (release_all(FAULT).
+// owned set empty, L5 restored, render writes stop); The player takeover and the other gates keep their latches.
 #include "bhabilclass02_policy_v002.h"
 #include "enemy_native_ENEMY01_v002.h"
 #include "slam270b_native_v001.h"
@@ -38,18 +38,18 @@ namespace { bool boba162Equipped(uint32_t actor,uint32_t area); }
 #include "saber_gate_v004u.h"
 #include "../../protocol/kja_npc_win_ENEMY01_v002.h"
 #include "../../protocol/kja_enemy_config_ENEMY01_v002.h"
-#include "enemy_tactics_AIDROID02_v001.h" // AIDROID02 (R17 item 4): ENEMYAI04 v001 takeover + tactics, plus style=deliberate droids (was enemy_tactics_ENEMYAI04_v001.h)
+#include "enemy_tactics_AIDROID02_v001.h"
 #include "droidai_DROIDAI13S_v001.h"
 #include "../../protocol/kja_droid_policy_DROIDAI02_v002.h"
 #include "../../protocol/hktactics147_policy_v001.h"
 #include "kja_calo_wire_v001.h"
-#include "enemy_brain_ENEMYAI05_v003.h" // ENEMYAI05 v003 (was v002; v003 = measured clip chains, cached per model): JKA brains for droids/creatures, label-first selection, brain contacts (player + party), clip channel, perf
+#include "enemy_brain_ENEMYAI05_v003.h" // JKA brains for droids/creatures, label-first selection, brain contacts (player + party), clip channel, perf
 #include <cstdio>
 #include "enemy_devices_native_ENEMYAI08_v001.h"
 #include "droid_combat_DROIDABIL53_v001.h"
-#include "droidlive53_wire_v001.h" // DROIDLIVE53
+#include "droidlive53_wire_v001.h"
 #include "droidai53_wire_v001.h"
-#include "droidgear53_data_v001.h" // DROIDGEAR53
+#include "droidgear53_data_v001.h"
 #include "blaster13n_hook_BLASTER13N_v001.h"
 #include "vfx_native_VFX01_v003.h"
 #include "../../protocol/regular_droid_close.h"
@@ -63,8 +63,8 @@ namespace { bool boba162Equipped(uint32_t actor,uint32_t area); }
 #include "companion_move_gate_COMP01a_v001.h"
 #include "../../protocol/kja_companion_COMP01a_v001.h"
 #include "mdcomp13s1_state_v003.h"
-#include "companion_rejoin_COMP13N_v001.h" // COMPANION13N v001 (Claude 2026-11-14): party companions rejoin the player
-#include "../../protocol/kja_follow_FOLLOW02_v001.h" // PT6 FOLLOW02 (Claude 2026-10-05): party nibbles in npc.k2.reserved[3]
+#include "companion_rejoin_COMP13N_v001.h" // Party companions rejoin the player
+#include "../../protocol/kja_follow_FOLLOW02_v001.h" // Party nibbles in npc.k2.reserved[3]
 
 #include "enemy_native_round_ENEMYAI09_v001.h"
 #include "kja_enemykit01_policy_v001.h"
@@ -74,18 +74,18 @@ namespace { bool boba162Equipped(uint32_t actor,uint32_t area); }
 #include "hk47tactic181_adapter_v001.h"
 #include "holster_native_HOLSTER01_v002.h"
 #include "dominion_lease258_v001.h"
-#include "speeder40_state_v001.h" // SPEEDER40
-namespace kja_forcepwr13 { inline bool knock(uint32_t,uint32_t,bool); } // DROIDCLOSE53: existing native knockdown owner
+#include "speeder40_state_v001.h"
+namespace kja_forcepwr13 { inline bool knock(uint32_t,uint32_t,bool); } // Existing native knockdown owner
 namespace kja_enemy {
 struct Runtime;
 inline int (*hk181_strike_route)(Runtime&,unsigned,const kja_cb_event&,const kja_cb_k2&,
     uint64_t,uint64_t,kja_cb::DamageRequest&)=nullptr;
 inline bool testfix12l_diagnostics=true;
-inline bool duelnpc13p=false; // DUELNPC13P: configured by duelfx13m_npc_pairs, default set by configure
-inline bool unarmed13r=true; // UNARMED13R: hostile humanoid martial arts; 0 = 13q
-inline bool ride02=true; // RIDE02: tamed beast body admission / physical generation refresh (default on)
+inline bool duelnpc13p=false; // Configured by duelfx13m_npc_pairs, default set by configure
+inline bool unarmed13r=true; // Hostile humanoid martial arts; 0 = 13q
+inline bool ride02=true; // Tamed beast body admission / physical generation refresh (default on)
 inline bool ride02BeastBody(const kja_npc_grant& g){return ride02&&kja_eai05::tagged(g)&&kja_eai05::beast_brain(kja_eai05::brain(g));}
-// CRINT01: optional external native-clip/contact owner. Default null preserves published behavior.
+// Optional external native-clip/contact owner. Default null preserves published behavior.
 inline bool (*external_clip_owner)(uint32_t)=nullptr;
 using namespace kja_npc_core;
 // The ally config's unparsed slot is distinct from the hostile cfg's brain profile.
@@ -98,21 +98,21 @@ namespace nat=kja_enemy_native;
 constexpr uint32_t NONE=0x7f000000u;
 
 struct Settings {
-    bool helpless_freeze=true; // STASIS13K: [kja] npc_helpless_freeze
+    bool helpless_freeze=true; // [kja] npc_helpless_freeze
     unsigned npc_arms=0;bool npc_spine=false,npc_single_arms=true;uint32_t npc_fade_ms=150,npc_fire_ms=220;
     bool takeover=false,force=false,endround_guard=true,cast_direct=false,player_levels=true;
     bool require_pose_map=true,allow_transform_only=false,slot_pressure=true,debug=false;
     char modules[128]="plcaa";uint32_t max_owned=1;float grant_range=30.f,engage_range=15.f,cast_range=8.f;Timing t;
-    uint32_t follow_step_cm=100,follow_min_cm=280; // PT6 FOLLOW01 (Claude 2026-10-05): kja_bridge.ini ally_follow_step_cm/_min_cm
+    uint32_t follow_step_cm=100,follow_min_cm=280; // kja_bridge.ini ally_follow_step_cm/_min_cm
 };
 struct FrameIn {
-    bool requested=false,action=false,paused=false,gui=false,focus=true,scripted=false,loading=false,pose=false,brief=false; // FOLLOWKEEP50: brief
+    bool requested=false,action=false,paused=false,gui=false,focus=true,scripted=false,loading=false,pose=false,brief=false; // Brief
     bool follow_ground=false;
     uint32_t follow_ja_frame=0,equip_visit=0;
     kja_vec3 follow_feet{};
     kja_comp13n::View follow_view;
 };
-// DROIDCHURN53: decision context travels with the existing release call, never on the wire.
+// Decision context travels with the existing release call, never on the wire.
 struct DroidChurnDetail {
     const char* fields = "none";
     int64_t a = 0, b = 0, c = 0, d = 0;
@@ -130,7 +130,7 @@ struct SlotRt {uint32_t jump_logs=0,missing=0;
     kja_loco_native::Loco loco;
     kja_npc_arms::Arms arms;bool arms_fault_logged=false;bool arms_away_logged=false; // COMPAIM53 edge log
     kja_combat_controller::State combat_controller{};
-    kja_npc_grant grant{};                 // the published record (static fields at grant, dynamic every frame)
+    kja_npc_grant grant{}; // the published record (static fields at grant, dynamic every frame)
     uintptr_t gob=0;uint32_t gob_frame=0xffffffffu;bool gob_checked=false;
     kja_npc_pose::Slot pose;DrawSave draw;uintptr_t attach[24]{};int nattach=0;
     kja_stun::Track effects;HpTrack hp;int explained=0;Pending cast;uint64_t uncmd_since=0,refresh_ms=0;
@@ -169,9 +169,9 @@ struct SlotRt {uint32_t jump_logs=0,missing=0;
         bool forward=false;
     } droidslam50;
     char appearance_label[128]{};kja_vec3 native_last_feet{};uint64_t native_moved_until=0;
-    uint32_t slot_cm=0;uint8_t party_bits=0; // PT6 FOLLOW01/02 (Claude 2026-10-05): last published follow radius + party nibble
+    uint32_t slot_cm=0;uint8_t party_bits=0;
     uint64_t follow_log_ms=0;uint32_t follow_log_suppressed=0,follow_logged_cm=0;bool follow_pending=false;
-    int pose_trace_key=-3;uint32_t pose_trace_lines=0; // FORCEANIM01: last logged NPC pose edge + lines this grant
+    int pose_trace_key=-3;uint32_t pose_trace_lines=0; // Last logged NPC pose edge + lines this grant
     kill364::Body renderBody364{};
     uintptr_t identity02=0;
     void clear(){ renderBody364={};identity02=0;combat_controller={};jump_logs=0;missing=0;slot_cm=0;party_bits=0;pose_trace_key=-3;pose_trace_lines=0; // field by field: no large temporaries (the pose Cache is ~50 KB)
@@ -184,7 +184,7 @@ struct SlotRt {uint32_t jump_logs=0,missing=0;
         droidlive53_family=droidlive53_status=droidlive53_cosmetic=0;
         droidlive53_announced=false;droidlive53_fx_at=droidlive53_diag_at=0;droidlive53_tell={};
         for(auto& at:droidlive53_log_at)at=0;
-        droidanim53={}; // DROIDANIM53
+        droidanim53={};
         droidslam50={};
         animwireProbeGob=0;animwire02Row=animwire02Serial=0;animwire02Hit=false;
         slamPose=kja_animwire01::Slam::none;
@@ -195,7 +195,7 @@ struct MapProbe { uint32_t id=NONE;uintptr_t gob=0;bool ok=false;uint64_t until=
 
 bool runtime_move_owned(uintptr_t c);
 bool runtime_grenade_refused(uintptr_t c,uint32_t item);
-inline void (*corpse_settle357)(uint32_t)=nullptr; // SQUISH357: a dead body went back to K2
+inline void (*corpse_settle357)(uint32_t)=nullptr; // A dead body went back to K2
 struct Runtime {
     uint32_t(*forcepwr_mask)(uint32_t,uint32_t)=nullptr;
     bool(*pushdist_transport)(uint32_t,kja_vec3&,bool,float)=nullptr;
@@ -215,12 +215,12 @@ struct Runtime {
     uint32_t casts_queued=0,casts_refused=0,torn=0;uint32_t player_rev_epoch=0;
     bool droid_churn_log = true;
     WhyMemo droid_churn_memo;
-    WhyMemo why_memo;uint32_t why_area=NONE; // M1FIX B9 (Claude 2026-10-05): per-id refusal memo, replaces global last_ineligible
-    uint32_t comp_solo=0xffffffffu,comp_follow_cm=0xffffffffu; // M1FIX B20 (Claude 2026-10-05): last logged COMP01 solo/follow
+    WhyMemo why_memo;uint32_t why_area=NONE; // Per-id refusal memo, replaces global last_ineligible
+    uint32_t comp_solo=0xffffffffu,comp_follow_cm=0xffffffffu; // Last logged COMP01 solo/follow
     kja_stun::Track player_effects;uint8_t player_def=1,player_off=1;uint32_t player_level=1;bool player_profile=false;
     uint32_t player_sample_id=NONE; uint64_t player_held_since=0;
     uint32_t pressure_releases=0,native_item_handoffs=0,native_fire_events=0,native_anim_plays=0;
-    uint64_t enemysweep09_status_at=0; // ENEMYSWEEP1: bounded native-candidate gate snapshot, npc_debug only
+    uint64_t enemysweep09_status_at=0; // Bounded native-candidate gate snapshot, npc_debug only
     kja_e07::Rotation rotation07;
     struct Handover07 {uint32_t old=NONE,requested=NONE,area=NONE;const char* reason="none";};
     Handover07 handover07[KJA_NPC_SLOTS]{};
@@ -229,14 +229,14 @@ struct Runtime {
     void (*hunter_skinned)(int,uintptr_t,uint32_t)=nullptr;
     void (*dual_shot)(int,const kja_vfx_event&)=nullptr;
     bool (*dual_pose_owns)(int)=nullptr;
-    bool (*weapon_away)(uint32_t)=nullptr;   // COMPAIM53 (v0.2.6): holster13s1 has put this companion's weapon away
+    bool (*weapon_away)(uint32_t)=nullptr; // (v0.2.6): holster13s1 has put this companion's weapon away
     void (*update_dependents)(uintptr_t)=nullptr;
     int (*collect)(uintptr_t,uintptr_t*,int,int,int)=nullptr;
     void (*saber_fix)(uintptr_t)=nullptr;
     bool (*gob_match)(uintptr_t,const kja_vec3&)=nullptr;
     bool (*calo_busy)(unsigned,const kja_npc_grant&)=nullptr;
-    void (*grant_filter)(int,kja_npc_grant&)=nullptr; // ECHANI01 v001 (Claude 2026-10-07): per-frame melee grant bits 24-27, before the publish
-    void (*trig01_move)(uint32_t,uintptr_t,const kja_vec3&,bool)=nullptr; // TRIG01 v001 (c010 r19): owned-NPC subarea update before write_server
+    void (*grant_filter)(int,kja_npc_grant&)=nullptr; // Per-frame melee grant bits 24-27, before the publish
+    void (*trig01_move)(uint32_t,uintptr_t,const kja_vec3&,bool)=nullptr; // (c010 r19): owned-NPC subarea update before write_server
     bool (*scene_admit)(const char*,const char*)=nullptr;
     // The a124 build exposes the module/tag scene owner. Recheck native facts
     // and the existing scene decision at the Hunter item commit boundary.
@@ -270,7 +270,7 @@ struct Runtime {
         nat::Facts facts{};
         return nat::facts(id,facts,false)&&scene_actor_allowed02(id,facts);
     }
-    bool (*module_ready)(const char*)=nullptr; // ENEMYAI04: also own NPCs in a MODRT01-READY module (bridge sets it iff npc_takeover_ready=1)
+    bool (*module_ready)(const char*)=nullptr; // Also own NPCs in a MODRT01-READY module (bridge sets it iff npc_takeover_ready=1)
 
     bool live()const{return enabled&&!faulted&&GetCurrentThreadId()==thread;}
     uint64_t ms()const{return now_ms;}
@@ -282,10 +282,10 @@ struct Runtime {
         r.follow_logged_cm=r.slot_cm;r.follow_log_ms=ms();r.follow_log_suppressed=0;r.follow_pending=false;
     }
     void stamp(){now_qpc=kja_npc::now();now_ms=freq?now_qpc*1000/freq:0;}
-    // ---- predicates used by the hooks (L1, L2, L3, L5, L7) ----
+    // predicates used by the hooks (L1, L2, L3, L5, L7) ----
     #include "enemy_ownership_runtime_ENEMYAIFIX02_v001.inl"
     bool owns(uint32_t id)const{return live_slot02(id)>=0;}
-    // DAMAGE01 v004 (repair, verifier issue 2): does this OWNED attacker show JKA strikes? Pose-mapped body (not transform-only)
+    // Does this OWNED attacker show JKA strikes? Pose-mapped body (not transform-only)
     // with a humanoid K2 appearance label (ENEMYAI05 label globs, its loaded or default config). CB01 game thread.
     bool humanoid_body(uint32_t id){
         if(!live())return false;const int i=owner.find_owning(id);if(i<0)return false;
@@ -293,8 +293,8 @@ struct Runtime {
         kja_eai05_cfg::Facts f{};strncpy_s(f.label,r.appearance_label,_TRUNCATE);
         return !kja_eai05_cfg::nonhumanoid(kja_eai05_k2::rt.cfg,f);
     }
-    // DAMAGE01 v004 melee_k2: a non-humanoid candidate that would take a humanoid melee profile (brawler / melee_*) stays on K2's
     // native AI (only while neither ENEMYAI05 enemy_behaviour nor DROIDMELEE01 capability is configured). One line per id.
+
     uint32_t kept_k2_ids[16]{};unsigned kept_k2_next=0;
     bool keep_k2_melee(uint32_t id,const char* label,const kja_enemy_cfg::Profile& p){
         kja_eai05_cfg::Facts f{};strncpy_s(f.label,label?label:"",_TRUNCATE);
@@ -307,7 +307,7 @@ struct Runtime {
         return true;
     }
     static uint32_t id_of(uintptr_t c){__try{return c?*reinterpret_cast<uint32_t*>(c+4):NONE;}__except(EXCEPTION_EXECUTE_HANDLER){return NONE;}}
-    // ENEMYAI09: only an exact current census identity with a refused empty-hand route.
+    // Only an exact current census identity with a refused empty-hand route.
     const kja_e09::Row* native09_row(uintptr_t c)const{
         if(GetCurrentThreadId()!=thread||!live()||!kja_e09_k2::cfg.enabled||!kja_e09_k2::cfg.native||!c||!module_ok())return nullptr;
         const uint32_t id=id_of(c);if(id==player||id==NONE||kja_companion_native::member(id)||kja_tame_native::member(id))return nullptr;
@@ -417,7 +417,7 @@ struct Runtime {
         return ordinary&&in.requested&&in.action&&in.focus&&!in.paused&&!in.gui&&!in.loading&&!in.scripted&&
             !r.arms.arms_failed&&peer_fresh&&
             !(family==kja_retail_blaster::Dual&&dual_pose_owns&&dual_pose_owns(i))&&
-            !(weapon_away&&weapon_away(r.grant.object_id)); // COMPAIM53: never aim with the weapon put away
+            !(weapon_away&&weapon_away(r.grant.object_id)); // Never aim with the weapon put away
     }
     bool npc_arms_interrupted(const SlotRt& r,int family) const {
         return r.cast.active||kja_stun::held(r.effects.mask)||!(r.status.flags&KJA_NPC_S_GROUND)||
@@ -461,13 +461,13 @@ struct Runtime {
             r.native_firing=true;
             return;
         }
-        const char* fire50=droidclip50_pick(i,gob,3,p.native_fire); // DROIDCLIP50
+        const char* fire50=droidclip50_pick(i,gob,3,p.native_fire);
         if(fire50&&kja_droid_native::play(gob,fire50,p.native_fire_ms,ms(),r.native_clip)){
             r.native_firing=true;++native_anim_plays;
             if(s.debug&&log)log("DROID01 native fire id=%08x profile=%s clip=%s",e.owner,p.name,p.native_fire);
         }
     }
-    // DROIDCLIP50: first clip of a role chain the body's model has (configured name first; run prefers crun/run), cached per
+    // First clip of a role chain the body's model has (configured name first; run prefers crun/run), cached per
     // slot and body. Roles 0–3 are locomotion/fire, 4 is slam down, and 5–6 are back/front recovery.
     const char* droidclip50_pick(int i,uintptr_t gob,int role,const char* configured){
         static const char* const idle[]={"cpause1","pause1","creadyr","cready","cpause2",nullptr};
@@ -477,12 +477,12 @@ struct Runtime {
         static const char* const down[]={"ckdbck","kdbck","ckdfwd","kdfwd","cdamages","cspasm","spasm","g0d1","m0d1","damages",nullptr};
         static const char* const back[]={"cgustandb","gustandb","cgustandf","gustandf",nullptr};
         static const char* const front[]={"cgustandf","gustandf","cgustandb","gustandb",nullptr};
-        // DROIDANIM53: verified model roles. Native lookup must resolve the exact name.
+        // Verified model roles. Native lookup must resolve the exact name.
         static const char* const turnL[]={"cturnl","chturnl","hturnl","turnleft",nullptr};
         static const char* const turnR[]={"cturnr","chturnr","hturnr","turnright",nullptr};
         static const char* const flinch[]={"cdamages","damages","g5d1",nullptr};
-        static const char* const reverse[]={"kja_walkbk","walkback",nullptr}; // DROIDCLIP53: the back-pedal of the reworked mining droids
-        static const char* const ready53[]={"creadyr","cready",nullptr}; // DROIDCLIP53: combat stance
+        static const char* const reverse[]={"kja_walkbk","walkback",nullptr}; // The back-pedal of the reworked mining droids
+        static const char* const ready53[]={"creadyr","cready",nullptr}; // Combat stance
         static const char* const turnStep[]={"cwalk","walk",nullptr};
         static const char* const* const roles[]={idle,walk,run,fire,down,back,front,turnL,turnR,flinch,reverse,turnStep,ready53};
         static const char* const names[]={"idle","walk","run","fire","slam_down","slam_getup_back","slam_getup_front",
@@ -554,12 +554,12 @@ struct Runtime {
         finish();
         return false;
     }
-    // DROIDCLIP53 (Dec 3 2026, hotfix53/patch_v020): clip names of the reworked mining droid models (back-pedal kja_walkbk,
+    // Clip names of the reworked mining droid models (back-pedal kja_walkbk.
     // combat stance creadyr, planted shot b0a2). The cue sets droidclip53_tell_at; the presenter plays the clip on the live body.
     bool droidclip53_on=true;
     uint64_t droidclip53_tell_at[KJA_NPC_SLOTS]{};
     unsigned droidclip53_misses=0;
-    // DROIDANIM53: the host presents the peer's pose and measured ground speed.
+    // The host presents the peer's pose and measured ground speed.
     bool droidanim53_present(int i,uintptr_t gob,const kja_enemy_cfg::Profile& p){
         auto& r=slot[i];
         if(!droidanim53_on || !droidai53_on || !droidtac53_peer(r))return false;
@@ -591,7 +591,7 @@ struct Runtime {
             a.sample=r.status.qpc;
             a.yaw=r.yaw;
         }
-        if(droidclip53_tell_at[i]){ // DROIDCLIP53: the planted-shot clip starts with the cue
+        if(droidclip53_tell_at[i]){ // The planted-shot clip starts with the cue
             const bool fresh=droidclip53_on && now<droidclip53_tell_at[i]+250 && now>=a.flinchUntil;
             droidclip53_tell_at[i]=0;
             if(fresh){
@@ -624,7 +624,7 @@ struct Runtime {
             name=droidclip50_pick(i,gob,role,nullptr);
             if(!name){role=11;name=droidclip50_pick(i,gob,role,nullptr);}
         }
-        if(!name && droidclip53_on && (r.status.force_requests&kja_droidlive::Visible)){role=12;name=droidclip50_pick(i,gob,role,nullptr);} // DROIDCLIP53: combat stance
+        if(!name && droidclip53_on && (r.status.force_requests&kja_droidlive::Visible)){role=12;name=droidclip50_pick(i,gob,role,nullptr);} // Combat stance
         if(!name){role=0;name=droidclip50_pick(i,gob,role,p.native_idle);}
         if(!name)return true;
         if(r.native_clip.active && now<r.native_clip.until && !strcmp(r.native_clip.name,name) &&
@@ -664,13 +664,13 @@ struct Runtime {
                hkai01_play(i,gob,requested))return;
         }
         if(droidanim53_present(i,gob,p))return; // DROIDANIM53 owns visual locomotion for paired live droids.
-        // ENEMYAI05: a brain grant plays the clip of its JA brain state (tell / strike / stagger / backstep / walk), once per strike.
+        // A brain grant plays the clip of its JA brain state (tell / strike / stagger / backstep / walk), once per strike.
         if(kja_eai05::tagged(r.grant)&&kja_eai05_k2::rt.clip(i,gob,r.status,ms(),r.native_clip,r.native_anim_failed,native_anim_plays))return;
-        // ENEMYAI05 v002: an ENEMYAI05 ranged grant holds the aim clip during JA's aim settle / spin-up / laser lock.
+        // An ENEMYAI05 ranged grant holds the aim clip during JA's aim settle / spin-up / laser lock.
         if(kja_enemy02::ranged(r.grant)&&kja_eai05_k2::rt.ranged_clip(i,gob,r.status,ms(),r.native_clip,native_anim_plays))return;
         const float dx=r.feet.x-r.native_last_feet.x,dy=r.feet.y-r.native_last_feet.y;
         if(dx*dx+dy*dy>1e-6f)r.native_moved_until=ms()+p.native_fire_ms;
-        float speed=0.f; // DROIDCLIP50: smoothed ground speed of the body (m/s)
+        float speed=0.f; // Smoothed ground speed of the body (m/s)
         {static uint64_t at[KJA_NPC_SLOTS]{};static float v[KJA_NPC_SLOTS]{};const uint64_t now=ms();
          if(i>=0&&i<int(KJA_NPC_SLOTS)){const uint64_t dt=now>at[i]?now-at[i]:0;
              if(dt>0&&dt<500){v[i]=v[i]*.7f+.3f*std::sqrt(dx*dx+dy*dy)*1000.f/float(dt);}else if(dt>=500)v[i]=0.f;
@@ -680,7 +680,7 @@ struct Runtime {
         r.native_firing=false;
         const bool moving=ms()<r.native_moved_until;
         const char* name=droidclip50_pick(i,gob,moving?(speed>2.4f?2:1):0,moving?p.native_move:p.native_idle);
-        if(!name)return; // DROIDCLIP50: no clip of this role on the model
+        if(!name)return; // No clip of this role on the model
         if(r.native_clip.active&&ms()<r.native_clip.until&&!strcmp(r.native_clip.name,name))return;
         // Animation remains native: no height offset, skeletal retarget, or JA leg bob.
         if(kja_droid_native::play(gob,name,0,ms(),r.native_clip))++native_anim_plays;
@@ -703,7 +703,7 @@ struct Runtime {
         const uint32_t before=player_effects.mask;
         const uintptr_t pc=context&&!faulted&&!nat::faulted&&id!=NONE?nat::creature(id):0;
         uint32_t mask=pc?read_effects(pc):0;
-        // PLAYERFX01 (Claude 2026-10-10, v018 live fix): K2 Force Crush (status 15) on the player was published as plain
+        // K2 Force Crush (status 15) on the player was published as plain
         // HELPLESS, so JA froze the player in BOTH_STAND1 for the 2.0 s native effect. Add CHOKED|CRUSHED: JA (any build)
         // lifts the player and plays the choke victim loop; K2 keeps duration, damage, death, VFX and sound.
         uint16_t pst=0;if(pc&&cfg.player_crush_status&&kja_stun_native::status(pc,pst))mask=kja_stun::player_mask(mask,pst,cfg.player_crush_status);
@@ -726,7 +726,7 @@ struct Runtime {
         uint32_t sampled=read_effects(c);
         if(kja_enemy02::ranged(r.grant)||kja_enemy03::tagged(r.grant)){
             const float factor=nat::movement_factor(r.grant.object_id);
-            r.grant.reserved[2]=kja_d13::respeed(r.grant.reserved[2],uint32_t(factor*1000.f+.5f)); // DROIDAI13S: preserve tagged machine metadata
+            r.grant.reserved[2]=kja_d13::respeed(r.grant.reserved[2],uint32_t(factor*1000.f+.5f)); // Preserve tagged machine metadata
             const uint32_t movement=factor<.999f?KJA_NPC_E_SLOWED:factor>1.001f?KJA_NPC_E_HASTED:0;
             sampled=(sampled&~uint32_t(KJA_NPC_E_SLOWED|KJA_NPC_E_HASTED))|movement;
         }
@@ -736,7 +736,7 @@ struct Runtime {
         if(before!=r.effects.mask&&log)log("STUN01 npc slot=%d helpless=%d effect=%s mask=0x%x rev=%u",i,
             int((r.effects.mask&KJA_NPC_E_HELPLESS)!=0),kja_stun::name(r.effects.mask),r.effects.mask,r.effects.revision);
     }
-    // ---- configuration ----
+    // configuration ----
     #include "regular_droid_close_host.inl"
     #include "npc_modes_runtime_NPCMODES01_v001.inl"
     #include "animwire02_host_v001.inl"
@@ -771,15 +771,15 @@ struct Runtime {
         s.t.uncommandable_grace_ms=uint32_t(I(L"npc_uncommandable_grace_ms",250,0,5000));s.t.max_timeouts=uint32_t(I(L"npc_max_timeouts",3,1,100));
         s.t.cast_started_timeout_ms=uint32_t(I(L"cast_started_timeout_ms",1500,200,10000));s.t.cast_hard_timeout_ms=uint32_t(I(L"cast_hard_timeout_ms",6000,500,30000));
         s.slot_pressure=I(L"npc_slot_pressure",1,0,1)!=0;s.debug=I(L"npc_debug",0,0,1)!=0;
-        // FORCEANIM01 (Claude 2026-10-10): 1 = an owned NPC's JA pose resumes after a stale JA frame (LIVEDROP); 0 = v017.
+        // 1 = an owned NPC's JA pose resumes after a stale JA frame (LIVEDROP).
         kja_npc_pose::stale_resume=I(L"npc_pose_stale_resume",1,0,1)!=0;
         if(log&&s.takeover)log("ENEMY01 FORCEANIM01 npc_pose_stale_resume=%d",int(kja_npc_pose::stale_resume));
-        // PT6 FOLLOW01 (Claude 2026-10-05): tunable ally follow radius without a rebuild (FOLLOW_PLAN stage 1).
+        // Tunable ally follow radius without a rebuild (FOLLOW_PLAN stage 1).
         s.follow_step_cm=uint32_t(I(L"ally_follow_step_cm",100,0,1000));s.follow_min_cm=uint32_t(I(L"ally_follow_min_cm",280,0,2000));
-        {auto& c13=kja_comp13n::cfg;c13.enabled=I(L"comp13n_rejoin",1,0,1)!=0; // COMPANION13N v001 (Claude 2026-11-14)
-         c13.stuck_min_m=float(I(L"compfollow_stuck_min_m",4,3,25));c13.far_m=float(I(L"compfollow_far_m",12,8,38)); /* FOLLOWTIGHT50: was 18 */
-         c13.stuck_ms=uint32_t(I(L"compfollow_stuck_confirm_ms",200,0,10000));c13.far_ms=uint32_t(I(L"compfollow_far_ms",800,500,30000)); /* FOLLOWTIGHT50: was 1200 */
-         c13.cooldown_ms=uint32_t(I(L"comp13n_cooldown_ms",3000,1000,60000)); /* FOLLOWTIGHT50: was 6000 */
+        {auto& c13=kja_comp13n::cfg;c13.enabled=I(L"comp13n_rejoin",1,0,1)!=0;
+         c13.stuck_min_m=float(I(L"compfollow_stuck_min_m",4,3,25));c13.far_m=float(I(L"compfollow_far_m",12,8,38)); /* Was 18 */
+         c13.stuck_ms=uint32_t(I(L"compfollow_stuck_confirm_ms",200,0,10000));c13.far_ms=uint32_t(I(L"compfollow_far_ms",800,500,30000)); /* Was 1200 */
+         c13.cooldown_ms=uint32_t(I(L"comp13n_cooldown_ms",3000,1000,60000)); /* Was 6000 */ c13.follow59=I(L"follow59_stall_override",1,0,1)!=0;c13.follow59_ms=uint32_t(I(L"follow59_stall_ms",3000,1000,30000)); if(log)log("FOLLOW59 v001 config stall_override=%d stall_ms=%u",int(c13.follow59),c13.follow59_ms);
          if(log)log("COMPFOLLOW01 recovery rejoin=%d stuck_min_m=%.0f far_m=%.0f stuck_ms=%u far_ms=%u cooldown_ms=%u grant_range_m=%.0f",int(c13.enabled),
              double(c13.stuck_min_m),double(c13.far_m),c13.stuck_ms,c13.far_ms,c13.cooldown_ms,double(s.grant_range));}
         {wchar_t m[16]{};GetPrivateProfileStringW(L"kja",L"npc_death_mode",L"k2",m,16,ini);
@@ -795,18 +795,18 @@ struct Runtime {
                 cfg.nprofiles,cfg.unknown_keys,cfg.bad_values,cfg.diag[0]?" diag: ":"",cfg.diag);}
         else if(log&&s.takeover)log("ENEMY01 data kja_enemy_ai.ini absent; built-in defaults (= shipped data)");
         cfg.lists.clear.add(0x3d);cfg.lists.clear.add(0x40);cfg.lists.clear.add(0x46);
-        kja_eai05_k2::rt.configure(ini,dir,cfg,log); // ENEMYAI05: [kja] enemy_behaviour (absent = off); appends the internal brain profile
-        kja_dm01_k2::rt.configure(ini,dir,log); // DROIDMELEE01 v001: [kja] capability (absent = off = v004 behaviour)
+        kja_eai05_k2::rt.configure(ini,dir,cfg,log); // [kja] enemy_behaviour (absent = off); appends the internal brain profile
+        kja_dm01_k2::rt.configure(ini,dir,log); // [kja] capability
         kja_e09_k2::configure(ini,dir,log,kja_eai05_k2::rt.motion.enabled);kja_e09_k2::reset();
         kja_d13_bridge::configure(ini,log); // DROIDAI13S default 0
         droid53_abilities=GetPrivateProfileIntW(L"kja",L"droidabil53",1,ini)!=0;
-        keep_brief53=GetPrivateProfileIntW(L"kja",L"enemy_keep_brief",1,ini)!=0; // ENEMYKEEP53
+        keep_brief53=GetPrivateProfileIntW(L"kja",L"enemy_keep_brief",1,ini)!=0;
         droidlive53_on=I(L"droid_live",1,0,1)!=0;
         droidlive53_devices=I(L"droid_live_abilities",1,0,1)!=0;
-        droidtac53_configure(ini); // DROIDTAC53
+        droidtac53_configure(ini);
         droidai53_on=I(L"droidai53",1,0,1)!=0;
-        droidanim53_on=I(L"droidanim53",1,0,1)!=0; // DROIDANIM53
-        droidclip53_on=I(L"droidclip53",1,0,1)!=0; // DROIDCLIP53
+        droidanim53_on=I(L"droidanim53",1,0,1)!=0;
+        droidclip53_on=I(L"droidclip53",1,0,1)!=0;
         droidgear53_configure(ini);
         droidlive53_control=droidlive53_on?(kja_droidlive::On |
             (I(L"droid_live_move",1,0,1)?kja_droidlive::Move:0u) |
@@ -817,7 +817,7 @@ struct Runtime {
         const wchar_t* keys[]={L"droidbeh53_burst",L"droidbeh53_hunt",L"droidbeh53_stagger"};
         for(unsigned n=0;n<kja_droid53::Count;++n)
             if(GetPrivateProfileIntW(L"kja",keys[n],1,ini))droid53_behavior|=kja_droid53::host_bit(n);
-        kja_mdbh13s1::configure(ini,log); // MDBH13S1: independent switches, all default 0
+        kja_mdbh13s1::configure(ini,log); // Independent switches, all default 0
         enabled=s.takeover;
         allies=I(L"ally_takeover",0,0,1)!=0;
         ally_cfg=cfg;ally_cfg.nprofiles=0;ally_cfg.unknown_keys=ally_cfg.bad_values=0;ally_cfg.diag[0]=0;
@@ -827,13 +827,58 @@ struct Runtime {
             if(!kja_enemy_cfg::parse(text,ally_cfg,false)||ally_cfg.unknown_keys)allies=false;
             if(!loco_ok&&log)log("LOCO01 invalid config; disabled");
         }else allies=false;
+        comp55_build(); // Code-default ally profiles in the free slots (after the ally ini, before saber50)
         auto& saber50=ally_cfg.profiles[summon50_profile];
         saber50=kja_enemy_cfg::Profile{};
         strcpy_s(saber50.name,"summoned_saber");
         saber50.force_auto=saber50.kicks=false;
         allies=allies||kja_tame_native::enabled; // TAME01 uses enemy creature profiles with the existing ally transport.
         if(log)log("COMP01 configured allies=%d profiles=%d follow_step_cm=%u follow_min_cm=%u (requires JA capability)",allies,
-            ally_cfg.nprofiles,s.follow_step_cm,s.follow_min_cm); // PT6 FOLLOW01 (Claude 2026-10-05): show the follow tuning
+            ally_cfg.nprofiles,s.follow_step_cm,s.follow_min_cm); // Show the follow tuning
+    }
+    // Every party
+    // member gets a JA grant, so FOLLOW02 (follow + settle) drives it instead of the COMPFOLLOW01 leash alone. Code defaults sit in
+    // ally_cfg's FREE parsed slots [nprofiles, ParsedProfileCap): select_profile never walks them; comp55_default picks one only
+    // after the ally ini (and the ally ini with the off-hand ignored) found nothing for a party member.
+    int comp55_idx[5]{-1,-1,-1,-1,-1};int comp55_n=0;uint32_t comp55_seen[32]{};unsigned comp55_seen_n=0;
+    void comp55_build(){
+        comp55_n=0;for(int& x:comp55_idx)x=-1;comp55_seen_n=0;
+        if(!allies){if(log)log("COMP55 v002 code defaults off: ally takeover is off (kja_ally_ai.ini missing / refused or ally_takeover=0)");return;}
+        const uint32_t kind[5]={KJA_W_MELEE,KJA_W_MELEE_STAFF,KJA_W_NONE,KJA_W_RIFLE,KJA_W_SABER};
+        for(int k=0;k<5;++k){
+            const int at=ally_cfg.nprofiles+comp55_n;
+            if(at>=kja_enemy_cfg::ParsedProfileCap){
+                if(log)log("COMP55 v002 code default kind=%u skipped: no free profile slot (ally ini has %d)",kind[k],ally_cfg.nprofiles);continue;}
+            const kja_enemy_cfg::Config* from=&cfg;
+            int src=kja_enemy_cfg::select_profile(cfg,kind[k],KJA_W_NONE,nullptr,nullptr,0,nullptr);
+            if(src<0){from=&ally_cfg;src=kja_enemy_cfg::select_profile(ally_cfg,kind[k],KJA_W_NONE,nullptr,nullptr,0,nullptr);}
+            if(src<0){if(log)log("COMP55 v002 code default kind=%u skipped: no generic profile in the enemy or ally file",kind[k]);continue;}
+            kja_enemy_cfg::Profile q=from->profiles[src];
+            char nm[sizeof(q.name)]{};_snprintf_s(nm,sizeof(nm),_TRUNCATE,"code_%s",from->profiles[src].name);strcpy_s(q.name,nm);
+            strcpy_s(q.tag,"*");q.nclasses=0;q.appearance[0]=0;
+            if(kind[k]==KJA_W_MELEE)q.dual_melee=true;
+            ally_cfg.profiles[at]=q;comp55_idx[k]=at;++comp55_n;
+            if(log)log("COMP55 v002 code default profile=%s kind=%u slot=%d from=%s:%s",q.name,kind[k],at,from==&cfg?"enemy":"ally",from->profiles[src].name);
+        }
+        if(log)log("COMP55 v002 config code_defaults=%d ini_profiles=%d cap=%d",comp55_n,ally_cfg.nprofiles,kja_enemy_cfg::ParsedProfileCap);
+    }
+    int comp55_default(uint32_t id,uint32_t right,uint32_t left,const char* tag,const uint32_t* cls,int ncls,const char* label){
+        if(!kja_companion_native::member(id))return -1; // party members only; TAME01 / summons keep their own rules
+        const char* why="ini_offhand";
+        int p=left!=KJA_W_NONE?kja_enemy_cfg::select_profile(ally_cfg,right,KJA_W_NONE,tag,cls,ncls,label):-1;
+        if(p<0){why="code_default";
+            for(int k=0;k<5&&p<0;++k){const int x=comp55_idx[k];
+                if(x>=0&&kja_enemy_cfg::profile_matches(ally_cfg.profiles[x],right,KJA_W_NONE,tag))p=x;}}
+        if(p<0)why="none";
+        bool seen=false;for(unsigned i=0;i<comp55_seen_n&&i<32;++i)if(comp55_seen[i]==id)seen=true;
+        if(!seen){comp55_seen[comp55_seen_n%32]=id;++comp55_seen_n;
+            if(log)log("COMP55 default id=%08x tag=%s right=%u left=%u profile=%s source=%s",id,tag?tag:"",right,left,
+                p>=0?ally_cfg.profiles[p].name:"-",why);}
+        return p;
+    }
+    void comp55_source(uint32_t id,const char* tag,int profile,const char* name){
+        if(log)log("COMP55 table id=%08x tag=%s profile=%s source=%s",id,tag?tag:"",name?name:"-",
+            profile>=0&&profile<ally_cfg.nprofiles?"ini":profile>=0&&profile<kja_enemy_cfg::ParsedProfileCap?"code_default":"internal");
     }
     // Called once after CB01/L1/L2 are installed. Installs L3, L5 (opt), L7; any byte mismatch disables ENEMY01.
     bool install(bool cb_ready,bool attack_gate,bool pose_ready,bool (*cast_pred)(uintptr_t,uint32_t),
@@ -865,9 +910,9 @@ struct Runtime {
         const char* p=s.modules;const size_t n=strlen(module);
         while(*p){while(*p==' '||*p==',')++p;size_t k=0;while(p[k]&&p[k]!=','&&p[k]!=' ')++k;
             if((k==n&&!strncmp(p,module,n))||(k==strlen(kja_modb::policy_module(module))&&!strncmp(p,kja_modb::policy_module(module),k)))return true;p+=k;}
-        return module_ready&&module_ready(module); // ENEMYAI04: list miss -> MODRT01 READY/ENGAGED module
+        return module_ready&&module_ready(module); // List miss -> MODRT01 READY/ENGAGED module
     }
-    // ---- release (design 3.1 release(); no pointer from an earlier frame is used) ----
+    // release (design 3.1 release; no pointer from an earlier frame is used) ----
     void reply(const Pending& p,uint16_t status,int fp,uint8_t save=0xff){
         kja_npc_cast_reply r{};r.sequence=p.sequence;r.owner_epoch=p.epoch;r.caster=p.caster;r.target=p.target;
         r.k2_spell=p.spell;r.status=status;r.save=save;r.slot=uint8_t(p.slot);r.fp_after=int16_t(fp);r.ja_power=uint16_t(p.ja_power);
@@ -886,7 +931,7 @@ struct Runtime {
     bool (*gripctrl_transform_required)(int)=nullptr;
     bool (*dominion_render_owner)(int)=nullptr;
     void (*gripctrl_pose)(int,const kja_npc_status&,uintptr_t,uintptr_t,uintptr_t,const kja_vec3&,bool)=nullptr;
-    bool (*grip_transform_ok)(int,const kja_npc_status&)=nullptr; // CHOKEKILL13J: exact keyed physics echo only
+    bool (*grip_transform_ok)(int,const kja_npc_status&)=nullptr; // Exact keyed physics echo only
     using LoadoutOffer=kja_dominion_lease258::Offer;
     bool (*dominion_lease_retire)(int,uintptr_t)=nullptr;
     LoadoutOffer (*dominion_lease_offer)(uint32_t,uint32_t,const nat::Facts&)=nullptr;
@@ -989,7 +1034,7 @@ struct Runtime {
             }
         }
     }
-    // Native half of release(); the state machine has already moved the slot to RELEASING with a new epoch.
+    // Native half of release; the state machine has already moved the slot to RELEASING with a new epoch.
     void controller_transition(int i,kja_combat_controller::State next,const char* reason){
         auto& r=slot[i];
         if(kja_companion::ally(r.grant)||kja_e09::native_round(r.grant))return;
@@ -1048,7 +1093,7 @@ struct Runtime {
                     if(reason!=KJA_NPC_R_DEATH && !kja_e09::native_round(r.grant))
                         restore("release_clip",[&]{stop_native_clip(i,gob);});
                     if(r.pose.cache.map && r.pose.cache.gob==gob)restore("release_pose",[&]{r.pose.restore();});
-                    if(reason==KJA_NPC_R_DEATH&&corpse_settle357)corpse_settle357(id); // SQUISH357
+                    if(reason==KJA_NPC_R_DEATH&&corpse_settle357)corpse_settle357(id);
                     restore("release_draw",[&]{
                         uintptr_t cur[25]{gob};int n=1;
                         if(collect)n+=collect(gob,cur+1,0,24,0);
@@ -1078,7 +1123,7 @@ struct Runtime {
                         }
                     }
                 }
-                // ROUND36: a scene must not begin with the NPC still lifted (Nihilus held by Dominion stayed above the cutscene's frame):
+                // A scene must not begin with the NPC still lifted (Nihilus held by Dominion stayed above the cutscene's frame).
                 // keep x / y / facing, feet back on the walkmesh when they are more than 0.3 m above it.
                 if(alive && scene_release_preserves_transform && stillReleasing() && nat::creature(id)==c){
                     kja_vec3 feet=f.feet;float wz=0.f;
@@ -1110,9 +1155,9 @@ struct Runtime {
         for(int i=0;i<int(KJA_NPC_SLOTS);++i)
             if(owning(owner.slot[i].state))release(i,reason,false,detail,site,branch);
     }
-    // ENEMYKEEP53 (Dec 3 2026): enemies keep their live controller through a brief door / use interaction, as allies do.
+    // Enemies keep their live controller through a brief door / use interaction, as allies do.
     static inline bool keep_brief53=true,brief_told53=false;static inline unsigned kept_brief53=0;
-    void release_enemies50(uint32_t reason,DroidChurnSite site=DroidChurnSite::here()){ // FOLLOWKEEP50: release_all_scene_safe for every non-ally slot
+    void release_enemies50(uint32_t reason,DroidChurnSite site=DroidChurnSite::here()){ // release_all_scene_safe for every non-ally slot
         if(scene_release_preserves_transform)return;
         struct Reset { bool& value; ~Reset(){value=false;} } reset{scene_release_preserves_transform};
         scene_release_preserves_transform=true;
@@ -1135,7 +1180,7 @@ struct Runtime {
     const kja_enemy_cfg::Config& actor_config(uint32_t id,bool ally) const {
         return ally&&!kja_tame_native::member(id)?ally_cfg:cfg;
     }
-    // ---- grant (design 5.1, 6.1, 7.3) ----
+    // grant (design 5.1, 6.1, 7.3) ----
     bool probe_map(uint32_t id,uintptr_t& gob_out){
         gob_out=0;const uintptr_t c=nat::creature(id),cc=nat::client_creature(c),gob=nat::gob_of(cc);
         if(!gob||!gob_match||!gob_match(gob,nat::client_pos(cc)))return false;gob_out=gob;
@@ -1280,7 +1325,7 @@ struct Runtime {
         const bool machine07=!ally&&kja_eai06::cfg.enabled&&kja_eai06::cfg.enemyai07.enabled&&p.ranged&&
             (kind07==kja_eai06::Droid||kind07==kja_eai06::Floating||kind07==kja_eai06::Turret||kja_e07::hk_body(machineLabel07)||legacyD13||checked02);
         if(machine07){p.native_items=true;p.regular_jumps=false;p.kicks=false;}
-        // SIONBOSS13Q: exact enrolled test Sion, own body/WOOKIEE01 bind retained.
+        // Exact enrolled test Sion, own body/WOOKIEE01 bind retained.
         const bool sion13q=kja_sion13q::saber(id)&&!ally&&
             (load.right.weapon_class==KJA_W_SABER||load.right.weapon_class==KJA_W_SHORT)&&load.left.weapon_class==KJA_W_NONE;
         if(sion13q){p.kicks=true;p.force_auto=true;p.default_style=SS_DESANN;
@@ -1310,11 +1355,11 @@ struct Runtime {
            !kja_enemy_cfg::profile_matches(p,load.right.weapon_class,load.left.weapon_class,nullptr)&&
            kja_one_hand_blade(load.right.weapon_class)&&kja_one_hand_blade(load.left.weapon_class)){
             plan.style=kja_npc_core::SS_DUAL;plan.styles_known=uint8_t(1u<<kja_npc_core::SS_DUAL);
-        } // ENEMYAI06: both items remain native; single-weapon profile values are unchanged
+        } // Both items remain native; single-weapon profile values are unchanged
         if(sion13q){plan.style=SS_DESANN;plan.styles_known=uint8_t(1u<<SS_DESANN);plan.kicks=true;}
-        const bool brain=(!ally||kja_tame_native::member(id))&&kja_eai05_k2::rt.is_brain(profile); // ENEMYAI05: hidden generic JA body (never assassin_droid)
+        const bool brain=(!ally||kja_tame_native::member(id))&&kja_eai05_k2::rt.is_brain(profile); // Hidden generic JA body (never assassin_droid)
         if(brain)strcpy_s(plan.npc_type,kja_eai05_k2::rt.cfg.npc_type);
-        if(!arena&&!brain&&!ally)kja_console_spawn::apply(id,generation,f.area,nat::creature(id),plan.npc_type,sizeof(plan.npc_type)); // CONSOLE01: only our identity-bound spawn
+        if(!arena&&!brain&&!ally)kja_console_spawn::apply(id,generation,f.area,nat::creature(id),plan.npc_type,sizeof(plan.npc_type)); // Only our identity-bound spawn
         if(arena){
             if(brain){blocked142("brain_profile");return;}
             kja_enemy_cfg::set_type(plan.npc_type,arena->carrier);
@@ -1347,7 +1392,7 @@ struct Runtime {
                       i,0,plan.npc_type,profile,&f,&load);return;
         }
         if(p.ranged&&(!kja_blaster_native::enabled||kja_blaster_native::faulted)){blocked142("ranged_backend");return;}
-        // ENEMYAI05 v004: a ranged profile on an empty right hand exists only for an ENEMYAI05 left-armed droid (legacy
+        // A ranged profile on an empty right hand exists only for an ENEMYAI05 left-armed droid (legacy
         // select_profile never returns one); its blaster family comes from the left item, as the JA shot (hand=1) does.
         const auto& armed=load.right.weapon_class==KJA_W_NONE?load.left:load.right;
         const auto ranged_profile=p.ranged?kja_blaster_native::profile(armed):kja_blaster::Profile{};
@@ -1379,17 +1424,17 @@ struct Runtime {
         g.evasion=plan.stats[1];g.intelligence=plan.stats[2];g.reactions=plan.stats[3];g.move=plan.stats[4];
         memcpy(g.force_level,plan.force_level,KJA_NPC_FORCE_POWERS);g.force_mask=plan.force_mask;
         g.hp=f.hp;g.max_hp=f.max_hp;g.fp=f.fp;g.max_fp=f.max_fp;g.k2_level=f.level;g.k2_defense=uint32_t(nat::defense_vs(id,player));
-        // ENEMYAI05: a stationary ranged non-humanoid (turret) keeps the ENEMY02 path but never strafes or relocates.
-        // v002: every ENEMYAI05-selected ranged grant also carries its ranged brain in the extension word (profile_id).
+        // A stationary ranged non-humanoid (turret) keeps the ENEMY02 path but never strafes or relocates.
+        // Every ENEMYAI05-selected ranged grant also carries its ranged brain in the extension word (profile_id).
         bool stationary=false;unsigned ranged5=kja_eai05::RB_NONE;
         if(!ally&&p.ranged&&kja_eai05_k2::rt.enabled){char tag5[32]{};kja_companion_native::tag(id,tag5);
             const auto d5=kja_eai05_k2::rt.decide(id,r.appearance_label,tag5,load,combat_context,cfg,profile,f.feet.x,f.feet.y,f.feet.z,0,true);
             if(d5.kind==kja_eai05_cfg::D_RANGED)ranged5=d5.ranged;
             stationary=d5.kind==kja_eai05_cfg::D_RANGED&&d5.pick.stationary;if(stationary){p.strafe_ms=0;plan.cover=0;p.regular_jumps=false;}}
-        // DAMAGE01 v004: [kja] lethality_cooldown_pct / lethality_burst_add shorten the burst cooldown and lengthen the burst of HOSTILE
-        // tactics grants (the deliberate controller held 1.57 JKA presses per shot, MEASURED); allies and flags 0 unchanged.
-        uint32_t eai04=stationary?0u:kja_lethality::fire_flags(kja_enemyai04::apply(ally,p,plan.cover),kja_lethality::cfg,ally); // ENEMYAI04: tactics overrides before the ENEMY02 pack
-        // DAMAGE01 v002: [kja] lethality_aim_floor raises the JA aim (stats.aim) of HOSTILE ranged grants; allies keep the profile.
+        // [kja] lethality_cooldown_pct / lethality_burst_add shorten the burst cooldown and lengthen the burst of HOSTILE
+        // tactics grants; allies and flags 0 unchanged.
+        uint32_t eai04=stationary?0u:kja_lethality::fire_flags(kja_enemyai04::apply(ally,p,plan.cover),kja_lethality::cfg,ally); // Tactics overrides before the ENEMY02 pack
+        // [kja] lethality_aim_floor raises the JA aim (stats.aim) of HOSTILE ranged grants; allies keep the profile.
         if(d13&&!stationary)eai04=kja_d13_bridge::tactics(*d13,tier13,p,plan); // overrides only opted-in legal ranged machine grants
         if(p.ranged)kja_enemy02::pack(g,kja_lethality::aim(plan.accuracy,kja_lethality::cfg,ally),plan.cover,p.regular_jumps,
             ranged_profile,deflectable,
@@ -1404,12 +1449,12 @@ struct Runtime {
             &&g.right.weapon_class!=KJA_W_MELEE&&g.right.weapon_class!=KJA_W_MELEE_STAFF){
             const bool adv=nat::knows_spell(id,4u),basic=nat::knows_spell(id,49u);
             if(adv||basic){g.force_level[FP_SABERTHROW]=adv?3:1;g.force_mask|=1u<<FP_SABERTHROW;g.flags|=KJA_NPC_G_FORCE;}}
-        if(brain){char tag5[32]{};kja_companion_native::tag(id,tag5); // ENEMYAI05: brain pack (reserved[0..3] + flags 8-23 + ext word), npc_type
+        if(brain){char tag5[32]{};kja_companion_native::tag(id,tag5); // Brain pack (reserved[0..3] + flags 8-23 + ext word), npc_type
             kja_eai05_k2::rt.grant(i,id,g,r.appearance_label,tag5,load,combat_context,cfg,player,uint32_t(nat::level_of(player)),f);}
-        else if(ranged5!=kja_eai05::RB_NONE)kja_eai05_k2::rt.ranged_grant(i,id,g,unsigned(profile),ranged5); // v002 ext word
+        else if(ranged5!=kja_eai05::RB_NONE)kja_eai05_k2::rt.ranged_grant(i,id,g,unsigned(profile),ranged5);
         else kja_eai05_k2::rt.release(i);
         if(!ally){const auto v=kja_dm01_k2::rt.tag(i,g,id,r.appearance_label,load,player,brain?"brain":p.ranged?"ranged":p.melee?"melee":"other",
-            brain?int(kja_eai05_k2::rt.slot[i].params.brain):-1);if(brain)kja_eai05_k2::rt.slot[i].cap=v;} // DROIDMELEE01: capability bits + grant line
+            brain?int(kja_eai05_k2::rt.slot[i].params.brain):-1);if(brain)kja_eai05_k2::rt.slot[i].cap=v;} // Capability bits + grant line
         // UNARMED13R never admits an otherwise refused actor: this runs after the existing grant/body/plot checks.
         if(unarmed13r&&!ally&&!brain&&!transform_only&&kind07==kja_eai06::Humanoid&&kja_enemy03::valid(g)
             &&kja_enemy03::empty(g.right)&&kja_enemy03::empty(g.left)){
@@ -1469,9 +1514,11 @@ struct Runtime {
             // Bolt reflection is a property of the equipped weapon. HK decision and
             // presentation selection use the validated body and existing ranged grant.
             const bool hkai01=kja_d13_bridge::hk50ai_enabled&&p.ranged&&!ally&&
-                kja_d13::same(r.appearance_label,"Droid_NPC_hk50")&&
+                (kja_d13::same(r.appearance_label,"Droid_NPC_hk50")||
+                 (hkfull57_on&&kja_d13::same(r.appearance_label,"Droid_NPC_hk51")))&& // HK-51 too
                 !kja_blade_class(g.right.weapon_class)&&!kja_blade_class(g.left.weapon_class)&&
-                kja_dm01_k2::model_of(nat::creature(id),model02)&&(kja_d13::same(model02,"p_hk47")||hk187Clone);
+                kja_dm01_k2::model_of(nat::creature(id),model02)&&(kja_d13::same(model02,"p_hk47")||hk187Clone||
+                    (hkfull57_on&&kja_d13::same(model02,"p_hk50_uc182"))); // Both clip-carrying HK bodies, any module
             if((!transform_only||hkai01)&&kja_enemy02::valid(g)){
                 auto hk_stage=kja_d13_bridge::hk_stage(module);
                 if (hkai01 && scene_actor_allowed02(id,f) && !kja_companion_native::member(id) &&
@@ -1496,24 +1543,24 @@ struct Runtime {
         }
         if(stationary&&log)log("ENEMYAI05 stationary id=%08x label=%s profile=%s (turret: no strafe/legs)",id,r.appearance_label,p.name);
         if(ally){
-            // PT6 FOLLOW01 (Claude 2026-10-05): JA followDist = per-member slot radius (300/400 cm), not the ~166/170 cm
+            // JA followDist = per-member slot radius (300/400 cm), not the ~166/170 cm
             // formation length that sat inside JKA's 65-u Evade ring (circling). formation_cm is kept for the log only.
-            // PT6 FOLLOW02 (Claude 2026-10-05): party index + mirror nibble, published in npc.k2.reserved[3] (post_combat).
+            // Party index + mirror nibble, published in npc.k2.reserved[3] (post_combat).
             const uint32_t formation=kja_companion_native::formation_cm(id);
             r.slot_cm=kja_tame_native::member(id)?400u:kja_companion_native::follow_slot_cm(id,s.follow_step_cm,s.follow_min_cm)&0xffffu;
             r.party_bits=uint8_t(kja_follow::party_bits(kja_companion_native::party_index(id),kja_companion_native::mirrored()));
-            // RIDE02: brain flags 16..23 contain run speed, not companion formation spacing.
+            // Brain flags 16..23 contain run speed, not companion formation spacing.
             const bool beast_body=ride02BeastBody(g);
             g.flags|=kja_companion::Ally|(beast_body?0u:(r.slot_cm<<16));
-            // Current K2 form, not template style. Staff retains its stock stance (director FORM01).
+            // Current K2 form, not template style. Staff retains its stock stance.
             if(g.right.weapon_class==KJA_W_STAFF)g.saber_style=uint8_t(SS_STAFF);
-            // M1FIX B17 (Claude 2026-10-05): K2 forms need a lightsaber (005763e0); melee/unarmed/ranged keep plan.style.
+            // K2 forms need a lightsaber (005763e0); melee/unarmed/ranged keep plan.style.
             else if(g.right.weapon_class==KJA_W_SABER||g.right.weapon_class==KJA_W_SHORT)
                 for(int z=0;z<p.form_styles.n;++z)if(p.form_styles.key[z]==f.form)g.saber_style=p.form_styles.val[z];
             g.styles_known=uint8_t(1u<<g.saber_style);
             char tag[32]{};kja_companion_native::tag(id,tag);
             if(log)log("COMP01 grant ally id=%08x tag=%s profile=%s slot=%d formation_cm=%u slot_cm=%u party=%u mirror=%d",id,tag,p.name,i,
-                formation,r.slot_cm,unsigned(r.party_bits&kja_follow::PARTY_INDEX_MASK),int((r.party_bits&kja_follow::PARTY_MIRROR)!=0));} // PT6 FOLLOW01
+                formation,r.slot_cm,unsigned(r.party_bits&kja_follow::PARTY_INDEX_MASK),int((r.party_bits&kja_follow::PARTY_MIRROR)!=0));comp55_source(id,tag,profile,p.name);}
         if(summon50&&log)log("SABERSUMMON50 offer id=%08x gen=%u epoch=%u slot=%d npc=%s style=%u leader_level=%u",
             id,g.generation,g.owner_epoch,i,g.npc_type,g.saber_style,nf.player_level);
         r.native_last_feet=f.feet;r.feet=f.feet;r.yaw=f.yaw;r.hp.update(f.hp,0,f.last_damager);
@@ -1528,10 +1575,10 @@ struct Runtime {
         if(arena&&log)log("TESTMAP02 grant id=%08x gen=%u epoch=%u role=%s hp=%d/%d force=%x",
              id,generation,g.owner_epoch,arena->carrier,g.hp,g.max_hp,g.force_mask);
         if(p.melee&&log)log("ENEMY03 grant id=%08x profile=%s npc=%s class=%u damage=0x%x style=%u technique=%u cadence=%u delay=%u force=0x%x bolt_deflect=0",
-            id,p.name,g.npc_type,g.right.weapon_class,nf.damage_flags,g.saber_style,plan.technique,plan.cadence,plan.delay,g.force_mask); // M1FIX B12: was a literal force=0
+            id,p.name,g.npc_type,g.right.weapon_class,nf.damage_flags,g.saber_style,plan.technique,plan.cadence,plan.delay,g.force_mask); // Was a literal force=0
         if(p.body_mode&&log)log("DROID01 body id=%08x label=%s profile=%s mode=%s",id,r.appearance_label,p.name,transform_only?"transform_only":"pose_map");
         if(p.ranged&&log)log("ENEMY02 grant id=%08x profile=%s npc=%s simulation=%u accuracy=%u aggression=%u cover=%u regular_jump=%d force=0",
-            id,p.name,g.npc_type,kja_enemy02::profile(g).simulation,kja_enemy02::accuracy(g),g.aggression,plan.cover,int(p.regular_jumps)); // DAMAGE01: packed value
+            id,p.name,g.npc_type,kja_enemy02::profile(g).simulation,kja_enemy02::accuracy(g),g.aggression,plan.cover,int(p.regular_jumps)); // Packed value
         if(eai04&&log){char d[200];kja_enemyai04::describe(d,sizeof d,eai04,p,plan.cover);log("ENEMYAI04 grant id=%08x profile=%s %s",id,p.name,d);}
         if(log)log("NPCLEASE141 grant host=%u session=%08x area=%08x slot=%d id=%08x gen=%u epoch=%u brain=%u",
             seat_host02,seat_session02,area,i,id,g.generation,g.owner_epoch,kja_eai05::brain(g));
@@ -1545,7 +1592,7 @@ struct Runtime {
     #include "enemy_devices_runtime_ENEMYAI08_v001.inl"
     #include "hk47tactic181_host_v001.inl"
     #include "mdbh13s1_runtime_MDBH13S1_v002.inl"
-    // ---- per frame, before CB01 ----
+    // per frame, before CB01 ----
     void tick(const FrameIn& frame_in,const kja_cb_k2& cb){
         if(GetCurrentThreadId()!=thread)return; // STUN01 player publication is independent of NPC takeover
         in=frame_in;combat_context=cb;
@@ -1555,10 +1602,12 @@ struct Runtime {
         npcr_world(cb.area_id,cb.player_id,in.equip_visit,in.loading);
         if (!hk47tactic_scope() || cb.area_id!=area || cb.player_id!=player ||
             cb.host_epoch!=hk47tactic.actor.host) { hk47tactic_stop(); hk47tactic={}; }
-        kja_mdbh13s1::player=cb.player_id; // MDBH13S1: concussion safety also with NPC takeover off
-        // CONSOLEFIX3: retire test-module authority BEFORE any native-round poll or grant on a load/scope change.
+        kja_mdbh13s1::player=cb.player_id; // Concussion safety also with NPC takeover off
+        // Retire test-module authority BEFORE any native-round poll or grant on a load/scope change.
         if(in.loading||cb.area_id!=area||cb.player_id!=player)kja_consolefix3_bind::clear();
         hk47_poll_grant(cb.area_id,cb.host_epoch);
+        wristbolt57_poll(cb.area_id); // One-time kja_bhrocket upgrade (bolt 324 / stun 116), Classic and JKA
+        hklock57_party_poll(cb.area_id); // HK-47's built-in utility in Classic and JKA
         native09_poll();
         devices08.begin(cb.area_id,cb.host_epoch,enabled&&!faulted&&(droid53_abilities||legacy_device_policy08())&&
             in.requested&&in.action&&!in.loading&&!in.paused&&!in.gui&&in.focus&&!in.scripted);
@@ -1572,11 +1621,11 @@ struct Runtime {
         if(kja_npc::read(mapping.data->ja,j)){stamp();peer=j;peer_fresh=kja_npc::fresh(peer.qpc,now_qpc,freq);}else ++torn;
         if(seat_host02 && seat_host02!=cb.host_epoch)release_all_scene_safe(KJA_NPC_R_LOAD);
         const bool scope_changed02=cb.area_id!=area||cb.player_id!=player;
-        if(!in.brief)brief_told53=false; // ENEMYKEEP53: one log line per interaction
+        if(!in.brief)brief_told53=false; // One log line per interaction
         if(in.loading||scope_changed02)
             release_all_scene_safe(in.loading||cb.area_id==area?KJA_NPC_R_LOAD:KJA_NPC_R_AREA);
         else if(!in.requested||!in.action||in.scripted){
-            if(in.brief&&in.action){ // FOLLOWKEEP50: allies stay through a door / use; ENEMYKEEP53: enemies too
+            if(in.brief&&in.action){ // Allies stay through a door / use; Enemies too
                 if(!keep_brief53)release_enemies50(in.scripted?KJA_NPC_R_SCRIPTED:KJA_NPC_R_LIVE_OFF);
                 else if(!brief_told53){brief_told53=true;int n=0;
                     for(int i=0;i<int(KJA_NPC_SLOTS);++i)if(owning(owner.slot[i].state)&&!kja_companion::ally(slot[i].grant))++n;
@@ -1590,8 +1639,8 @@ struct Runtime {
         kja_eai05_k2::rt.motion.begin(cb.host_epoch,peer.producer_session,frame,now_qpc,freq,in.paused,
             enabled&&!faulted&&!in.loading&&in.requested&&in.action&&!in.gui&&in.focus&&!in.scripted);
         kja_companion_native::snapshot_ready=enabled&&allies&&peer_fresh&&peer.reserved[0]==kja_companion::Capability;
-        // Review (rule 8 fail-closed): install() refusal (L3 0x00565310 / L5 / L7 bytes, attack_gate, pose) or npc_takeover=0
         // leaves enabled=false. Track area/player for the STUN01 player profile only; no NPC grant/upkeep/cast/native work.
+
         if(!enabled){area=cb.area_id;player=cb.player_id;return;}
         // Retire the old area before reading the current actor; never admit on the prior module key.
         if(in.loading){release_all(KJA_NPC_R_LOAD);module[0]=0;}
@@ -1616,7 +1665,7 @@ struct Runtime {
             compfollow_session=peer.producer_session;
             compfollow_host=cb.host_epoch;
         }
-        mdbh_begin(cb); // MDBH13S1: invalidate pending item requests on load/host/area/gate changes
+        mdbh_begin(cb); // Invalidate pending item requests on load/host/area/gate changes
         const bool peer_ok02=peer_fresh&&kja_enemy_ownership::peer_live(peer,seat_session02,seat_host02,now_qpc,freq);
         for(int i=0;i<int(KJA_NPC_SLOTS);++i){
             if(!owner.busy(i))continue;
@@ -1641,7 +1690,7 @@ struct Runtime {
             const bool spawn_echo=owner.slot[i].spawn_echo;
             const uint64_t seat_since = owner.slot[i].since_ms;
             const uint64_t stale_since = owner.slot[i].stale_since_ms;
-            const Step e=owner.step(i,st,ms(),in.gui||in.paused||!in.focus); // M1FIX B6 (Claude 2026-10-05): same condition as owner.hold()
+            const Step e=owner.step(i,st,ms(),in.gui||in.paused||!in.focus); // Same condition as owner.hold
             SlotRt& r=slot[i];
             kja_npc_grant key{};owner.publish(i,key);
             r.active_echo=st&&kja_npc::echoes(*st,key)&&st->state==KJA_NPC_JA_ACTIVE;
@@ -1659,8 +1708,8 @@ struct Runtime {
                         log("DROIDBEH53 %s id=%08x",kja_droid53::event_name[n],key.object_id);
                     }
                 }
-                // Claude 2026-10-04 (live): the first ACTIVE frames can carry JA's render origin (0,0,0) for a fresh entity;
                 // writing it moved the Sith ~45 m and CB01 dropped him (release reason=range). Accept only plausible steps.
+
                 const bool fin=kja_cb::finite(st->feet)&&std::isfinite(st->yaw);
                 const float jx=st->feet.x-r.feet.x,jy=st->feet.y-r.feet.y,jz=st->feet.z-r.feet.z;
                 const bool grip_required=gripctrl_transform_required&&gripctrl_transform_required(i);
@@ -1715,7 +1764,7 @@ struct Runtime {
             if(e==ST_FREED){
                 npcr_note_release(prior_key,st);
                 if(log&&s.debug)log("ENEMY01 slot=%d free (reason=%s)",i,reason_name(owner.slot[i].reason));
-                kja_eai05_k2::rt.freed(i,slot[i].grant.object_id,owner.slot[i].reason,owner,ms()); // ENEMYAI05 v002: >= 1.5 s regrant backoff
+                kja_eai05_k2::rt.freed(i,slot[i].grant.object_id,owner.slot[i].reason,owner,ms()); // 1.5 s regrant backoff
                 drop_handles(i);slot[i].grant.state=KJA_NPC_FREE;
             }
         }
@@ -1747,7 +1796,7 @@ struct Runtime {
                 peer.reserved[kja_npclease141::EchoFrame],peer.ja_frame,static_cast<unsigned long long>(peer.qpc));
             owner.recover_peer();
         }
-        if(kja_speeder40_state::tick)kja_speeder40_state::tick(&cb); // SPEEDER40: the scripted speeder boss moves every frame, JA mode or not
+        if(kja_speeder40_state::tick)kja_speeder40_state::tick(&cb); // The scripted speeder boss moves every frame, JA mode or not
         if(!faulted&&peer_ok02&&suppression_scope02&&suppression_scope02())consider(cb);
         else hunterScope142(cb,faulted?"runtime_fault":!peer_ok02?"peer_not_live":"suppression_scope");
         fault_check("grant");
@@ -1820,6 +1869,33 @@ struct Runtime {
             !(r->status.flags&KJA_NPC_S_ATTACKING)&&kja_follow::status_enemy_m(r->status.reserved[2])<0.f;
         else available=available&&!f.combat_state&&
             (f.head==HEAD_EMPTY||f.head==0x37||f.head==0x3d||f.head==0x40);
+        // Owned companion Stalled (GH29 231tel Bao-Dur NAV|Stalled): log refused gates; stall override.
+        static uint32_t f59_id[3]{}; static uint64_t f59_since[3]{}, f59_log[3]{}, f59_wlog[3]{}, f59_olog[3]{};
+        bool f59_track=false; float f59_gap=-1.f;
+        if(owned&&r&&(kja_follow::status_branch(r->status.reserved[2])&kja_compfollow_wire::Stalled)){
+            nat::Facts f59p{};
+            if(nat::facts(player,f59p,false)&&f59p.area==area&&kja_cb::finite(f59p.feet)&&kja_cb::finite(f.feet))
+                f59_gap=kja_comp13n::dist(follow_point(f59p.feet),follow_point(f.feet));
+            f59_track=f59_gap>=kja_comp13n::cfg.stuck_min_m;
+        }
+        if(!f59_track)f59_id[index]=0u; else if(f59_id[index]!=id){f59_id[index]=id;f59_since[index]=ms();}
+        if(f59_track&&!available){
+            const bool f59_safe=in.follow_ground&&f.valid&&f.area==area&&f.hp>0&&f.commandable>=1&&!f.scripted_queue&&
+                f.dialog_owner==DIALOG_NONE&&!ordered&&owner.slot[slot_index].state==KJA_NPC_OWNED&&!r->cast.active&&
+                !kja_stun::held(r->effects.mask)&&!(r->status.flags&KJA_NPC_S_ATTACKING)&&
+                kja_follow::status_enemy_m(r->status.reserved[2])<0.f;
+            const bool f59_due=ms()-f59_since[index]>=kja_comp13n::cfg.follow59_ms;
+            if(log&&ms()-f59_log[index]>=5000){f59_log[index]=ms();
+                log("FOLLOW59 v001 stalled_refused id=%08x gap_m=%.2f br=%u gnd=%d valid=%d area=%d hp=%d cmd=%d sq=%d dlg=%d ord=%d st=%d echo=%d cast=%d stun=%d head=%x rel=%d defer=%d flags=%08x enemy_m=%.1f safe=%d due=%d ovr=%d",
+                    id,double(f59_gap),kja_follow::status_branch(r->status.reserved[2]),int(in.follow_ground),int(f.valid),int(f.area==area),
+                    int(f.hp>0),int(f.commandable),int(f.scripted_queue!=0),int(f.dialog_owner!=DIALOG_NONE),int(ordered),
+                    int(owner.slot[slot_index].state),int(r->active_echo),int(r->cast.active),int(kja_stun::held(r->effects.mask)),
+                    unsigned(f.head),int(classify_head(f.head,false,false,cfg.lists,f.scripted_queue)==H_RELEASE),
+                    int(cfg.lists.native_defer.has(f.head)),unsigned(r->status.flags),double(kja_follow::status_enemy_m(r->status.reserved[2])),
+                    int(f59_safe),int(f59_due),int(kja_comp13n::cfg.follow59));}
+            if(kja_comp13n::cfg.follow59&&f59_safe&&f59_due){available=true;
+                if(log&&ms()-f59_olog[index]>=2000){f59_olog[index]=ms();log("FOLLOW59 v001 stalled_override id=%08x gap_m=%.2f",id,double(f59_gap));}}
+        }
         nat::Facts pf{};
         if(available)available=nat::facts(player,pf,false)&&pf.area==area&&
             kja_cb::finite(pf.feet)&&kja_cb::finite(f.feet)&&std::isfinite(pf.yaw)&&
@@ -1831,10 +1907,10 @@ struct Runtime {
             (kja_follow::status_branch(r->status.reserved[2])&kja_compfollow_wire::Stalled);
         const bool over_leash=available&&gap>=c13.far_m;
         const uint8_t why=stuck?1u:over_leash?2u:0u;
-        if(!compfollow_recovery.time_to_recover(index,id,why,ms(),stuck?c13.stuck_ms:c13.far_ms)||
-            !in.follow_view.hides(follow_point(f.feet))||!kja_stealth_runtime::can_own(combat_context,id,true))return false;
+        const bool f59_t=compfollow_recovery.time_to_recover(index,id,why,ms(),stuck?c13.stuck_ms:c13.far_ms); /* Same order */
+            const bool f59_h=f59_t&&in.follow_view.hides(follow_point(f.feet));const bool f59_c=f59_h&&kja_stealth_runtime::can_own(combat_context,id,true);if(f59_track&&why&&!f59_c&&log&&ms()-f59_wlog[index]>=5000){f59_wlog[index]=ms();log("FOLLOW59 v001 recover_wait id=%08x why=%u gap_m=%.2f ttr=%d hides=%d can_own=%d",id,unsigned(why),double(f59_gap),int(f59_t),int(f59_h),int(f59_c));}if(!f59_c)return false;
         kja_vec3 target{},placed{};
-        if(!comp13n_destination(id,pf,target)||nat::faulted)return false;
+        if(!comp13n_destination(id,pf,target)||nat::faulted){  if(f59_track&&log&&ms()-f59_wlog[index]>=5000){f59_wlog[index]=ms();log("FOLLOW59 v001 no_destination id=%08x gap_m=%.2f faulted=%d",id,double(f59_gap),int(nat::faulted));}return false;}
         // The ordinary exact-owner release retires JA first. Native placement is a separate checked step.
         if(owned)release(slot_index,KJA_NPC_R_RANGE);
         const bool ok=!nat::faulted&&nat::place(id,target,pf.yaw,false,placed);
@@ -1856,9 +1932,9 @@ struct Runtime {
     }
     void upkeep(int i){
         SlotRt& r=slot[i];const uint32_t id=owner.slot[i].object_id;
-        // c007 review fix H1 (Claude 2026-10-06): stealth ownership loss is judged only on live frames with a fresh JA peer
-        // (kja_stealth_runtime::evaluable()). Paused/menu/unfocused frames and a stale/handshake ack keep the slot, so the
-        // B6 HOLD below and a GRIP02 suspension (director decision G1) survive a pause.
+        // (kja_stealth_runtime::evaluable). Paused/menu/unfocused frames and a stale/handshake ack keep the slot, so the
+        // B6 HOLD below and a GRIP02 suspension survive a pause.
+
         if(kja_stealth_runtime::upkeep_release(combat_context,unsigned(i),r.grant,
             [&]{return kja_stealth_runtime::can_own(combat_context,id,kja_companion::ally(r.grant));})){
             ++kja_stealth_runtime::releases;
@@ -1886,7 +1962,7 @@ struct Runtime {
                     DroidChurnSite::here(),"native_script_queue");return; // preserve entire queue, including waits/barks before its script
         }
         if(kja_companion::ally(r.grant)){
-            // PT6 FOLLOW01/FOLLOW02 (Claude 2026-10-05): per-member follow radius (was formation_cm) and the party nibble;
+            // Per-member follow radius (was formation_cm) and the party nibble.
             // one line when the radius or the member index changes (Tab, roster change). Mirror flips log at npc_debug only.
             {const uint32_t slot_cm=kja_tame_native::member(id)?400u:kja_companion_native::follow_slot_cm(id,s.follow_step_cm,s.follow_min_cm)&0xffffu;
              const uint8_t bits=uint8_t(kja_follow::party_bits(kja_companion_native::party_index(id),kja_companion_native::mirrored()));
@@ -1894,7 +1970,7 @@ struct Runtime {
                  if(r.follow_pending)++r.follow_log_suppressed;r.follow_pending=true;
              }
              r.slot_cm=slot_cm;r.party_bits=bits;if(!ride02BeastBody(r.grant))r.grant.flags=(r.grant.flags&0xffffu)|(slot_cm<<16);flush_follow(i);}
-            const uint32_t why=kja_companion::release_reason((in.requested||in.brief)&&in.action, // FOLLOWKEEP50
+            const uint32_t why=kja_companion::release_reason((in.requested||in.brief)&&in.action,
                 (in.scripted&&!in.brief)||f.dialog_owner!=DIALOG_NONE,f.area!=area,
                 allies&&ally_member(id,r),id==player,f.hp>0,r.distance<=s.grant_range);
             if(why){release(i,why);return;}
@@ -1911,7 +1987,7 @@ struct Runtime {
                 release_loadout(i,resolved.ok()?"upkeep_appearance_stamp":"upkeep_appearance_unresolved",c);return;
             }
         }
-        const bool keep50=in.brief&&(keep_brief53||kja_companion::ally(r.grant)); // FOLLOWKEEP50, ENEMYKEEP53
+        const bool keep50=in.brief&&(keep_brief53||kja_companion::ally(r.grant));
         if((!in.requested&&!keep50)||!in.action){release(i,KJA_NPC_R_LIVE_OFF);return;}
         if(in.scripted&&!keep50){testfix12l_candidate(id,"release:scene",true);release(i,KJA_NPC_R_SCRIPTED);return;}
         if(f.dialog_owner!=DIALOG_NONE){testfix12l_candidate(id,"release:dialog_owner",true);
@@ -1925,9 +2001,9 @@ struct Runtime {
         if(nat::loadout(id,load)&&(load.right.object_id!=r.grant.right.object_id||load.left.object_id!=r.grant.left.object_id
             ||load.right.weapon_class!=r.grant.right.weapon_class||load.left.weapon_class!=r.grant.left.weapon_class)){release_loadout(i,"upkeep_hands",c);return;}
         owner.hold(i,in.gui||in.paused||!in.focus);
-        sample_slot(i,c); // STUN01: sample BEFORE uncommandable/queue handling, not last frame's mask.
+        sample_slot(i,c); // Sample BEFORE uncommandable/queue handling, not last frame's mask.
         droidgear53_upkeep(i,c,f);
-        if(try_mdbh(i,c,f))return; // MDBH13S1: finite native inventory, party and enemies
+        if(try_mdbh(i,c,f))return; // Finite native inventory, party and enemies
         if(regular_droid_try_stun(i,c,f)||(!droidlive53_ability(i)&&try_device08(i,c,f)))return;
         // Do not erase a native device queued between frames. Yield before RunActions executes it.
         const auto& policy=actor_config(r.grant.object_id,kja_companion::ally(r.grant)).profiles[r.profile];
@@ -1962,9 +2038,9 @@ struct Runtime {
         // ScriptEndRound ownership is evaluated at the retail call sites. No timer embargo survives a lease.
         if(!native09&&!kja_companion::ally(r.grant)&&!effect&&ms()-r.refresh_ms>=2000){r.refresh_ms=ms();nat::set_combat(c,1);} // keeps +0x524 from timing out
         if(owner.slot[i].state==KJA_NPC_OWNED&&r.active_echo&&r.have_transform){
-            if(trig01_move)trig01_move(id,c,r.feet,kja_companion::ally(r.grant)); // TRIG01 v001: K2 subarea update, then the commit
+            if(trig01_move)trig01_move(id,c,r.feet,kja_companion::ally(r.grant)); // K2 subarea update, then the commit
             nat::write_server(c,r.feet,r.yaw);}
-        if(kja_companion::ally(r.grant)&&(r.grant.right.weapon_class==KJA_W_SABER||r.grant.right.weapon_class==KJA_W_SHORT)){ // M1FIX B17: was !=STAFF
+        if(kja_companion::ally(r.grant)&&(r.grant.right.weapon_class==KJA_W_SABER||r.grant.right.weapon_class==KJA_W_SHORT)){ // Was !=STAFF
             const auto& forms=ally_cfg.profiles[r.profile].form_styles;
             for(int z=0;z<forms.n;++z)if(forms.key[z]==f.form){r.grant.saber_style=forms.val[z];r.grant.styles_known=uint8_t(1u<<forms.val[z]);}
         }
@@ -2043,7 +2119,7 @@ struct Runtime {
                 ++casts_refused;reply(p,KJA_NPC_C_REFUSED_STATE,fc.fp);continue;}
             if(nat::flush_round(cr))++flushes;
             p.active=true;p.t_queued=ms();p.fp_at_queue=fc.fp;p.window_ms=nat::window_ms(pk.spell)+500;
-            slot[i].cast=p; // pending BEFORE the native call: L3 must pass this (caster, spell), incl. case 9 re-entry
+            slot[i].cast=p; // pending BEFORE the native call: L3 must pass this (caster, spell), incl. Case 9 re-entry
             const int result=nat::add_cast(c.caster,pk.spell,pk.cls,c.target,s.cast_direct);
             if(result<=0){slot[i].cast.active=false;++casts_refused;reply(p,uint16_t(result<0?KJA_NPC_C_FAULT:KJA_NPC_C_REFUSED_STATE),fc.fp);
                 if(suppression_slot02(c.caster,cr)==i&&audit_suppression02(i,c.caster,"cast_failed")&&nat::flush_round(cr))++flushes;continue;}
@@ -2053,7 +2129,7 @@ struct Runtime {
         }
         out.ack_session=casts.session;out.ack_cast=casts.sequence;
     }
-    // M1FIX B9 (Claude 2026-10-05): one refusal line per creature per reason change (same reason re-logged after relog_ms,
+    // One refusal line per creature per reason change (same reason re-logged after relog_ms.
     // 0 = only on change), npc_debug only. Same text as before so the plan_UA "not granted: <name>" counters keep working.
     bool refusal(uint32_t id,uint32_t why,float dist,int cmd,uint32_t head,int combat,uint32_t relog_ms=10000){
         testfix12l_candidate(id,skip_name(why));
@@ -2062,7 +2138,7 @@ struct Runtime {
         return true;
     }
     void consider(const kja_cb_k2& cb){
-        Gates g{};g.takeover=enabled&&s.takeover;if(!g.takeover){hunterScope142(cb,"takeover_disabled");return;} // review: live enable, before any native read
+        Gates g{};g.takeover=enabled&&s.takeover;if(!g.takeover){hunterScope142(cb,"takeover_disabled");return;}
         g.module=module_ok();g.requested=in.requested;g.action=in.action;
         g.cb_active=(cb.flags&KJA_CB_ENABLED)&&(cb.flags&KJA_CB_NATIVE_DAMAGE);g.faulted=faulted;g.disabled=owner.disabled;
         g.scripted=in.scripted||in.loading||in.gui||in.paused||!in.focus;
@@ -2082,7 +2158,7 @@ struct Runtime {
             (peer.reserved[2]&kja_compfollow_wire::TrailClear)&&
             kja_comp13n::dist(follow_point(pf.feet),follow_point(in.follow_feet))<=.85f)
             compfollow_recovery.observe(area,player,follow_point(in.follow_feet),ms());
-        if(area!=why_area){why_area=area;why_memo.clear();} // M1FIX B9: ids are per area
+        if(area!=why_area){why_area=area;why_memo.clear();} // Ids are per area
         // Sort snapshots by allies, distance, then stable ID. Snapshot enumeration is not priority.
         uint32_t order[KJA_CB_ENTITIES]{};uint32_t count=std::min(cb.entity_count,uint32_t(KJA_CB_ENTITIES));
         auto priority=[&](const kja_cb_entity& e){const float x=e.feet.x-pf.feet.x,y=e.feet.y-pf.feet.y,z=e.feet.z-pf.feet.z;
@@ -2116,7 +2192,7 @@ struct Runtime {
             if(hk47_blocks(e.object_id,e.generation)){blocked142("hk47_item_busy");continue;} // Preserve the native item action after release.
             if(mdbh_blocks(e.object_id,e.generation)){blocked142("native_item_busy");continue;} // native item/pull lease
             const float ex=e.feet.x-pf.feet.x,ey=e.feet.y-pf.feet.y,ez=e.feet.z-pf.feet.z,d2=ex*ex+ey*ey+ez*ez; // cheap pre-filter, no native reads
-            // M1FIX B9 (Claude 2026-10-05): every early skip below is named through refusal() (was a silent continue).
+            // Every early skip below is named through refusal (was a silent continue).
             if((e.flags&kja_companion::Party)&&comp13n_live()){
                 nat::Facts candidate{};
                 if(nat::facts(e.object_id,candidate,false)&&comp13n_recover(e.object_id,-1,candidate))continue;
@@ -2130,7 +2206,7 @@ struct Runtime {
                 refusal(e.object_id,W_ALLY_GATE,std::sqrt(d2),-1,HEAD_EMPTY,1);continue;}
             Candidate c{};c.id=e.object_id;c.in_snapshot=true;c.alive=e.hp>0;c.hostile=true;
             if(!nat::facts(e.object_id,f,false)){blocked142("facts");refusal(e.object_id,W_NO_FACTS,std::sqrt(d2),-1,HEAD_EMPTY,-1);continue;}
-            if(f.hp<=0){blocked142("dead");refusal(e.object_id,W_DEAD,std::sqrt(d2),f.commandable,f.head,f.combat_state,0);continue;} // Claude 2026-10-04: live HP, not the snapshot's (dead re-grant)
+            if(f.hp<=0){blocked142("dead");refusal(e.object_id,W_DEAD,std::sqrt(d2),f.commandable,f.head,f.combat_state,0);continue;}
             const auto sion_decision=kja_sion01_native::inspect(e.object_id,f.hp,module);
             if(sion_decision!=kja_sion01::Floor::none){
                 if(sion_decision==kja_sion01::Floor::start)kja_sion01_native::revive(e.object_id);
@@ -2144,17 +2220,18 @@ struct Runtime {
             const float ox=f.feet.x-pf.feet.x,oy=f.feet.y-pf.feet.y,oz=f.feet.z-pf.feet.z;c.distance=std::sqrt(ox*ox+oy*oy+oz*oz);
             uint32_t classes[8]{};const int nclasses=nat::classes(e.object_id,classes,8);
             char tag[32]{};kja_companion_native::tag(e.object_id,tag);
-            if(kja_speeder40_state::tagged(tag)){blocked142("speeder40");continue;} // SPEEDER40: a scripted vehicle, never a JA grant
+            if(kja_speeder40_state::tagged(tag)){blocked142("speeder40");continue;} // A scripted vehicle, never a JA grant
+            if(!_stricmp(tag,"kja_acpt_walker")){blocked142("walker57");continue;} // Stock K2 AI + host JKA attacks (speeder40_runtime walker57j)
             if(scene_admit&&!scene_admit(module,tag)){blocked142("scene_actor");continue;}
             char label[128]{};kja_droid_native::appearance_label(nat::creature(e.object_id),label);
-            // KLORK2: these exact new identities fight using stock K2 AI until pack contact is qualified.
+            // These exact new identities fight using stock K2 AI until pack contact is qualified.
             {char klorModel[33]{};const uintptr_t klorBody=nat::creature(e.object_id);
              if(kja_dm01_k2::model_of(klorBody,klorModel)&&kja_klork2::native_identity(unsigned(kja_dm01_k2::appearance_row(klorBody)),label,klorModel,tag)){
                 if(refusal(e.object_id,E_PROFILE,c.distance,c.commandable,c.head,c.combat_state)&&log)
                     log("KLORK2 native_ai_retained=1 id=%08x appearance=%d model=%s tag=%s pack_brain=0",e.object_id,kja_dm01_k2::appearance_row(klorBody),klorModel,tag);
                 continue;
              }}
-            // BORHEK_NATIVE01: exact current unqualified Souls body stays with native K2.
+            // Exact current unqualified Souls body stays with native K2.
             // No JA grant/clear/flush/suppression or humanoid brawler fallback.
             if(!_stricmp(label,"KJA_Creature_Borhek_S2_Current")&&!_stricmp(tag,"KJA_S2_OWNED")){
                 char nativeModel[33]{};const bool identity=kja_dm01_k2::model_of(nat::creature(e.object_id),nativeModel)&&!_stricmp(nativeModel,"c_borhek");
@@ -2163,15 +2240,22 @@ struct Runtime {
                 continue; // missing/wrong model also never falls through to a humanoid grant; remains a held test entry
             }
             const bool loaded=nat::loadout(e.object_id,load);
+            // A hostile HK-50 / HK-51 with an empty hand is armed before its profile is chosen.
+            if(loaded&&!ally&&hkfull57_on&&hkfull57_arm(e.object_id,e.generation,label,tag,load))nat::loadout(e.object_id,load);
+            // A generic bounty hunter is fitted with the NPC wrist devices first (HEAVY57 then sees the wrist gear).
+            if(loaded&&!ally&&boba57_arm(e.object_id,label,tag,"jka"))nat::loadout(e.object_id,load);
+            // A hostile blaster trooper may take a heavy repeater before its profile is chosen (rolled once per area).
+            if(loaded&&!ally&&heavy57_arm(e.object_id,label,tag,load,"jka"))nat::loadout(e.object_id,load);
             if(loaded){
                 if(!ally&&npcr_wait_for_item(e.object_id,e.generation,load))continue;
                 profile=summon50?(summon50_loadout(load)?summon50_profile:-1):
                     kja_enemy_cfg::select_profile(actor_config(e.object_id,ally),load.right.weapon_class,load.left.weapon_class,tag,classes,nclasses,label);
+                if(ally&&profile<0&&!summon50)profile=comp55_default(e.object_id,load.right.weapon_class,load.left.weapon_class,tag,classes,nclasses,label);
                 if(!ally)profile=kja_eai06::select_profile(cfg,kja_eai05_k2::rt.cfg,
                     unsigned(kja_dm01_k2::appearance_row(nat::creature(e.object_id))),load.right.weapon_class,load.left.weapon_class,tag,classes,nclasses,label);
                 if(!ally&&!kja_eai05_k2::rt.enabled&&profile>=0&&kja_dm01_k2::rt.legacy_refused(e.object_id,label,cfg.profiles[profile],load))profile=-1; // DROIDMELEE01 legacy G0
-                // ENEMYAI05: non-humanoids never take a humanoid melee profile (brawler/melee_*); label first, then live loadout.
-                if((!ally||kja_tame_native::member(e.object_id))&&kja_eai05_k2::rt.enabled){bool defer5=false; // v002: per-frame budget of uncached decisions (perf)
+                // Non-humanoids never take a humanoid melee profile (brawler/melee_*); label first, then live loadout.
+                if((!ally||kja_tame_native::member(e.object_id))&&kja_eai05_k2::rt.enabled){bool defer5=false; // Per-frame budget of uncached decisions (perf)
                     const auto d5=kja_eai05_k2::rt.decide(e.object_id,label,tag,load,cb,cfg,profile,f.feet.x,f.feet.y,f.feet.z,ms(),false,&defer5);
                     if(defer5){blocked142("brain_budget");continue;}
                     if(!ally&&(nat::is_enemy(e.object_id,player)||nat::is_enemy(player,e.object_id))){
@@ -2180,7 +2264,7 @@ struct Runtime {
                     }
                     if(d5.kind==kja_eai05_cfg::D_KEEP_K2)profile=-1;else if(d5.kind==kja_eai05_cfg::D_BRAIN)profile=kja_eai05_k2::rt.brain_profile;
                     else if(d5.kind==kja_eai05_cfg::D_RANGED)profile=d5.profile;}}
-            if(!ally&&profile>=0&&kja_lethality::melee.k2_fallback&&keep_k2_melee(e.object_id,label,cfg.profiles[profile]))profile=-1; // DAMAGE01 v004 melee_k2
+            if(!ally&&profile>=0&&kja_lethality::melee.k2_fallback&&keep_k2_melee(e.object_id,label,cfg.profiles[profile]))profile=-1;
             c.profile=profile>=0;
             const bool enrolled=testmap02::own(e.object_id,f.area,nat::creature(e.object_id),false)!=nullptr;
             const char* roleBlocked=nullptr;
@@ -2192,7 +2276,7 @@ struct Runtime {
             }
             if(enabled07&&!ally&&c.profile&&reoffer!=LoadoutOffer::choked&&kja_stun::held(read_effects(nat::creature(e.object_id)))){blocked142("held");continue;}
             const auto& p=(actor_config(e.object_id,ally)).profiles[profile>=0?profile:0];
-            // M1FIX B3 (Claude 2026-10-05): defer only while a native item/cast action is at the head (native_defer_actions,
+            // Defer only while a native item/cast action is at the head (native_defer_actions.
             // 0x2E/0x0F). cast_keep (0x3F combat, move/facing heads) silently vetoed every mining droid/HK in combat.
             const auto candidateKind07=kja_eai06::kind(unsigned(kja_dm01_k2::appearance_row(nat::creature(e.object_id))));
             const bool nativeMachine07=enabled07&&!ally&&p.ranged&&(candidateKind07==kja_eai06::Droid||
@@ -2208,7 +2292,7 @@ struct Runtime {
             if(kja_appear::active()&&c.profile){
                 const auto resolved=appearance(e.object_id,p,actor_config(e.object_id,ally),
                     summon50?summon50_type:arena&&testmap02::flyer(arena->role)?arena->carrier:nullptr);
-                if((arena&&(resolved.tier!=kja_appear::Tier::exact||resolved.model!=arena->model))||!kja_appear::qualify(c,resolved)){ // M1FIX B9: memoised (was an APPEAR01 refuse line every frame under debug)
+                if((arena&&(resolved.tier!=kja_appear::Tier::exact||resolved.model!=arena->model))||!kja_appear::qualify(c,resolved)){ // Memoised (was an APPEAR01 refuse line every frame under debug)
                     blocked142(arena&&(resolved.tier!=kja_appear::Tier::exact||resolved.model!=arena->model)?"candidate_pose_or_model":"appearance_qualify");
                     if(refusal(e.object_id,W_APPEAR,c.distance,c.commandable,c.head,c.combat_state))kja_appear::diagnostic(resolved);continue;}
                 kja_appear::candidate_diagnostic(resolved);
@@ -2249,22 +2333,22 @@ struct Runtime {
             c.slot_free=free_slot>=0;
             bool transform_only=false;
             const Ineligible why=eligible(g,c,cfg.lists.release,s.grant_range,s.engage_range,transform_only);
-            if(why!=E_OK){ // M1FIX B9: per-id memo (was one global last_ineligible)
+            if(why!=E_OK){ // Per-id memo (was one global last_ineligible)
                 blocked142(skip_name(why),free_slot);
                 if(c.distance<=s.grant_range)refusal(e.object_id,uint32_t(why),c.distance,c.commandable,c.head,c.combat_state);
                 continue;
             }
-            why_memo.forget(e.object_id); // M1FIX B9: a refusal after this grant/release logs again
+            why_memo.forget(e.object_id); // A refusal after this grant/release logs again
             grant(free_slot,e.object_id,e.generation,profile,transform_only,c.distance,ally,loadout_reoffer);
             if(nat::faulted)return;
         }
     }
-    // ---- after CB01: range/hostility, effects, HP drops, player profile, publish ----
+    // after CB01: range/hostility, effects, HP drops, player profile, publish ----
     void post_combat(const kja_cb_k2& cb){
         if(GetCurrentThreadId()!=thread||!frame_ok)return;
         stamp();
         testfix12l_watch(); // read-only bounded follow-up, including actors absent from the CB01 snapshot
-        for(int i=0;enabled&&i<int(KJA_NPC_SLOTS);++i){ // review: slot work only when enabled; player + empty grants still publish
+        for(int i=0;enabled&&i<int(KJA_NPC_SLOTS);++i){ // Player + empty grants still publish
             if(!owning(owner.slot[i].state)||faulted)continue;
             SlotRt& r=slot[i];const uint32_t id=owner.slot[i].object_id;
             const uintptr_t c=nat::creature(id);if(!same_grant_body(i,c))continue;
@@ -2273,7 +2357,7 @@ struct Runtime {
             if(f.hp<=0){r.grant.hp=f.hp;release(i,KJA_NPC_R_DEATH,false,{"hp,last_damager",f.hp,f.last_damager},
                 DroidChurnSite::here(),"post_combat_hp");continue;}
             if(owner.slot[i].state==KJA_NPC_OWNED&&(cb.flags&KJA_CB_ENABLED)){
-                if(!snapshot_entity(cb,id)){ // Claude 2026-10-04: tolerate short gaps (one bad frame released the Sith live)
+                if(!snapshot_entity(cb,id)){
                     if(++r.missing>=15){if(log)log("ENEMY01 slot=%d id=%08x absent from CB01 list %u frames feet=(%.2f,%.2f,%.2f)",i,id,r.missing,f.feet.x,f.feet.y,f.feet.z);
                         release(i,KJA_NPC_R_RANGE);continue;}
                 }else r.missing=0;
@@ -2288,7 +2372,7 @@ struct Runtime {
             r.explained=0;r.grant.hp=f.hp;r.grant.max_hp=f.max_hp;r.grant.fp=f.fp;r.grant.max_fp=f.max_fp;
         }
         fault_check("post_combat");
-        // Player profile (design 6.2): the same saber_skill() as the NPCs.
+        // Player profile (design 6.2): the same saber_skill as the NPCs.
         if(cb.host_epoch!=player_rev_epoch){player_rev_epoch=cb.host_epoch;player_effects.revision=0;}
         if(player!=NONE&&!faulted&&(frame%30==0||!player_profile)){player_profile=true;
             uint16_t wanted[96]{};int nw=0;for(int k=0;k<cfg.def_feats.n&&nw<38;++k)wanted[nw++]=uint16_t(cfg.def_feats.key[k]);
@@ -2302,31 +2386,31 @@ struct Runtime {
         fault_check("player");
         out.reserved[0]=allies?kja_companion::Capability:0;
         out.reserved[1]=allies&&kja_companion_native::solo();out.reserved[2]=allies?kja_companion_native::follow_cm():0;
-        // PT6 FOLLOW02 (Claude 2026-10-05): reserved[3] = per-slot party nibbles (kja_follow::slot_bits: bits 0-1 member
+        // Reserved[3] = per-slot party nibbles (kja_follow::slot_bits: bits 0-1 member
         // index, bit 2 mirrored) for the JA trail controller; 0 = unknown (JA nearest-slot fallback).
         {uint32_t w=0;for(int i=0;allies&&i<int(KJA_NPC_SLOTS);++i)if(owning(owner.slot[i].state)&&kja_companion::ally(slot[i].grant))
             w=kja_follow::with_slot_bits(w,unsigned(i),slot[i].party_bits);out.reserved[3]=w;}
-        // PT6 FOLLOW01 (Claude 2026-10-05): text follow_cm -> range_cm (it is the party range, not the ally radius; nothing greps it).
+        // Text follow_cm -> range_cm (it is the party range, not the ally radius; nothing greps it).
         if(allies&&(out.reserved[1]!=comp_solo||out.reserved[2]!=comp_follow_cm)){comp_solo=out.reserved[1];comp_follow_cm=out.reserved[2];
-            if(log)log("COMP01 solo=%d range_cm=%u",int(comp_solo),comp_follow_cm);} // M1FIX B20 (Claude 2026-10-05): telemetry on change only
+            if(log)log("COMP01 solo=%d range_cm=%u",int(comp_solo),comp_follow_cm);} // Telemetry on change only
         out.host_epoch=cb.host_epoch;out.qpc=now_qpc;out.area_id=area;out.player_id=player;out.k2_frame=frame;
         out.flags=KJA_NPC_K_ACTIVE_BUFFS|(enabled&&!faulted&&!owner.disabled?KJA_NPC_K_ENABLED:0)|(s.force?KJA_NPC_K_FORCE:0)
             |(s.player_levels?KJA_NPC_K_PLAYER_LEVELS:0)|(faulted?KJA_NPC_K_FAULTED:0)
             |(owner.disabled?kja_npclease141::Quarantine:0);
         out.flags|=droid53_behavior;
         out.flags|=droidlive53_control;
-        if(droidclose53_on && droidai53_on)out.flags|=0x8000u; // DROIDCLOSE53
+        if(droidclose53_on && droidai53_on)out.flags|=0x8000u;
         if(droidai53_on)out.flags|=kja_droidai53::Enabled;
         out.player.level=player_level;out.player.saber_defense=player_def;out.player.saber_offense=player_off;
         out.player.spskill=cfg.spskill;out.player.effects=player_effects.mask;out.player.effects_revision=player_effects.revision;
-        // DAMAGE01 v003: JA lethality levers (K2 parry, exact aim, lead) in the frozen profile's spare byte 7 (0 = v015 behaviour).
+        // JA lethality levers (K2 parry, exact aim, lead) in the frozen profile's spare byte 7.
         out.player.reserved8=kja_lethality::ja_bits(kja_lethality::cfg);
         npcr_frame(); // May release an old weapon grant before publication.
         out.grant_count=owner.count();out.ack_session=casts.session;out.ack_cast=casts.sequence;
-        for(int i=0;enabled&&!faulted&&i<int(KJA_NPC_SLOTS);++i)if(owning(owner.slot[i].state)&&kja_eai05::tagged(slot[i].grant)){ // ENEMYAI05
+        for(int i=0;enabled&&!faulted&&i<int(KJA_NPC_SLOTS);++i)if(owning(owner.slot[i].state)&&kja_eai05::tagged(slot[i].grant)){
             kja_eai05_k2::rt.refresh(i,slot[i].grant,ms(),player,player_level);}
         for(int i=0;enabled&&!faulted&&i<int(KJA_NPC_SLOTS);++i)kja_eai05_k2::rt.status(i,ms()); // per-slot status + the k2 perf line
-        if(grant_filter)for(int i=0;i<int(KJA_NPC_SLOTS);++i)grant_filter(i,slot[i].grant); // ECHANI01 v001: duel bits (melee grants only)
+        if(grant_filter)for(int i=0;i<int(KJA_NPC_SLOTS);++i)grant_filter(i,slot[i].grant); // Duel bits (melee grants only)
         for(int i=0;i<int(KJA_NPC_SLOTS);++i){owner.publish(i,slot[i].grant);out.grants[i]=slot[i].grant;
             auto& r=slot[i];
             if(owning(owner.slot[i].state)&&r.droidlive53_family) {
@@ -2355,12 +2439,12 @@ struct Runtime {
                       i,published.owner_epoch,published.npc_type,slot[i].profile);
         }
         kja_eai05_k2::rt.motion_publish(out.grants);
-        // LOG08 v001 (c008 A6): with grants the status line is unchanged (every 120 frames). With none (npc_debug only) it
-        // prints when the grant count drops to 0 and then once per 30 s (c007 v002: 2 idle lines per second).
+        // (c008 A6): with grants the status line is unchanged (every 120 frames). With none (npc_debug only) it
+        // prints when the grant count drops to 0 and then once per 30 s.
         static uint32_t log08_count=~0u;static uint64_t log08_idle_ms=0;
         const bool log08_print=frame%120==0&&log&&(out.grant_count||(s.debug&&(out.grant_count!=log08_count||now_ms-log08_idle_ms>=30000)));
         if(log08_print){log08_count=out.grant_count;if(!out.grant_count)log08_idle_ms=now_ms;}
-        if(log08_print)kja_dm01_k2::rt.status(); // DROIDMELEE01 v001 (only with [kja] capability)
+        if(log08_print)kja_dm01_k2::rt.status(); // (only with [kja] capability)
         if(log08_print&&s.debug&&now_ms-enemysweep09_status_at>=5000){
             enemysweep09_status_at=now_ms;
             for(int i=0;i<int(KJA_NPC_SLOTS);++i){
@@ -2382,7 +2466,7 @@ struct Runtime {
     }
     static constexpr bool slam270b_k1 = false;
     #include "slam270b_enemy_v001.inl"
-    // ---- render path (Rule R in every entry) ----
+    // render path (Rule R in every entry) ----
     bool resolve(int i,uintptr_t& c,uintptr_t& cc,uintptr_t& gob){
         c=nat::creature(owner.slot[i].object_id);cc=0;gob=0;
         if(!same_grant_body(i,c))return false;
@@ -2430,7 +2514,7 @@ struct Runtime {
         // until the pose cache matches this frame. A disconnected one-shot expires in the engine.
         if(!native.ready()){a.forget();r.pose.arms_on=false;return;}
         a.set_family(native,family);
-        // COMPAIM53 (Claude 2026-12-04, v0.2.6 item 3): t355fi K1, Canderous held the rifle aim with empty hands while holster13s1
+        // t355fi K1, Canderous held the rifle aim with empty hands while holster13s1
         // had his weapon away (npc_retail_arms now refuses then; the arms fade out through the tick below).
         {const bool away=weapon_away&&weapon_away(r.grant.object_id);
          if(away!=r.arms_away_logged){r.arms_away_logged=away;
@@ -2540,7 +2624,7 @@ struct Runtime {
             float render_yaw=loco_render(i,hold);
             if(held_slam_pose){
                 r.pose.blend=slam270b_body.peerShare;
-                // Legacy CHOKE1START .. CHOKE3 packets may still be buffered on the ownership edge.
+                // Legacy CHOKE1START.. CHOKE3 packets may still be buffered on the ownership edge.
                 const auto choke=[](int anim){return anim>=1318&&anim<=1322;};
                 if(!mix_slam||choke(r.pose.packet.torso_anim)||choke(r.pose.packet.legs_anim))r.pose.ready=false;
             }
@@ -2572,9 +2656,9 @@ struct Runtime {
         pose_shared=static_cast<const kja_pose_shared_v2*>(switch08::ipc::map_slot(pose_handle,pose_shared,FILE_MAP_READ,0,0,sizeof(kja_pose_shared_v2),"enemy_runtime_ENEMY01_v002.h:1429"));
         if(!pose_shared){CloseHandle(pose_handle);pose_handle=nullptr;return false;}return true;
     }
-    // FORCEANIM01 (Claude 2026-10-10): change-only NPC pose trace under npc_debug=1, after every prepare(). v017 never
-    // logged a refused prepare(), which hid the post-LIVEDROP Reject::epoch lock. One line per edge of (ready / reject
-    // reason), at most 64 per grant; paired, paired_cached and hold all count as ready and never log. render() is left
+    // Change-only NPC pose trace under npc_debug=1, after every prepare.
+    // logged a refused prepare, which hid the post-LIVEDROP Reject::epoch lock. One line per edge of (ready / reject
+    // reason), at most 64 per grant; paired, paired_cached and hold all count as ready and never log. render is left
     // byte-identical (the COMPANIM02 harness compiles an extracted copy of it against stubs).
     void pose_trace(int i){
         SlotRt& r=slot[i];const kja_npc_pose::Slot& p=r.pose;
@@ -2586,7 +2670,7 @@ struct Runtime {
             int(p.lease.epoch_due),p.lease.epoch,r.grant.owner_epoch,(unsigned long long)p.rejects,int(kja_npc_pose::stale_resume),
             ++r.pose_trace_lines==64?" (trace capped for this grant)":"");
     }
-    void prepare_pose(int i,bool hold){prepare_pose_once(i,hold);pose_trace(i);} // FORCEANIM01
+    void prepare_pose(int i,bool hold){prepare_pose_once(i,hold);pose_trace(i);}
     void prepare_pose_once(int i,bool hold){
         SlotRt& r=slot[i];
         if(!open_pose()||!kja_pose::header(*pose_shared)||pose_shared->entity_count<uint32_t(i+2)){
@@ -2650,7 +2734,7 @@ struct Runtime {
         fault_check("cull");
     }
     // Returns true when gob belongs to an owned slot this frame (body or attachment) and was handled.
-    // Native Animate may replace a body or detach a child after render().
+    // Native Animate may replace a body or detach a child after render.
     bool skin_body_current(int i,uintptr_t draw){
         auto& r=slot[i];
         const auto state=owner.slot[i].state;
@@ -2694,7 +2778,7 @@ struct Runtime {
         }
         return false;
     }
-    // ---- CB01 hooks ----
+    // CB01 hooks ----
     int route(const kja_cb_event& e,const kja_cb_k2& hb,const kja_loadout& gear,uint64_t now,uint64_t f,kja_cb::DamageRequest& req){
         for(int i=0;i<int(KJA_NPC_SLOTS);++i)if(original_throw_window(i)&&slot[i].grant.object_id==e.attacker)return 0; // K2 throw is the sole hit source
         if(external_clip_owner&&external_clip_owner(e.attacker))return 0; // discard generic/stale contacts; CR02 owns qualification and dry gate
@@ -2721,13 +2805,13 @@ struct Runtime {
         }
         if(kja_enemy02::tagged(e.reserved)){
             kja_npc_grant current[KJA_NPC_SLOTS]{};
-            // SlotRt state is authoritative even after a same-batch death/release. out can be one frame old.
+            // SlotRt state is authoritative even after a same-batch death/release. Out can be one frame old.
             for(unsigned i=0;i<KJA_NPC_SLOTS;++i){current[i]=slot[i].grant;owner.publish(i,current[i]);}
             if(!kja_companion::direction(hb,e.attacker,e.target)||!nat::is_enemy(e.target,e.attacker))return 0;
             return kja_enemy02::request(e,hb,current,now,f,req)?kja_companion::direction(hb,e.attacker,e.target):0;
         }
         if(e.reserved==kja_ranged02::BashTag)return ranged_bash_route(e,hb,now,f,req);
-        if(kja_eai05::contact(e)){ // ENEMYAI05: one committed brain strike -> at most one K2 roll (TEMPO01 still charges it)
+        if(kja_eai05::contact(e)){ // One committed brain strike -> at most one K2 roll (TEMPO01 still charges it)
             kja_npc_grant current[KJA_NPC_SLOTS]{};
             for(unsigned i=0;i<KJA_NPC_SLOTS;++i){current[i]=slot[i].grant;owner.publish(i,current[i]);}
             if(!nat::is_enemy(e.target,e.attacker)&&!nat::is_enemy(e.attacker,e.target))return 0;
@@ -2739,7 +2823,7 @@ struct Runtime {
             if(kja_enemy03::contact(e))return kja_enemy03::request(e,hb,current,now,f,req)?2:0;
             // Melee grants require the full-epoch ENEMY03 contact; no legacy bypass.
             for(const auto& g:current)if(g.object_id==e.attacker&&kja_enemy03::tagged(g))return 0;
-            for(const auto& g:current)if(g.object_id==e.attacker&&kja_eai05::tagged(g))return 0; // ENEMYAI05: brain contacts only
+            for(const auto& g:current)if(g.object_id==e.attacker&&kja_eai05::tagged(g))return 0; // Brain contacts only
             return request_incoming(e,hb,current,KJA_NPC_SLOTS,now,f,req)?2:0;
         }
         if(e.hand==KJA_NPC_HAND_KICK)return request_kick(e,hb,gear,now,f,req)?1:0;
@@ -2789,13 +2873,13 @@ inline bool runtime_move_owned(uintptr_t c){const uint32_t id=Runtime::id_of(c);
     return i>=0&&!runtime.stealth_handback02(i)&&(runtime.allies||runtime.native09_owned(id)||kja_mdcomp13s1::hold(c))&&
         runtime.audit_suppression02(i,id,"movement");}
 inline bool runtime_grenade_refused(uintptr_t c,uint32_t item){return runtime.nm_native_grenade_refused(c,item);}
-// ---- free-function adapters for the hooks (no captures) ----
+// free-function adapters for the hooks (no captures) ----
 inline bool hook_cast_refuse(uintptr_t c,uint32_t spell){return runtime.cast_refused(c,spell);}
 inline bool hook_endround_owned(uint32_t oid){return runtime.veto_npc02(nat::creature(oid),"endround_script");}
 inline bool hook_item_owned(uintptr_t c){return runtime.item_refused(c);}
 inline int hook_route(const kja_cb_event& e,const kja_cb_k2& h,const kja_loadout& g,uint64_t n,uint64_t f,kja_cb::DamageRequest& r){return runtime.route(e,h,g,n,f,r);}
 inline bool hook_owns_id(uint32_t id){return runtime.owns(id);}
-inline bool hook_humanoid_body(uint32_t id){return runtime.humanoid_body(id);} // DAMAGE01 v004
+inline bool hook_humanoid_body(uint32_t id){return runtime.humanoid_body(id);}
 inline uint32_t hook_generation(uint32_t id){return runtime.live()?runtime.generation(id):0;}
 inline uint32_t hook_base_item(uint32_t a,uint32_t h){return runtime.base_item(a,h);}
 inline bool hook_kick_damage(){return false;} // K-RE3 open: kick_damage=none (the d20 decides the knockdown, no HP)
@@ -2826,6 +2910,6 @@ inline void wire_cb01(){
     kja_cb_native::enemykit01_landed=[](uint32_t a,uint32_t b,uint32_t area,unsigned mask){
         runtime.enemykit01_hit(a,b,area,mask);
     };
-    kja_lethality::humanoid_body=hook_humanoid_body; // DAMAGE01 v004: ENEMY03 humanoid-only rolls without [kja] capability
+    kja_lethality::humanoid_body=hook_humanoid_body; // ENEMY03 humanoid-only rolls without [kja] capability
 }
 } // namespace kja_enemy

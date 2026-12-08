@@ -1,6 +1,6 @@
 void (*playerJetWristPose)(DWORD,DWORD,DWORD,DWORD)=nullptr;
 
-// Included inside bhgear02_host after readSlot(). All native calls run on the game thread.
+// Included inside bhgear02_host after readSlot. All native calls run on the game thread.
 struct WristTicket {
     DWORD pid=0, actor=0, area=0, epoch=0, profile=0, seq=0, kind=0, item=0;
     uintptr_t actorPtr=0, itemPtr=0, actionPtr=0;
@@ -43,7 +43,7 @@ void playergear256FinishLastUse(DWORD actor, DWORD area, DWORD epoch, Worn& worn
             playergear256::retainLastUse(age,inventory != 0,!inSlot,gone,true);
         if (!retain) return;
         // Complete the already-paid peer lease across native item destruction.
-        // New requests still resolve the exact item in calokit01Worn().
+        // New requests still resolve the exact item in calokit01Worn.
         (left ? worn.left : worn.right) = ticket.kind;
         worn.mask |= 1u << ticket.kind;
         if (ticket.livePose) worn.flameItem=ticket.item;
@@ -83,7 +83,9 @@ uintptr_t calokit01Worn(uintptr_t actor, DWORD gear, uint32_t rocketMode=0,bool 
     if (!inventory || !stats) return 0;
     using Slot = uintptr_t(__thiscall*)(uintptr_t,DWORD);
     auto item = readSlot(inventory,stats,slot,rejected,true)==gear ? reinterpret_cast<Slot>(0x6d0620)(inventory,slot) : 0;
-    if (!item && gear==bhwire::Flame && learned(stats,2,true)) item=allInOneWorn355(inventory); // WRISTALL355
+    if (!item && gear==bhwire::Flame && learned(stats,2,true)) item=allInOneWorn355(inventory);
+    if (!item && gear==bhwire::Bolt && learned(stats,3,true)) // The all-in-one's wrist blaster (324)
+        if (const auto all57=allInOneWorn355(inventory); all57 && wristProperty355(all57,bhwire::Bolt)>0) item=all57;
     if (!item) return 0;
     using CanUse = bool(__thiscall*)(uintptr_t,uintptr_t,int,int);
     if (!forDisplay && !reinterpret_cast<CanUse>(0x5d2f80)(actor,item,0,0)) return 0;
@@ -234,10 +236,11 @@ void direct355Frame() {
             const int index355=std::max(0,wristProperty355(ticket.itemPtr,ticket.kind));
             const bool all=allInOne355(ticket.itemPtr);
             const auto property=reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t,int)>(0x604260)(ticket.itemPtr,index355);
-            if (mounted<0) why="pose"; // WRISTFP355: a flame without an arm pose starts at the forearm
+            if (mounted<0) why="pose"; // A flame without an arm pose starts at the forearm
             else if (!property) why="property";
             else {
-                const bool finite=all || kja_cb_native::field<uint16_t>(property,6)==6u;
+                // The all-in-one's bolt is unlimited, as kja_bhbolt; rocket and flame keep their pools.
+                const bool finite=(all && ticket.kind!=bhwire::Bolt) || kja_cb_native::field<uint16_t>(property,6)==6u;
                 auto& pool=pools355(ticket.item);
                 auto& charges=all ? (ticket.kind==bhwire::Flame ? pool.flame : pool.rocket) : *reinterpret_cast<int*>(ticket.itemPtr+0x298);
                 if (finite && charges<=0) { why="empty"; stop=flamelive273::Stop::Empty; }
@@ -274,7 +277,7 @@ bool calokit01Schedule(WristTicket ticket) {
         if (!actor || !authorized(actor) || !calokit01_native::sameArea(actor,ticket.area)) return no(!actor?"actor":!authorized(actor)?"authorized":"area");
         using Find=uintptr_t(__thiscall*)(uintptr_t,uint32_t);
         const auto find=reinterpret_cast<Find>(0x53f560);
-        // Don't attach the ticket to a manual or older queued wrist activation.
+
         if (find(actor,0x2e)) return no("older_cast_queued");
         auto item=calokit01Worn(actor,ticket.kind,ticket.rocketMode);
         if (!item) return no("not_worn");
@@ -283,7 +286,7 @@ bool calokit01Schedule(WristTicket ticket) {
         ticket.item=wornId;
         ticket.actorPtr=actor;
         ticket.itemPtr=item;
-        // WRIST355: the native use-item action goes into the combat round instead of the action list (measured: no 0x2e
+        // The native use-item action goes into the combat round instead of the action list (measured: no 0x2e
         // action, the sabre is drawn, the charge is spent a round later). In live combat the wrist gear is an ability
         // now: the charge is taken here, as soon as the forearm pose is ready.
         ticket.actionPtr=0;

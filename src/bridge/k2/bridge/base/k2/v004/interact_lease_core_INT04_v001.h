@@ -1,34 +1,34 @@
-// INT04 (c009 round 15, Claude 2026-10-06): holstered-interaction hand-off policy. Pure and pointer-free (no native calls,
+// INT04: holstered-interaction hand-off policy. Pure and pointer-free (no native calls.
 // no Windows headers), so every rule here is tested offline (tests_INT04_v001.cpp).
 //
-// Director (Peragus commentary, candidate008): "after using the computer I'm frozen in JKA and have to toggle F10";
-// "every interaction pulls me out of JKA". Live log facts (20261006T142811_candidate008_v001): every INT03 issue
-// injected KJA_SCRIPT_APPROACH, so the DL13 Authority took the script hold (BLOCKED: the JA world paused, LIVEDROP,
+// Live log facts (20261006T142811_candidate008_v001): every INT03 issue
+// injected KJA_SCRIPT_APPROACH, so the DL13 Authority took the script hold (BLOCKED: the JA world paused, LIVEDROP.
 // FPV01 hand-off) and handed back through the strict acknowledgement or its 1.5 s fallback. The fallback forced the
 // resume even when JA said its hull was not clear (miss 0x90 = yaw 0x80 + not RESUME_SAFE 0x10): the JA player then
 // started inside the placeable it had been parked against and could not move until F10.
 //
 // INT04 replaces that with:
-//  - Hold04: when the interaction is finished (queue seen and drained, settle without a queue, stall, timeout);
-//  - Lease: while the hold runs K2 owns the body with JA FOLLOWING and NO script block (the CM01 classic-hold path,
-//    authority_INT04_v001.h), so the JA world keeps running and the release is the 1-2 frame follow-ack;
-//  - Stuck: the F10 workaround automated (JA owns, movement held, feet still, within 10 s of a hand-back, no knockdown/
-//    pain/saber-lock anim) -> a short heal lease whose release re-syncs JA with a TELEPORT; still stuck -> F10 off/on;
-//  - Retreat: the K2-side step back when JA reports "not clear" (0x10) during a hand-back, never a forced resume.
+// Hold04: when the interaction is finished (queue seen and drained, settle without a queue, stall, timeout).
+// Lease: while the hold runs K2 owns the body with JA FOLLOWING and NO script block (the CM01 classic-hold path.
+// authority_INT04_v001.h), so the JA world keeps running and the release is the 1-2 frame follow-ack.
+// Stuck: the F10 workaround automated (JA owns, movement held, feet still, within 10 s of a hand-back, no knockdown/
+// pain/saber-lock anim) -> a short heal lease whose release re-syncs JA with a TELEPORT; still stuck -> F10 off/on.
+// Retreat: the K2-side step back when JA reports "not clear" (0x10) during a hand-back, never a forced resume.
+
 #pragma once
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 
 namespace kja_int04 {
-// ---------------------------------------------------------------- the interaction hold ----
+// the interaction hold ----
 struct HoldConfig {
-    uint32_t settle_ms=500;      // INT03 value: with nothing ever queued, the click is finished after this long
-    uint32_t drained_ms=120;     // a queue that was seen and is now empty: finished after this long from the begin...
-    uint32_t drained_frames=2;   // ...and this many consecutive empty frames (K2 queues a group at once; one frame of slack)
-    uint32_t stall_ms=3000;      // [kja] interact_stall_ms: no progress (feet, queue head, combat roll) for this long
-    uint32_t timeout_ms=10000;   // INT03 [kja] interact_timeout_ms: total time outside scenes
-    float progress_m=.05f;       // feet movement that counts as progress (K2 approach walk)
+    uint32_t settle_ms=500; // INT03 value: with nothing ever queued, the click is finished after this long
+    uint32_t drained_ms=120; // a queue that was seen and is now empty: finished after this long from the begin...
+    uint32_t drained_frames=2; // and this many consecutive empty frames (K2 queues a group at once; one frame of slack)
+    uint32_t stall_ms=3000; // [kja] interact_stall_ms: no progress (feet, queue head, combat roll) for this long
+    uint32_t timeout_ms=10000; // INT03 [kja] interact_timeout_ms: total time outside scenes
+    float progress_m=.05f; // feet movement that counts as progress (K2 approach walk)
 };
 enum class HoldEnd:uint8_t {idle,holding,done,stall,timeout,lost};
 inline const char* hold_end_name(HoldEnd e){
@@ -37,13 +37,13 @@ inline const char* hold_end_name(HoldEnd e){
 }
 // Per-frame observation of the K2 player while the hold runs.
 struct HoldSample {
-    bool same_actor=true;   // controlled player and area unchanged
-    bool queue_valid=true;  // the queue walk succeeded (an unreadable queue counts as queued: authority stays native)
-    uint32_t op=0;          // queue head op, 0 = empty
-    bool scene=false;       // dialogue/cutscene/GUI/pause: time frozen, counts as progress
+    bool same_actor=true; // controlled player and area unchanged
+    bool queue_valid=true; // the queue walk succeeded (an unreadable queue counts as queued: authority stays native)
+    uint32_t op=0; // queue head op, 0 = empty
+    bool scene=false; // dialogue/cutscene/GUI/pause: time frozen, counts as progress
     float feet[3]{NAN,NAN,NAN};
-    uint32_t rolls=0;       // bash waiver roll counter (a combat round is progress)
-    bool keep=false;        // INTERACT01: keep the hold open (queued + progress) while a container rescue settles
+    uint32_t rolls=0; // bash waiver roll counter (a combat round is progress)
+    bool keep=false; // Keep the hold open (queued + progress) while a container rescue settles
 };
 struct Hold04 {
     bool held=false;uint32_t player=0,area=0,target=0,op=0;uint8_t origin=0;
@@ -83,12 +83,12 @@ struct Hold04 {
     void release(){held=false;}
 };
 
-// ---------------------------------------------------------------- the stuck watchdog (F10 automated) ----
-// Review fix D1 (2026-10-06): the JA SP animations during which a held movement key legitimately does not move the player:
+// the stuck watchdog (F10 automated) ----
 // knockdown/get-up (PM_InKnockDown, PM_InGetUp, PM_InForceGetUp), pain (PM_PainAnim), saber lock and super-break (every
 // BOTH_LK_*, PM_SaberLockAnim) and the locked/grabbed/hang anims (PM_LockedAnim). Values of the project's own
-// ja/openjk/code/game/anims.h (generated by research/c009_round15_v001/int04/ja_anim_exempt_INT04_v001.py: 163 values from
+// ja/openjk/code/game/anims.h
 // 163 names); tests_INT04_v001.cpp re-derives every one from anims.h itself, so a changed enum fails the test build.
+
 struct AnimRange {int32_t lo,hi;};
 constexpr AnimRange ja_exempt_ranges[]={{95,112},{740,835},{838,838},{841,841},{848,849},{1219,1246},{1277,1281},
     {1284,1287},{1289,1291},{1300,1304}};
@@ -97,26 +97,26 @@ inline bool ja_exempt_anim(int32_t a){
     return false;
 }
 struct StuckConfig {
-    bool enabled=true;           // [kja] interact_unstick
-    uint32_t window_ms=600;      // [kja] unstick_ms: movement held this long...
-    float move_m=.02f;           // ...while the feet moved less than this
-    uint32_t cooldown_ms=3000;   // [kja] unstick_cooldown_ms: at most one heal per cooldown
-    // Review fix D1: armed only this long after a K2->JA hand-back (every reported freeze followed one; 0 = always armed).
-    uint32_t handback_ms=10000;  // [kja] unstick_handback_ms
-    // Review fix D2: still stuck window_ms after the heal (same episode, within check_ms) -> the director's F10 off/on.
-    bool toggle=true;            // [kja] unstick_toggle
-    // ...only when the intended move heading changed by >= this while stuck (a true freeze blocks every direction; a
+    bool enabled=true; // [kja] interact_unstick
+    uint32_t window_ms=600; // [kja] unstick_ms: movement held this long...
+    float move_m=.02f; // while the feet moved less than this
+    uint32_t cooldown_ms=3000; // [kja] unstick_cooldown_ms: at most one heal per cooldown
+    // 0 = always armed).
+    uint32_t handback_ms=10000; // [kja] unstick_handback_ms
+
+    bool toggle=true; // [kja] unstick_toggle
+    // only when the intended move heading changed by >= this while stuck (a true freeze blocks every direction; a
     // head-on wall/closed door/NPC blocks one, and any other heading slides): [kja] unstick_toggle_deg (0 = no condition).
     float toggle_spread_rad=1.0471976f;
-    uint32_t check_ms=3000;      // the heal's episode
+    uint32_t check_ms=3000; // the heal's episode
 };
 struct StuckInput {
-    bool owned=false;        // JA owns the player (control.active, owner JA, Action mode)
-    bool keys=false;         // JA locomotion keys held (W/A/S/D, up/down/left/right; not jump: D1)
-    bool excluded=false;     // stunned, airborne, yielding, wall move/acrobatic, scene, JA paused/following/dead
+    bool owned=false; // JA owns the player (control.active, owner JA, Action mode)
+    bool keys=false; // JA locomotion keys held (W/A/S/D, up/down/left/right; not jump: D1)
+    bool excluded=false; // stunned, airborne, yielding, wall move/acrobatic, scene, JA paused/following/dead
     float feet[3]{NAN,NAN,NAN};
     int32_t legs_anim=-1,torso_anim=-1; // D1: JA's raw anims (ja_exempt_anim)
-    float heading=NAN;       // D2: intended world move heading (view yaw + held keys), NaN = none
+    float heading=NAN; // D2: intended world move heading (view yaw + held keys), NaN = none
 };
 enum class StuckAction:uint8_t {none,heal,toggle};
 inline const char* stuck_action_name(StuckAction a){return a==StuckAction::heal?"heal":a==StuckAction::toggle?"toggle":"none";}
@@ -132,7 +132,7 @@ struct Stuck {
         spread=std::max(spread,std::fabs(std::remainder(h-ref,6.2831853f)));
     }
     // heal = run one heal now (the bridge logs "INT04 stuck" with JA's state and leases the body for 3 frames; the release
-    // re-syncs JA with a TELEPORT). toggle = the heal did not help: run F10 off/on (bridge, one frame apart).
+    // re-syncs JA with a TELEPORT). Toggle = the heal did not help: run F10 off/on (bridge, one frame apart).
     StuckAction step(uint64_t now,const StuckInput& in,const StuckConfig& c){
         const bool finite=std::isfinite(in.feet[0])&&std::isfinite(in.feet[1])&&std::isfinite(in.feet[2]);
         if(check){
@@ -150,7 +150,7 @@ struct Stuck {
         track(in.heading);
         const float dx=in.feet[0]-origin[0],dy=in.feet[1]-origin[1],dz=in.feet[2]-origin[2];
         moved=std::sqrt(dx*dx+dy*dy+dz*dz);
-        // C009-FIX (review A1/B2): JA moved the body under its own keys since the hand-back, so this hand-back did not freeze
+        // JA moved the body under its own keys since the hand-back, so this hand-back did not freeze
         // it: the window closes (a later push into a wall/door/NPC is not a freeze). The next real hand-back re-arms it.
         if(moved>=c.move_m){since=now;for(int i=0;i<3;++i)origin[i]=in.feet[i];ref=NAN;spread=0;track(in.heading);handback_at=0;return StuckAction::none;}
         if(now-since<c.window_ms)return StuckAction::none;
@@ -164,7 +164,7 @@ struct Stuck {
     }
 };
 
-// ---------------------------------------------------------------- the K2-side retreat planner ----
+// the K2-side retreat planner ----
 // When JA refuses the hand-back spot (not RESUME_SAFE, miss bit 0x10) for retreat_ms, K2 (which still owns the body)
 // steps the player back from the interaction target: straight back 0.15/0.30/0.45/0.60 m, then 0.30/0.60 m at +-30 deg.
 // Every point is validated by the native walkmesh query before it is committed; one commit per settle period so JA
@@ -208,9 +208,9 @@ struct Retreat {
 inline bool retreat_accept(const float* want,const float* got,const float* origin,float max_dz){
     for(int i=0;i<3;++i)if(!std::isfinite(got[i]))return false;
     const float ex=got[0]-want[0],ey=got[1]-want[1];
-    if(ex*ex+ey*ey>.12f*.12f)return false;               // the walkmesh moved the point: not this candidate
-    if(std::fabs(got[2]-origin[2])>max_dz)return false;   // no ledge drops or climbs
+    if(ex*ex+ey*ey>.12f*.12f)return false; // the walkmesh moved the point: not this candidate
+    if(std::fabs(got[2]-origin[2])>max_dz)return false; // no ledge drops or climbs
     const float ox=got[0]-origin[0],oy=got[1]-origin[1];
-    return ox*ox+oy*oy>=.08f*.08f;                        // it must actually move the body out
+    return ox*ox+oy*oy>=.08f*.08f; // it must actually move the body out
 }
 }

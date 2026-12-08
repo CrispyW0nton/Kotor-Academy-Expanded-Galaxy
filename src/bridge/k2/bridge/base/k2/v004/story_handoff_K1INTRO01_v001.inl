@@ -23,13 +23,13 @@ void k1intro_native_scene(HandoffReason why, const kja::HostState& h, kja_k2_blo
     k.qpc = kja::now();
     k.flags |= KJA_K2_GUI_OPEN;
     kja_script_state state{KJA_SCRIPT_TAG, KJA_SCRIPT_BLOCKED,
-        h.scripted_reason ? h.scripted_reason : static_cast<uint32_t>(KJA_SCRIPT_RESUME),
-        control.script_epoch};
+                           h.scripted_reason ? h.scripted_reason : static_cast<uint32_t>(KJA_SCRIPT_RESUME),
+                           control.script_epoch};
     kja_put_script(&k, &state);
     memset(k.keys_down, 0, sizeof(k.keys_down));
     k.mouse_buttons = 0;
     input_context = kja::InputContext::gui;
-    if(!scene352_passive()) handoff.publish(frame, h.yaw);
+    if (!scene352_passive()) handoff.publish(frame, h.yaw);
     release_visuals();
     release_camera();
     if (!scene352_passive() && shared && kja::header(*shared)) kja::write(shared->k2, k);

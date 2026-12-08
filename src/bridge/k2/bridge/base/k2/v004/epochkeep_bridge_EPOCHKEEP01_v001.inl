@@ -6,7 +6,7 @@ inline kja_epochkeep::Pose epochkeep_pose[KJA_CR_SLOTS];
 struct EpochkeepClip {uint32_t id=0,generation=0,owner=0,sequence=0;char name[33]{};float speed=0,time=0;};
 inline EpochkeepClip epochkeep_clip[KJA_CR_SLOTS];
 
-// AnimRun +4 is the speed passed to Gob::PlayAnimation (004e3270);
+// AnimRun +4 is the speed passed to Gob::PlayAnimation (004e3270).
 // +10 is the existing CREATURE02 owned-run cursor. Re-resolve every time.
 inline bool epochkeep_run(int i,bool hold){
     auto& saved=epochkeep_clip[i];const auto& x=layer.s[i];

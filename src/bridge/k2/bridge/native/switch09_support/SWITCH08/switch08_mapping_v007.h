@@ -26,7 +26,7 @@ struct Slot {
     Spec spec;DWORD access=0,high=0,low=0;SIZE_T bytes=0;bool released=false;
     void (*set_handle)(void*,HANDLE)=nullptr;void (*set_view)(void*,void*)=nullptr;
 };
-// SWITCH10: C++14 template static members retain one registry per linked module.
+// C++14 template static members retain one registry per linked module.
 // Do not use TU-local statics: all units must release the same tracked views.
 template<class Tag=void> struct RegistryStorage {
     static std::array<Opened,256> opened;
@@ -156,7 +156,7 @@ inline HANDLE WINAPI open_w(DWORD access,BOOL inherit,LPCWSTR name){
 }
 inline bool reopen(bool writers){
     bool ok=!overflow();
-    // UI thread only, after all workers joined. API wrappers may take the registry lock().
+    // UI thread only, after all workers joined. API wrappers may take the registry lock.
     for(auto& s:slots())if(s.handle_slot&&s.released&&s.spec.create==writers){
         if(s.initialize){auto initialize=s.initialize;if(!initialize()||!s.get_handle(s.handle_slot)||!s.get_view(s.view_slot))ok=false;continue;}
         const auto& r=s.spec;HANDLE h=nullptr;

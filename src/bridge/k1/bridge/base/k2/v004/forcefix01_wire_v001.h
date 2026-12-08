@@ -4,8 +4,12 @@
 namespace ff01 {
 enum : unsigned { Request = 24, Contact = 25, Grasp = 20, Destruction = 21 };
 
-inline unsigned ticket(unsigned payload) { return payload / 64; }
-inline unsigned value(unsigned payload) { return payload % 64; }
+inline unsigned ticket(unsigned payload) {
+    return payload / 64;
+}
+inline unsigned value(unsigned payload) {
+    return payload % 64;
+}
 
 inline bool payload_valid(unsigned kind, unsigned payload) {
     const auto n = value(payload);
@@ -28,8 +32,8 @@ inline bool confirm(const kjfp::State& before, const kjfp::Event& request) {
     auto& c = kjfp::channel();
     if (!c.lock()) return false;
     auto& s = *c.p;
-    const bool same = kjfp::fresh(s) && s.pid == before.pid && s.area == before.area &&
-        s.player == before.player && s.cast == request.cast && request.actor == s.player;
+    const bool same = kjfp::fresh(s) && s.pid == before.pid && s.area == before.area && s.player == before.player &&
+                      s.cast == request.cast && request.actor == s.player;
     if (same) kjfp::post(s, request.actor, request.target, request.kind, request.tier, Contact);
     c.unlock();
     return same;

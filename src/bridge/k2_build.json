@@ -19,34 +19,29 @@
     "/D_CRT_SECURE_NO_WARNINGS",
     "/I\"bridge/base/k2/v004\"",
     "/I\"bridge/native\""
-   ],
-   "object": "obj/k2/bridge.obj",
-   "reference_object_sha256": "243aad3a6ebf09c38d0e8b08736379ffecf10f938a3673c8365f39cc8c8c1a0f",
-   "files": 1270
+   ]
   },
   {
    "unit": "console",
    "source": "console/native/s1_transaction_console_JR01_v001.cpp",
    "options": [
     "/cgthreads1",
-    "\"/c\"",
-    "\"/bigobj\"",
-    "\"/nologo\"",
-    "\"/std:c++17\"",
-    "\"/EHsc\"",
-    "\"/MT\"",
-    "\"/O2\"",
-    "\"/Oy-\"",
-    "\"/DNDEBUG\"",
-    "\"/DWIN32_LEAN_AND_MEAN\"",
-    "\"/DNOMINMAX\"",
-    "\"/D_CRT_SECURE_NO_WARNINGS\"",
+    "/c",
+    "/bigobj",
+    "/nologo",
+    "/std:c++17",
+    "/EHsc",
+    "/MT",
+    "/O2",
+    "/Oy-",
+    "/DNDEBUG",
+    "/DWIN32_LEAN_AND_MEAN",
+    "/DNOMINMAX",
+    "/D_CRT_SECURE_NO_WARNINGS",
     "/I\"console/base/k2/v004\"",
     "/I\"console/native\""
    ],
-   "object": "obj/k2/console.obj",
-   "reference_object_sha256": "12d92a16eb78ad5a3391d1bb52574b5a04dc999e0833997f4056064539ae03bb",
-   "files": 12
+   "reference_object_sha256": "12d92a16eb78ad5a3391d1bb52574b5a04dc999e0833997f4056064539ae03bb"
   }
  ],
  "link": {
@@ -58,9 +53,6 @@
    "/DYNAMICBASE",
    "/NXCOMPAT",
    "/INCREMENTAL:NO",
-   "/DEF:exports.def",
-   "/OUT:out/k2/kja-bridge-k2.dll",
-   "/IMPLIB:out/k2/kja-bridge-k2.lib",
    "kernel32.lib",
    "user32.lib",
    "bcrypt.lib",
@@ -74,11 +66,10 @@
    "advapi32.lib"
   ],
   "objects": [
-   "obj/k2/bridge.obj",
-   "obj/k2/console.obj"
+   "bridge.obj",
+   "console.obj"
   ],
-  "output": "out/k2/kja-bridge-k2.dll",
-  "import_stub": null
+  "import_stub": false
  },
- "shipped_sha256": "9ab4cfa9e52e2b4821a0acd13ef0cc47e14f89633aca6ebb699adc49794e28a0"
+ "shipped_sha256": "3775acaab1eb91a8489ea0ed5bf4aaaf83296586253e94e837479f2a24bc7428"
 }

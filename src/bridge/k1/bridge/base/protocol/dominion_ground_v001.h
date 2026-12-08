@@ -12,8 +12,10 @@ struct Knockdown {
     bool ambiguous = false;
 
     void observe(uint64_t value) {
-        if (!value || (uid && uid != value)) ambiguous = true;
-        else uid = value;
+        if (!value || (uid && uid != value))
+            ambiguous = true;
+        else
+            uid = value;
     }
 
     bool matches(uint64_t original, bool stillDown) const {

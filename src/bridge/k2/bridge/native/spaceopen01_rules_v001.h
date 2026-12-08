@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 
 namespace so01 {
@@ -27,8 +27,7 @@ constexpr float laneRadius = 2600.0f;
 constexpr float readyDot = .9781476f; // 12 degrees
 constexpr int shipOnlyTimeoutMs = 240000;
 
-inline unsigned mixed(unsigned seed)
-{
+inline unsigned mixed(unsigned seed) {
     seed ^= seed >> 16;
     seed *= 0x7feb352du;
     seed ^= seed >> 15;
@@ -42,27 +41,26 @@ struct Encounter {
     int tier = 0;
 };
 
-inline Encounter encounter(Campaign campaign, unsigned seed, int partyLevel, Roll roll)
-{
+inline Encounter encounter(Campaign campaign, unsigned seed, int partyLevel, Roll roll) {
     const unsigned value = mixed(seed);
     const unsigned chance = campaign == Campaign::k2 ? 22u : 50u;
     if (roll == Roll::quiet || (roll == Roll::normal && value % 100u >= chance)) return {};
     int tier = 0;
-    if (partyLevel >= 20) tier = 2;
-    else if (partyLevel >= 11) tier = 1;
-    const auto faction = campaign == Campaign::k1 ? Faction::sith :
-        ((value >> 8) % 5u < 3u ? Faction::pirates : Faction::exchange);
+    if (partyLevel >= 20)
+        tier = 2;
+    else if (partyLevel >= 11)
+        tier = 1;
+    const auto faction =
+        campaign == Campaign::k1 ? Faction::sith : ((value >> 8) % 5u < 3u ? Faction::pirates : Faction::exchange);
     return {faction, campaign == Campaign::k1 ? 6 : 2 + tier, tier};
 }
 
-inline bool firingWindow(int elapsed, int slot, int tier)
-{
+inline bool firingWindow(int elapsed, int slot, int tier) {
     const int period = 1800 - 260 * tier;
     return elapsed >= threatDelayMs && (elapsed + slot * 273) % period < 420 + 230 * tier;
 }
 
-inline const char* factionName(Faction value)
-{
+inline const char* factionName(Faction value) {
     switch (value) {
         case Faction::sith: return "sith";
         case Faction::pirates: return "pirates";
@@ -71,8 +69,7 @@ inline const char* factionName(Faction value)
     }
 }
 
-inline const char* resultName(Result value)
-{
+inline const char* resultName(Result value) {
     switch (value) {
         case Result::arrived: return "arrived";
         case Result::escaped: return "escaped";

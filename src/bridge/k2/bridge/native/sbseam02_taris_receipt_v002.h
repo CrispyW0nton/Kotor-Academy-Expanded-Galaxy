@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 
 #include "sbseam02_taris_rule_v002.h"
@@ -11,23 +11,20 @@ struct TarisWitness {
     int ageMs = -1;
 };
 
-inline std::string tarisJumpReceipt(const sblive01::FleetIdentity& identity, TarisRule rule,
-                                    TarisWitness unlock, int finalKills)
-{
-    if (!identity.valid() || identity.spec->scene != sblive01::FleetScene::taris ||
-        finalKills < unlock.kills || finalKills > identity.spec->maximumCredits ||
-        unlock.ageMs >= 110000 || tarisUnlock(rule, unlock.kills, unlock.ageMs) == Unlock::none)
+inline std::string tarisJumpReceipt(const sblive01::FleetIdentity& identity, TarisRule rule, TarisWitness unlock,
+                                    int finalKills) {
+    if (!identity.valid() || identity.spec->scene != sblive01::FleetScene::taris || finalKills < unlock.kills ||
+        finalKills > identity.spec->maximumCredits || unlock.ageMs >= 110000 ||
+        tarisUnlock(rule, unlock.kills, unlock.ageMs) == Unlock::none)
         return {};
-    return "SBLIVE01/2 " + identity.ticket + " " + identity.package + " " +
-        std::to_string(identity.checkpoint) + " " + std::to_string(identity.visit) + " taris jump " +
-        std::to_string(finalKills) + " " + std::to_string(unlock.kills) + " " +
-        std::to_string(unlock.ageMs) + " " + std::to_string(rule.kills) + " " +
-        std::to_string(rule.surviveMs) + "\n";
+    return "SBLIVE01/2 " + identity.ticket + " " + identity.package + " " + std::to_string(identity.checkpoint) + " " +
+           std::to_string(identity.visit) + " taris jump " + std::to_string(finalKills) + " " +
+           std::to_string(unlock.kills) + " " + std::to_string(unlock.ageMs) + " " + std::to_string(rule.kills) + " " +
+           std::to_string(rule.surviveMs) + "\n";
 }
 
-inline bool readTarisJumpReceipt(std::string_view line, const sblive01::FleetIdentity& identity,
-                                 TarisRule expected, int& finalKills)
-{
+inline bool readTarisJumpReceipt(std::string_view line, const sblive01::FleetIdentity& identity, TarisRule expected,
+                                 int& finalKills) {
     if (line.size() > 224 || line.empty() || line.back() != '\n') return false;
     auto end = line.size() - 1;
     int values[5]{};

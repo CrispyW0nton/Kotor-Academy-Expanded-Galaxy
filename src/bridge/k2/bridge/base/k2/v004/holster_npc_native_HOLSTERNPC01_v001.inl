@@ -57,7 +57,7 @@ void npc_saber(Actor& a,const kja_loadout& gear,bool stowed,bool arm,bool cue) {
             }
         }
     }__except(EXCEPTION_EXECUTE_HANDLER){
-        // call() marks its own invocation so the stock gate allows it.
+        // call marks its own invocation so the stock gate allows it.
         kja_saber_gate::bridge_call=false;
         a.power[0]=a.power[1]=0;
         npc_fault=true;
@@ -90,7 +90,7 @@ bool play_npc_clip(Actor& a,bool drawn) {
     const char* name=npc_clip(a.gear,drawn);
     __try {
         // Use the same qualified native allocation and playback entries as
-        // TPACTION01. Never commandeer another owner's same-name run.
+        // Never commandeer another owner's same-name run.
         if(!npc_motion_qualified) {
             using kja_run_generation_native::exact_hash;
             npc_motion_qualified=kja_run_generation_native::bind()&&exact_hash(0x4dcf50,298,"ff4b4566a3aeaa29bcef86458be7bc880d1b5167cc9743c1ddf41194e0392c1f")&&

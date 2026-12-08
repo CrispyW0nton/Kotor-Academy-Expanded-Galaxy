@@ -22,6 +22,7 @@ class HitChannel {
     HANDLE handle = nullptr;
     uint64_t nextOpen = 0;
     unsigned nextHit = 0;
+
 public:
     HitMailbox* data = nullptr;
 
@@ -36,12 +37,13 @@ public:
         if (count >= sizeof(suffix)) return false;
         for (DWORD i = 0; i < count; ++i) {
             const char c = suffix[i];
-            if (!(c == '_' || (c >= 'a' && c <= 'z') ||
-                  (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) return false;
+            if (!(c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) return false;
         }
-        if (count) { strcat_s(name, "."); strcat_s(name, suffix); }
-        handle = owner ? CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
-                                             0, sizeof(HitMailbox), name)
+        if (count) {
+            strcat_s(name, ".");
+            strcat_s(name, suffix);
+        }
+        handle = owner ? CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(HitMailbox), name)
                        : OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, name);
         if (!handle) return false;
         const bool initialize = owner && GetLastError() != ERROR_ALREADY_EXISTS;
@@ -66,7 +68,10 @@ public:
         hit.qpc = static_cast<uint64_t>(now.QuadPart);
         hit.contact = contact;
         hit.pad = cause; // Zero is the original confirmed Saber receipt.
-        hit.host = host; hit.id = id; hit.generation = generation; hit.area = area;
+        hit.host = host;
+        hit.id = id;
+        hit.generation = generation;
+        hit.area = area;
         mdjet13s1_wire::write(data->hits[nextHit++ % hitSlots], hit);
         return true;
     }

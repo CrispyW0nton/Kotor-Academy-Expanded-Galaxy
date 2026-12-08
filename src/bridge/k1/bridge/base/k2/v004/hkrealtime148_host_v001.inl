@@ -7,6 +7,12 @@ struct HkAttackLease {
     uint64_t nextStun=0,stunAt=0;
     uint32_t stunDone=0;
     bool stunAvailable=false;
+    hkreal148::Tell bolt57{};
+    kja_e08::Item boltItem57{};
+    uint64_t nextBolt57=0,boltAt57=0;
+    uint32_t boltDone57=0,boltPaid57=0,boltPulses57=0;
+    hkreal148::Target boltVictim57{};
+    bool boltAvailable57=false;
     kja_e08::Item flameItem{};
     kja_forcefix06::RocketPermit catchPermit{};
     hkreal148::Target paidTarget{};
@@ -22,6 +28,7 @@ struct HkAttackLease {
         wrist.retire();
         stun.retire();
         stunDone=0;
+        bolt57.retire(); boltDone57=boltPaid57=boltPulses57=0;
         catchPermit.retire();
         paid = flameDone = 0;
         flameOutAt = 0;
@@ -64,6 +71,84 @@ bool hk148Clip(kja_enemy::Runtime& rt, unsigned i, kja_hkai01::Clip clip, unsign
 }
 
 #include "hk_stun160_host_v001.inl"
+
+// The HK utility's wrist blaster (spell 333) in JKA mode (patch_hkbolt57j_v001 docstring).
+bool hk57BoltItem(kja_enemy::Runtime& rt,uint32_t actor,kja_e08::Item& selected,uint16_t& uses,const kja_e08::Item* expected=nullptr) {
+    const auto creature=nat::creature(actor);
+    if (!creature) return false;
+    kja_e08::Item items[32]{};
+    const int count=kja_e08_native::equipped(creature,items);
+    for (int k=0;k<count;++k) {
+        const auto& item=items[k];
+        if (item.spell!=333) continue;
+        if (expected && (item.item!=expected->item || item.property!=expected->property)) continue;
+        if (rt.hk_flame_uses(item,uses) && uses) { selected=item; return true; }
+    }
+    return false;
+}
+bool hk57BoltPay(kja_enemy::Runtime& rt,uint32_t actor,uint32_t target,const kja_e08::Item& item,uint16_t& before,uint16_t& after) {
+    kja_e08::Item equipped{};
+    if (!hk57BoltItem(rt,actor,equipped,before,&item)) return false;
+    __try {
+        kja_item_native::consume({actor,rt.area,item.item,item.property,item.spell,target,{}});
+        return rt.hk_flame_uses(item,after) && after+1==before;
+    } __except(EXCEPTION_EXECUTE_HANDLER) { nat::fail("HKBOLT57J bolt debit"); return false; }
+}
+void hk57Bolt(kja_enemy::Runtime& rt,unsigned i,HkAttackLease& lease,const kja_calo::Status& peer,uint64_t now) {
+    const auto& g=rt.slot[i].grant;
+    const hkreal148::Target target{peer.kitTarget,peer.kitTargetGen};
+    kja_e08::Context context{};
+    const auto source=nat::creature(g.object_id);
+    if (peer.kitAttack!=kja_calo::Bolt || !source || nat::queued(source,0x2e) ||
+        !hk148Target(rt,target) || !rt.scene_actor_allowed02(g.object_id) ||
+        !rt.device_context08(g.object_id,target.id,nullptr,context) || context.target_held ||
+        context.range<hk147::bolt_min_m-.5f || context.range>hk147::bolt_max_m+1.f) {
+        lease.bolt57.retire();
+        return;
+    }
+    if (!lease.bolt57.matches(peer.kitTell,target)) {
+        lease.bolt57.retire();
+        uint16_t uses=0;
+        if (now<lease.nextBolt57 || !hkreal148::newer(peer.kitTell,lease.bolt57.retired) ||
+            !hk57BoltItem(rt,g.object_id,lease.boltItem57,uses) || !sound("k18_click",rt.slot[i].feet)) return;
+        lease.bolt57.begin(peer.kitTell,target,0);
+        lease.boltAt57=now;
+        log("HKBOLT57 jka_armed host=%u id=%08x gen=%u epoch=%u cue=%u target=%08x tgen=%u item=%08x property=%u uses=%u",
+            lease.key.host,g.object_id,g.generation,g.owner_epoch,peer.kitTell,target.id,target.generation,
+            lease.boltItem57.item,unsigned(lease.boltItem57.property),unsigned(uses));
+        return;
+    }
+    if (peer.cue!=peer.kitTell || !kja_bhkitbeta::mountedFresh(peer.qpc,kja::now(),kja::frequency()) ||
+        now<lease.boltAt57+hkreal148::flame_tell_ms || !lease.bolt57.release(peer.kitTell,target)) return;
+    uint16_t before=0,after=0;
+    if (!hk57BoltPay(rt,g.object_id,target.id,lease.boltItem57,before,after)) {
+        log("HKBOLT57 jka_refused id=%08x cue=%u reason=debit before=%u after=%u",g.object_id,peer.kitTell,unsigned(before),unsigned(after));
+        return;
+    }
+    lease.nextBolt57=now+uint64_t(hk147::bolt_rearm_ms);
+    lease.boltDone57=lease.boltPaid57=peer.kitTell;
+    lease.boltVictim57=target;
+    lease.boltPulses57=0;
+    log("HKBOLT57 jka_commit host=%u id=%08x gen=%u epoch=%u cue=%u target=%08x tgen=%u item=%08x before=%u after=%u range_m=%.2f",
+        lease.key.host,g.object_id,g.generation,g.owner_epoch,peer.kitTell,target.id,target.generation,
+        lease.boltItem57.item,unsigned(before),unsigned(after),double(context.range));
+}
+// One JA pulse window (kitHit attack Bolt): the paid cue, pulses 1..3 once each, the same live victim.
+void hk57BoltHit(kja_enemy::Runtime& rt,unsigned i,HkAttackLease& lease,const kja_calo::HitWindow& hit) {
+    const auto& g=rt.slot[i].grant;
+    const uint32_t cue=hit.targets[1].id, pulse=hit.targets[1].generation;
+    const hkreal148::Target victim{hit.targets[0].id,hit.targets[0].generation};
+    const bool valid=hit.count==1 && cue && cue==lease.boltPaid57 && pulse>=1 && pulse<=3 &&
+        !(lease.boltPulses57&(1u<<pulse)) && lease.boltVictim57.same(victim) && hk148Target(rt,victim);
+    bool resolved=false;
+    if (valid) {
+        lease.boltPulses57|=1u<<pulse;
+        resolved=calokit01_native::nativeImpact(g.object_id,victim.id,rt.area,calokit01_native::Bolt,victim.id==rt.player,
+            nullptr,cue,false,pulse);
+    }
+    log("HKBOLT57 jka_pulse actor=%08x gen=%u cue=%u pulse=%u target=%08x tgen=%u paid=%u valid=%d resolved=%d",
+        g.object_id,g.generation,cue,pulse,victim.id,victim.generation,lease.boltPaid57,int(valid),int(resolved));
+}
 
 void hk148Flame(kja_enemy::Runtime& rt, unsigned i, HkAttackLease& lease,
                 const kja_calo::Status& peer, uint64_t now) {
@@ -121,6 +206,7 @@ void hk148RocketTerminal(kja_enemy::Runtime& rt, unsigned i, HkAttackLease& leas
                          const kja_calo::HitWindow& hit, uint32_t catchState) {
     if (!hkreal148::newer(hit.stamp, lease.terminal)) return;
     lease.terminal = hit.stamp;
+    if (hit.attack == kja_calo::Bolt) { hk57BoltHit(rt, i, lease, hit); return; } // A JA wrist-blaster pulse
     if (!lease.paid) return;
     const auto& g = rt.slot[i].grant;
     const uint32_t paid = lease.paid;
@@ -257,6 +343,7 @@ void hkRocketFrame(kja_enemy::Runtime& rt, unsigned i, bool world,
         lease.wristAvailable = rt.hkai01_wrist_round(g.object_id, use, charges);
         lease.flameAvailable = rt.hk148_flame_item(g.object_id, flame, charges);
         lease.stunAvailable = hk160StunItem(rt,g.object_id,flame,charges);
+        lease.boltAvailable57 = hk57BoltItem(rt,g.object_id,flame,charges);
         lease.checkAt = now + 1000;
     }
     host.pad = rt.nm_catch_player(rt.nm_rocket_catch_enabled);
@@ -268,6 +355,7 @@ void hkRocketFrame(kja_enemy::Runtime& rt, unsigned i, bool world,
         hk148Rocket(rt, i, lease, peer, now, host.pad);
         hk148Flame(rt, i, lease, peer, now);
         hk160Stun(rt,i,lease,peer,now);
+        hk57Bolt(rt,i,lease,peer,now);
         hk148Shield(rt, i, lease, peer, now);
     }
     if (lease.flameOutAt && now >= lease.flameOutAt) {
@@ -280,8 +368,11 @@ void hkRocketFrame(kja_enemy::Runtime& rt, unsigned i, bool world,
     host.ready = hkreal148::paired | (lease.flameAvailable && now >= lease.nextFlame ? hk147::flame_ready : 0) |
         (lease.wristAvailable && !lease.paid && now >= lease.nextWrist ? hk147::rocket_ready : 0) |
         (lease.stunAvailable && now>=lease.nextStun ? huntertactics160::stunReady : 0);
+
+        (lease.boltAvailable57 && now>=lease.nextBolt57 ? hk147::bolt_ready : 0);
     host.pullAck = lease.stun.cue ? lease.stun.cue : lease.flame.cue;
     host.pullCue = hkreal148::newer(lease.stunDone,lease.flameDone) ? lease.stunDone : lease.flameDone;
+    if (hkreal148::newer(lease.boltDone57,host.pullCue)) host.pullCue=lease.boltDone57;
     host.kitCueAck = lease.paid ? lease.paid : lease.wrist.cue;
     host.cueAck = lease.paid;
     host.kitImpactAck = lease.terminal;

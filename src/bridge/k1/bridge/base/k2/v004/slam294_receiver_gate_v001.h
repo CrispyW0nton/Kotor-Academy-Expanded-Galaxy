@@ -24,9 +24,10 @@ inline constexpr bool approved(const wchar_t* value) {
     return value && value[0] == L'1' && value[1] == L'\0';
 }
 
-struct Inheritance { bool action, classic; };
-template<class Read>
-Inheritance inheritance(bool enabled, const Read& read) {
+struct Inheritance {
+    bool action, classic;
+};
+template <class Read> Inheritance inheritance(bool enabled, const Read& read) {
     if (!enabled) return {};
     const bool action = read(L"slam270b_inherited", 0) != 0;
     return {action, read(L"slamclassic294_inherited", int(action)) != 0};
@@ -35,8 +36,7 @@ Inheritance inheritance(bool enabled, const Read& read) {
 struct Selection {
     std::array<bool, receivers.size()> enabled{};
 
-    template<class Read>
-    bool configure(bool k1, const Read& read) {
+    template <class Read> bool configure(bool k1, const Read& read) {
         bool any = false;
         for (std::size_t i = 0; i < receivers.size(); ++i) {
             const auto& row = receivers[i];
@@ -58,13 +58,11 @@ struct Selection {
     }
 };
 
-template<class Match>
-bool verify(const Receiver& receiver, const Match& match) {
+template <class Match> bool verify(const Receiver& receiver, const Match& match) {
     return match(receiver.name, receiver.mdl) && match(receiver.name, receiver.mdx);
 }
 
-template<class Match>
-bool verifyBorrowedChain(const Receiver& body, const Match& match) {
+template <class Match> bool verifyBorrowedChain(const Receiver& body, const Match& match) {
     if (!body.parent) return false;
     const Receiver* link = &body;
     for (std::size_t depth = 0; depth < receivers.size(); ++depth) {

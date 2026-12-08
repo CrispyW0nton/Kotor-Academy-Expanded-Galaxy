@@ -1,5 +1,5 @@
-// JR01 game-thread presentation. Uses the same world camera and scoped GL
-// state as FORCEVISIBLE139. The backend receives positions from VFX01 only.
+// JR01 game-thread presentation. Uses the same world camera and scoped GL state as FORCEVISIBLE139. The backend
+// receives positions from VFX01 only.
 namespace wristvis233_host {
 using namespace kja_wristvis233;
 using kja_fpmuzzle::V;
@@ -14,7 +14,7 @@ uint64_t qpc_hz = 0;
 unsigned last_draw = ~0u;
 
 inline V cross(V a, V b) {
-    return {a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
 
 inline V unit(V v, V fallback = {0, 0, 1}) {
@@ -22,7 +22,9 @@ inline V unit(V v, V fallback = {0, 0, 1}) {
     return length > 1e-6 ? v * (1. / length) : fallback;
 }
 
-inline V right(V forward) { return unit(cross(forward, {0, 0, 1}), {1, 0, 0}); }
+inline V right(V forward) {
+    return unit(cross(forward, {0, 0, 1}), {1, 0, 0});
+}
 
 struct Audio {
     struct Voice {
@@ -49,15 +51,18 @@ struct Audio {
         using Create = HRESULT(WINAPI*)(IXAudio2**, UINT32, XAUDIO2_PROCESSOR);
         const auto create = dll ? reinterpret_cast<Create>(GetProcAddress(dll, "XAudio2Create")) : nullptr;
         if (create && SUCCEEDED(create(&engine, 0, XAUDIO2_DEFAULT_PROCESSOR)) &&
-            SUCCEEDED(engine->CreateMasteringVoice(&mastering, 2, rate, 0, nullptr, nullptr,
-                                                   AudioCategory_GameEffects))) {
+            SUCCEEDED(
+                engine->CreateMasteringVoice(&mastering, 2, rate, 0, nullptr, nullptr, AudioCategory_GameEffects))) {
             XAUDIO2_VOICE_DETAILS details{};
             mastering->GetVoiceDetails(&details);
-            log("WRISTAUDIO247 route=host_xaudio2 pcm_hz=%u master_hz=%u channels=%u",
-                rate, details.InputSampleRate, details.InputChannels);
+            log("WRISTAUDIO247 route=host_xaudio2 pcm_hz=%u master_hz=%u channels=%u", rate, details.InputSampleRate,
+                details.InputChannels);
             return true;
         }
-        if (engine) { engine->Release(); engine = nullptr; }
+        if (engine) {
+            engine->Release();
+            engine = nullptr;
+        }
         if (dll) FreeLibrary(dll);
         log("WRISTVIS233 audio_device_unavailable");
         return false;
@@ -92,7 +97,11 @@ struct Audio {
     }
 
     void update(const Camera* camera = nullptr) {
-        if (camera) { eye = camera->eye; ear = right(camera->forward); listener = true; }
+        if (camera) {
+            eye = camera->eye;
+            ear = right(camera->forward);
+            listener = true;
+        }
         const auto now = GetTickCount64();
         if (mastering && now >= volume_stamp) {
             volume_stamp = now + 1000;
@@ -103,12 +112,18 @@ struct Audio {
             if (!v.source) continue;
             if (v.cue == flight_loop) {
                 auto* flight = tracks.find(v.id);
-                if (!flight) { stop(v); continue; }
+                if (!flight) {
+                    stop(v);
+                    continue;
+                }
                 v.position = vec(flight->recent().position);
             } else {
                 XAUDIO2_VOICE_STATE state{};
                 v.source->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
-                if (!state.BuffersQueued) { stop(v); continue; }
+                if (!state.BuffersQueued) {
+                    stop(v);
+                    continue;
+                }
             }
             pan(v);
         }
@@ -119,13 +134,13 @@ struct Audio {
         update();
         for (auto& v : voices) {
             if (v.source) continue;
-            const WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, rate, rate*2, 2, 16, 0};
-            // XAudio2 can round the mastering rate (22050 to 22100 Hz on this host).
-            // Allow sample-rate conversion while keeping per-voice pitch control disabled.
+            const WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, rate, rate * 2, 2, 16, 0};
+            // XAudio2 can round the mastering rate (22050 to 22100 Hz on this host). Allow sample-rate conversion while
+            // keeping per-voice pitch control disabled.
             HRESULT hr = engine->CreateSourceVoice(&v.source, &format, XAUDIO2_VOICE_NOPITCH);
             if (FAILED(hr)) {
-                log("WRISTAUDIO247 missile=%u cue=%u stage=create hr=0x%08lx",
-                    id.projectile, unsigned(cue), static_cast<unsigned long>(hr));
+                log("WRISTAUDIO247 missile=%u cue=%u stage=create hr=0x%08lx", id.projectile, unsigned(cue),
+                    static_cast<unsigned long>(hr));
                 return false;
             }
             v.id = id;
@@ -148,8 +163,8 @@ struct Audio {
                 hr = v.source->Start();
             }
             if (SUCCEEDED(hr)) return true;
-            log("WRISTAUDIO247 missile=%u cue=%u stage=%s hr=0x%08lx",
-                id.projectile, unsigned(cue), stage, static_cast<unsigned long>(hr));
+            log("WRISTAUDIO247 missile=%u cue=%u stage=%s hr=0x%08lx", id.projectile, unsigned(cue), stage,
+                static_cast<unsigned long>(hr));
             stop(v);
             return false;
         }
@@ -191,9 +206,9 @@ inline void event(const kja_vfx_event& e) {
     }
     if (e.kind != KJA_VFX_MOVE)
         log("WRISTVIS233 event=%u session=%llu epoch=%u missile=%u actor=%08x gen=%u lease=%u cue=%u peer_ms=%u pos=%.3f,%.3f,%.3f vel=%.3f,%.3f,%.3f sound=%d",
-            e.kind, static_cast<unsigned long long>(vfx01.session), e.epoch, id.projectile, id.actor,
-            id.generation, id.lease, id.cue, e.sim_ms, e.position.x, e.position.y, e.position.z,
-            e.velocity.x, e.velocity.y, e.velocity.z, int(sound));
+            e.kind, static_cast<unsigned long long>(vfx01.session), e.epoch, id.projectile, id.actor, id.generation,
+            id.lease, id.cue, e.sim_ms, e.position.x, e.position.y, e.position.z, e.velocity.x, e.velocity.y,
+            e.velocity.z, int(sound));
 }
 
 struct Textures {
@@ -212,16 +227,18 @@ struct Textures {
             glBindTexture(GL_TEXTURE_2D, id[i]);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, 0x812f); // GL_CLAMP_TO_EDGE
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, 0x812f);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, 0x812f);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, GLsizei(image.w), GLsizei(image.h),
-                         0, GL_RGBA, GL_UNSIGNED_BYTE, image.rgba.data());
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, GLsizei(image.w), GLsizei(image.h), 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                         image.rgba.data());
         }
         return true;
     }
 } textures;
 
-inline void vert(V v) { glVertex3d(v.x, v.y, v.z); }
+inline void vert(V v) {
+    glVertex3d(v.x, v.y, v.z);
+}
 
 inline void mesh(const Flight& flight) {
     constexpr double to_metres = 1. / 36.;
@@ -241,7 +258,7 @@ inline void mesh(const Flight& flight) {
     glBegin(GL_TRIANGLES);
     for (const auto& v : media.mesh) {
         glTexCoord2f(v.s, v.t);
-        vert(origin + (forward*v.x + y*v.y + z*v.z) * to_metres);
+        vert(origin + (forward * v.x + y * v.y + z * v.z) * to_metres);
     }
     glEnd();
     glDepthMask(GL_FALSE);
@@ -253,23 +270,26 @@ inline void quad(unsigned image, const V (&p)[4], float alpha, bool additive) {
     glBlendFunc(GL_SRC_ALPHA, additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
     glColor4f(1, 1, 1, alpha);
     glBegin(GL_QUADS);
-    glTexCoord2f(0, 0); vert(p[0]);
-    glTexCoord2f(1, 0); vert(p[1]);
-    glTexCoord2f(1, 1); vert(p[2]);
-    glTexCoord2f(0, 1); vert(p[3]);
+    glTexCoord2f(0, 0);
+    vert(p[0]);
+    glTexCoord2f(1, 0);
+    vert(p[1]);
+    glTexCoord2f(1, 1);
+    vert(p[2]);
+    glTexCoord2f(0, 1);
+    vert(p[3]);
     glEnd();
 }
 
 inline void card(const Camera& c, unsigned image, V origin, double radius, float alpha, bool additive) {
     const auto x = right(c.forward) * radius;
     const auto y = cross(x, c.forward);
-    quad(image, {origin-x+y, origin+x+y, origin+x-y, origin-x-y}, alpha, additive);
+    quad(image, {origin - x + y, origin + x + y, origin + x - y, origin - x - y}, alpha, additive);
 }
 
-inline void tail(const Camera& c, unsigned image, V a, V b, double radius, float alpha,
-                 bool additive) {
-    const auto side = unit(cross(b-a, c.eye-(a+b)*.5), right(c.forward)) * radius;
-    quad(image, {a-side, a+side, b+side, b-side}, alpha, additive);
+inline void tail(const Camera& c, unsigned image, V a, V b, double radius, float alpha, bool additive) {
+    const auto side = unit(cross(b - a, c.eye - (a + b) * .5), right(c.forward)) * radius;
+    quad(image, {a - side, a + side, b + side, b - side}, alpha, additive);
 }
 
 inline void trail(const Camera& c, const Flight& flight, uint64_t now) {
@@ -278,20 +298,19 @@ inline void trail(const Camera& c, const Flight& flight, uint64_t now) {
     const auto head = vec(sample.position);
     const auto forward = unit(vec(sample.velocity));
     const auto nozzle = head - forward * (8. / 36.);
-    tail(c, jet, nozzle, nozzle-forward*.74, .085, .78f, true);
+    tail(c, jet, nozzle, nozzle - forward * .74, .085, .78f, true);
     card(c, flare, nozzle, .29, .31f, true);
-    card(c, fire2 + (flight.sim_ms / 17u) % 3u, nozzle-forward*.14, .10, .60f, true);
+    card(c, fire2 + (flight.sim_ms / 17u) % 3u, nozzle - forward * .14, .10, .60f, true);
     for (size_t i = flight.count; i > 1; --i) {
-        const auto& older = flight.recent(i-1);
-        const auto& newer = flight.recent(i-2);
+        const auto& older = flight.recent(i - 1);
+        const auto& newer = flight.recent(i - 2);
         const auto age = now - older.stamp;
         if (age >= trail_ms) continue;
         const double t = double(age) / trail_ms;
         const auto a = vec(older.position) - unit(vec(older.velocity)) * .30;
         const auto b = vec(newer.position) - unit(vec(newer.velocity)) * .30;
-        if (kja_fpmuzzle::length(b-a) > .005)
-            tail(c, smoke, b, a, .045+.18*t, float(.34*(1.-t)), false);
-        card(c, smoke, a, .07+.15*t, float(.45*(1.-t)), false);
+        if (kja_fpmuzzle::length(b - a) > .005) tail(c, smoke, b, a, .045 + .18 * t, float(.34 * (1. - t)), false);
+        card(c, smoke, a, .07 + .15 * t, float(.45 * (1. - t)), false);
     }
 }
 
@@ -301,8 +320,8 @@ inline void burst(const Camera& c, const Burst& b, uint64_t now) {
     const auto forward = unit(vec(b.direction));
     if (b.kind == KJA_VFX_FIRE) {
         const float alpha = float(1. - double(age) / muzzle_ms);
-        tail(c, muzzle1, p, p+forward*.64, .15, alpha, true);
-        card(c, muzzle2, p+forward*.12, .23, alpha, true);
+        tail(c, muzzle1, p, p + forward * .64, .15, alpha, true);
+        card(c, muzzle2, p + forward * .12, .23, alpha, true);
         return;
     }
     const auto centre = p + forward * .16;
@@ -311,13 +330,13 @@ inline void burst(const Camera& c, const Burst& b, uint64_t now) {
     if (image < 7) {
         const auto mix = float(frame_time - image);
         const double radius = .30 + std::min(1.10, double(age) * .003);
-        card(c, blast1 + image, centre, radius, 1.f-mix, true);
+        card(c, blast1 + image, centre, radius, 1.f - mix, true);
         if (image < 6) card(c, blast1 + image + 1, centre, radius, mix, true);
     }
     if (age >= 160) {
         const double fade = 1. - double(age) / impact_ms;
         const auto rise = V{0, 0, .5} * (1. - fade);
-        card(c, steam, centre+rise, .65+.50*(1.-fade), float(.55*fade), true);
+        card(c, steam, centre + rise, .65 + .50 * (1. - fade), float(.55 * fade), true);
     }
 }
 
@@ -327,10 +346,11 @@ inline bool render() {
     glGetIntegerv(GL_DRAW_BUFFER, &buffer);
     glGetIntegerv(GL_DEPTH_BITS, &depth);
     if (kja_sabervfx05_gl::proc("glBindFramebuffer") || kja_sabervfx05_gl::proc("glBindFramebufferEXT"))
-        glGetIntegerv(0x8ca6, &fbo); // GL_DRAW_FRAMEBUFFER_BINDING
+        glGetIntegerv(0x8ca6, &fbo);
     Camera camera{};
-    if (fbo || depth <= 0 || (buffer != GL_BACK && buffer != GL_BACK_LEFT) ||
-        vp[2] < 320 || vp[3] < 240 || !gunworld01::camera(vp[2], vp[3], camera)) return false;
+    if (fbo || depth <= 0 || (buffer != GL_BACK && buffer != GL_BACK_LEFT) || vp[2] < 320 || vp[3] < 240 ||
+        !gunworld01::camera(vp[2], vp[3], camera))
+        return false;
     audio.update(&camera);
     bool submitted = false;
     const auto now = GetTickCount64();
@@ -352,8 +372,8 @@ inline bool render() {
             if (!b.kind) continue;
             burst(camera, b, now);
             if (!b.drawn)
-                log("WRISTVIS233 host_burst event=%u missile=%u cue=%u viewport=%dx%d",
-                    b.kind, b.id.projectile, b.id.cue, vp[2], vp[3]);
+                log("WRISTVIS233 host_burst event=%u missile=%u cue=%u viewport=%dx%d", b.kind, b.id.projectile,
+                    b.id.cue, vp[2], vp[3]);
             b.drawn = true;
         }
         submitted = true;
@@ -365,7 +385,9 @@ inline bool draw_seh() {
     __try {
         if (render()) last_draw = frame;
         return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
 }
 
 inline void overlay(uintptr_t mi, float dt) {

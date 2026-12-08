@@ -39,7 +39,7 @@ struct Drain {
 };
 struct FenceDriver {
     // close returns a unique nonzero barrier only after closing both sources
-    // of new native attacks. read acknowledges all earlier work for that barrier.
+    // of new native attacks. Read acknowledges all earlier work for that barrier.
     uint64_t (*close)(const Witness&){};
     bool (*read)(const Witness&,uint64_t,Drain&){};
     void (*release)(const Witness&,uint64_t){};

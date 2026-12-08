@@ -2,8 +2,8 @@
 #include <cstdint>
 #include <cstring>
 
-// Slot-zero extension PR01. The peer writes the echo inside the existing slot-zero
-// seqlock. All data is fixed-width. No additional mapping, hook or native handle.
+// Slot-zero extension PR01. The peer writes the echo inside the existing slot-zero seqlock. All data is fixed-width. No
+// additional mapping, hook or native handle.
 namespace kja_pose_resume {
 constexpr uint32_t tag = 0x31305250u;
 constexpr uint32_t renew = 1u << 28;
@@ -17,9 +17,8 @@ struct Echo {
 };
 static_assert(sizeof(Echo) == 24 && offsetof(Echo, host_qpc) == 8, "PR01 layout");
 
-// The requested parity is opposite the last accepted epoch. A coalesced real
-// handback can therefore drive a fresh producer edge without replaying authority.
-// Repeated reads of the same request leave the producer epoch unchanged.
+// The requested parity is opposite the last accepted epoch. A coalesced real handback can therefore drive a fresh
+// producer edge without replaying authority. Repeated reads of the same request leave the producer epoch unchanged.
 inline uint32_t request(bool due, uint32_t accepted_epoch) {
     return due ? renew | ((accepted_epoch & 1u) ? 0u : odd_epoch) : 0u;
 }
@@ -29,10 +28,11 @@ inline bool needs_renewal(uint32_t flags, uint32_t epoch) {
 inline bool published_handback(bool party_pending, bool native_owner, bool script_blocked) {
     return !party_pending && (native_owner || script_blocked);
 }
-inline bool bound(const Echo& echo, uint32_t actor, uint64_t barrier, uint64_t pose_qpc,
-                  uint64_t now, uint64_t frequency) {
-    if (echo.version != tag || echo.actor != actor || !echo.host_qpc || !frequency ||
-        echo.host_qpc <= barrier || echo.host_qpc > pose_qpc || pose_qpc > now) return false;
+inline bool bound(const Echo& echo, uint32_t actor, uint64_t barrier, uint64_t pose_qpc, uint64_t now,
+                  uint64_t frequency) {
+    if (echo.version != tag || echo.actor != actor || !echo.host_qpc || !frequency || echo.host_qpc <= barrier ||
+        echo.host_qpc > pose_qpc || pose_qpc > now)
+        return false;
     return double(now - echo.host_qpc) * 1000.0 / frequency <= KJA_STALE_MS;
 }
 inline void stamp(kja_pose_shared_v2& shm, const Echo& echo) {

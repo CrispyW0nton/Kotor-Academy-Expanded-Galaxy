@@ -1,36 +1,36 @@
 #pragma once
-// ENEMYAI05 v003 (Claude 2026-10-08, behaviour-lens repair): successor of enemy_brain_ENEMYAI05_v002.h (enemy_runtime_ENEMY01_v002.h
+// Successor of enemy_brain_ENEMYAI05_v002.h (enemy_runtime_ENEMY01_v002.h
 // includes this file instead). Only the K2 body clip channel changed: every clip request resolves a measured chain
 // (protocol/kja_clips_ENEMYAI05_v003.h: INI want -> measured substitutes -> INI fallback -> substitutes), the first name the
 // body's model (supermodel chain included) has wins, and the answer is cached per slot, model and role pair, so a missing clip
-// costs its lookups once per grant and the chosen clip is never re-started every frame (v002 re-played its fallback each
+// costs its lookups once per grant and the chosen clip is never re-started every frame
 // frame whenever the wanted clip was missing). The aim clip of ENEMYAI05 ranged grants uses the same chain (aim -> cready ->
 // g8r1 -> g5r1 -> creadyrtw -> hold). Status lines gain `clip_miss=<n>` (requests no candidate could serve: the pose is kept).
-// v002 header follows.
-// ENEMYAI05 v002 (Claude 2026-10-08), K2 bridge side. Included by enemy_runtime_ENEMY01_v002.h; game thread only (the runtime
+// K2 bridge side. Included by enemy_runtime_ENEMY01_v002.h; game thread only (the runtime
 // checks the thread before every call). Owns: the behaviour INI ([kja] enemy_behaviour), label-first selection for
 // non-humanoids (kja_eai05_cfg::decide), the brain grant pack + extension word, the per-frame kit/shield/poison refresh, the
-// brain contact request with the stale-event guard (player AND party targets), the K2 body clip channel (brains: tells,
+// brain contact request with the stale-event guard (player AND party targets), the K2 body clip channel (brains: tells.
 // strikes, cues; ENEMYAI05 ranged grants: the aim-settle clip), the brain regrant backoff and the perf counters.
-// Native reads (all under SEH, nothing cached across frames except the 2 s decision cache):
-//   inventory GetSlot 0x006D0620 (item+0xC base row, item+0x14 object id): belt 0x400, arms 0x80/0x100, creature weapons
-//     0x4000/0x8000/0x10000 (equipment_v001.h reads only 0x10/0x20/0x40000/0x80000) (C, same calls as kja_equip::weapon)
-//   appearance.2da cell 0x0071B1D0 on rules(0xA1B4D0)+0x130 -> +0x10, row creature+0x1184 (C, DROID01 label / PLAYDROID01)
-//   GetWalkRate 0x00575DF0 / GetRunRate 0x00576100 (x0.001 m/s, movement factor included) (C, PLAYDROID01)
-//   HasEffectType 0x0058BBE0: type 107 = ForceShield (OnApplyForceShield 0x00594810, K2-P3-R028 high), type 35 = poison
-//     (OnApplyPoison 0x0059fd20, K2-P3-R029 medium) (C/I)
-// Q1 (code read, engine analysis): CSWSCombatRound::GetWeaponAttackType 0x00591fd0 returns 3 only for empty hands + an item
+// Native reads (all under SEH, nothing cached across frames except the 2 s decision cache).
+// inventory GetSlot 0x006D0620 (item+0xC base row, item+0x14 object id): belt 0x400, arms 0x80/0x100, creature weapons
+// 0x4000/0x8000/0x10000 (equipment_v001.h reads only 0x10/0x20/0x40000/0x80000) (C, same calls as kja_equip::weapon)
+// appearance.2da cell 0x0071B1D0 on rules(0xA1B4D0)+0x130 -> +0x10, row creature+0x1184 (C, DROID01 label / PLAYDROID01)
+// GetWalkRate 0x00575DF0 / GetRunRate 0x00576100 (x0.001 m/s, movement factor included) (C, PLAYDROID01)
+// HasEffectType 0x0058BBE0: type 107 = ForceShield (OnApplyForceShield 0x00594810, K2-P3-R028 high), type 35 = poison
+// (OnApplyPoison 0x0059fd20, K2-P3-R029 medium) (C/I)
+// Q1: CSWSCombatRound::GetWeaponAttackType 0x00591fd0 returns 3 only for empty hands + an item
 // in slot 0x4000; GetCurrentAttackWeapon 0x00591e10 then yields that item and CSWSCreatureStats::GetDamageRoll 0x006adec0
 // rolls it; with natural weapons only in 0x8000/0x10000 the same functions roll RollUnarmedDamage 0x006a9100. The brain roll
 // constructs a fresh round at attack index 0, so it rolls exactly what K2's native first attack would roll. The grant line
 // logs roll=creature_weapon|unarmed|hand so the live check can compare the dice.
+
 #include "../../protocol/kja_enemy_behaviour_ENEMYAI05_v002.h"
 #include "enemy_native_ENEMY01_v002.h"
 #include "droid_native_DROID01_v001.h"
-#include "playdroid_native_DROIDWHEEL01_v001.h" // v004 (v015 stage): DROIDWHEEL01 supersedes playdroid_native_PLAYDROID01_v001.h in the bridge (never include both)
+#include "playdroid_native_DROIDWHEEL01_v001.h" // DROIDWHEEL01 supersedes playdroid_native_PLAYDROID01_v001.h in the bridge (never include both)
 #include "../../protocol/kja_follow_FOLLOW02_v001.h"
 #include "../../protocol/kja_clips_ENEMYAI05_v003.h"
-#include "capability_DROIDMELEE01_v002.h" /* CREATURE13M DM13M: exact Creature_Borhek+KJA_S2_OWNED+c_borhek exemption */ // DROIDMELEE01 v001: [kja] capability (melee_live, grant bits, G3 native gate, G2 clamp)
+#include "capability_DROIDMELEE01_v002.h" /* CREATURE13M DM13M: exact Creature_Borhek+KJA_S2_OWNED+c_borhek exemption */ // [kja] capability (melee_live, grant bits, G3 native gate, G2 clamp)
 #include <cstdio>
 #include "brain_motion_native_BRAINMOTION01_v001.h"
 #include "enemy_defaults_native_ENEMYAI06_v003.h"
@@ -39,7 +39,7 @@
 namespace kja_eai05_k2 {
 namespace nat=kja_enemy_native;
 using kja_cb_native::field;
-// v003: does the body's model (supermodel chain included) have clip `name`? The same native lookup kja_droid_native::play
+// Does the body's model (supermodel chain included) have clip `name`? The same native lookup kja_droid_native::play
 // uses (0x004DCF50), which can return "default" on a miss: only an exact name match counts. SEH: false on any fault.
 inline bool has_clip(uintptr_t gob,const char* name){
     using kja_droid_native::at;
@@ -55,8 +55,8 @@ inline bool model_name(uintptr_t gob,char (&out)[33]){
     __except(EXCEPTION_EXECUTE_HANDLER){out[0]=0;return false;}
 }
 // Resolve (and cache) the clip for a role pair on this body; nullptr = no candidate (keep the pose).
-// DROIDMELEE01 v001 G5: with a capability verdict for a non-humanoid body, the strike roles accept only the model's legal strike
 // clips (never b*a*, castout*, ctaunt, taunt or a placeholder); no legal clip = no strike clip (the pose is kept).
+
 inline const char* resolve_clip(kja_clips3::Cache& cache,uintptr_t gob,const kja_eai05::Clips& clips,int want,int fallback,uint32_t& misses,
                                 const kja_dm01::Verdict* legal=nullptr){
     char model[33];if(!model_name(gob,model))return nullptr;
@@ -74,8 +74,8 @@ struct SlotBrain {
     unsigned shield=kja_eai05::SH_UNKNOWN,kit=kja_eai05::K1;uint64_t shield_at=0;bool poisoned=false;
     uint32_t seq_full=0,strike_clip_seq=0;bool cue_seen=false;char clip[33]{};uint64_t clip_until=0;bool clip_failed=false;
     uint32_t requests=0,rolled=0,stale=0,refused=0,clips=0,cues=0;uint64_t status_at=0;
-    kja_clips3::Cache clip_cache{};uint32_t clip_miss=0;   // v003
-    kja_dm01::Verdict cap{};                              // DROIDMELEE01 v001: capability verdict at grant (G5 strike filter)
+    kja_clips3::Cache clip_cache{};uint32_t clip_miss=0;
+    kja_dm01::Verdict cap{}; // Capability verdict at grant (G5 strike filter)
 };
 struct RangedSlot { bool active=false;uint32_t id=0;unsigned ranged=kja_eai05::RB_NONE;uint32_t aim_clips=0;kja_clips3::Cache clip_cache{};uint32_t clip_miss=0; };
 struct Rt {
@@ -84,7 +84,7 @@ struct Rt {
     bool motion_selected(int i)const{const auto& s=slot[i];return motion.enabled&&s.active&&s.cap.gate&&s.cap.nonhumanoid&&s.cap.cap&&
         (!_stricmp(s.cap.cap->model,"c_cannok")||(kja_eai06::cfg.enabled&&kja_eai06::cfg.enemyai07.enabled&&
           kja_e07::native_beast(s.cap.cap->model))||(kja_eai06::cfg.enabled&&kja_eai06::cfg.enemyai08.enabled&&
-          kja_e08::native_model(s.cap.cap->model))||(kja_e09_k2::cfg.enabled&&kja_e09_k2::cfg.flyers&&!_stricmp(s.cap.cap->model,"c_verkaal")));} // ENEMYAI08: measured own strikes; flyer rows remain with ENEMYAI3B
+          kja_e08::native_model(s.cap.cap->model))||(kja_e09_k2::cfg.enabled&&kja_e09_k2::cfg.flyers&&!_stricmp(s.cap.cap->model,"c_verkaal")));} // Measured own strikes; flyer rows remain with ENEMYAI3B
     void motion_publish(const kja_npc_grant* g){bool selected[KJA_NPC_SLOTS]{};for(int i=0;i<int(KJA_NPC_SLOTS);++i)selected[i]=motion_selected(i);motion.publish(g,selected);}
 
     bool enabled=false;kja_eai05_cfg::Config cfg{};int brain_profile=-1;kja_eai05::Guard guard{};SlotBrain slot[KJA_NPC_SLOTS];
@@ -96,9 +96,9 @@ struct Rt {
     bool noted(uint32_t id,int kind){for(auto& m:memo)if(m.id==id){if(m.kind==kind)return true;m.kind=kind;return false;}
         memo[memo_next]={id,kind};memo_next=(memo_next+1)%32;return false;}
     // Decision cache: the inputs (LABEL, right hand, belt/arm items) change only with a loadout or appearance change.
-    // v002: 128 entries, replacement of the oldest entry (v001: 32 round-robin entries thrashed past 32 candidates).
+    // 128 entries, replacement of the oldest entry.
     static constexpr int CacheN=128;
-    struct Cache{uint32_t id=0,right=0,left=0,area=0;uint64_t until=0;kja_eai05_cfg::Decision d{};};Cache cache[CacheN]{}; // v004: + left item
+    struct Cache{uint32_t id=0,right=0,left=0,area=0;uint64_t until=0;kja_eai05_cfg::Decision d{};};Cache cache[CacheN]{}; // + left item
     void clear_memo(){for(auto& m:memo)m=Memo{};for(auto& c:cache)c=Cache{};}
 
     // [kja] enemy_behaviour=<path> (relative = beside kja_bridge.ini). Appends the internal brain profile to the ENEMY01
@@ -107,8 +107,8 @@ struct Rt {
         motion.configure(GetPrivateProfileIntW(L"kja",L"brain_native_clock",0,ini)!=0);
         log=logger;enabled=false;brain_profile=-1;cfg=kja_eai05_cfg::Config{};guard=kja_eai05::Guard{};
         for(auto& s:slot)s=SlotBrain{};for(auto& r:ranged_slot)r=RangedSlot{};clear_memo();perf.clear();
-        // v002: default 0 = v013 behaviour (ENEMY03 humanoid melee contacts stay dropped at the BLASTER01 metadata gate)
-        // until the director decides D8; it applies with or without enemy_behaviour.
+        // It applies with or without enemy_behaviour.
+
         kja_eai05::enemy03_contact_rolls()=GetPrivateProfileIntW(L"kja",L"enemy03_contact_rolls",0,ini)!=0;
         wchar_t name[MAX_PATH]{},path[MAX_PATH]{};GetPrivateProfileStringW(L"kja",L"enemy_behaviour",L"",name,MAX_PATH,ini);
         const char* state="off";
@@ -119,7 +119,7 @@ struct Rt {
             if(_wfopen_s(&f,path,L"rb")||!f)state="missing";
             else{static char text[49152];const size_t n=fread(text,1,sizeof(text)-1,f);fclose(f);text[n]=0;
                 const bool ok=kja_eai05_cfg::parse(text,cfg);state=ok?"ok":"bad";
-                if(ok&&cfg.enabled){ // v004: the reserved internal slot (never one of the 16 parsed slots: echani_duel keeps its slot)
+                if(ok&&cfg.enabled){ // The reserved internal slot (never one of the 16 parsed slots: echani_duel keeps its slot)
                     brain_profile=kja_eai05_cfg::install_brain_profile(ai,cfg.clips);enabled=true;}
             }
         }
@@ -131,7 +131,7 @@ struct Rt {
             path[0]?path:L"none",cfg.diag[0]?" diag: ":"",cfg.diag);
     }
     bool is_brain(int profile)const{return enabled&&brain_profile>=0&&profile==brain_profile;}
-    // ---- native reads --------------------------------------------------------------------------------------------------
+    // native reads --------------------------------------------------------------------------------------------------
     static uint32_t slot_base(uintptr_t inv,uint32_t s){
         using GetSlot=uintptr_t(__thiscall*)(void*,uint32_t);
         const uintptr_t item=reinterpret_cast<GetSlot>(0x006d0620)(reinterpret_cast<void*>(inv),s);
@@ -177,7 +177,7 @@ struct Rt {
         return kja_eai05::kit_tier(kja_playdroid_native::controlled(),have&&(blade(pl.right.weapon_class)||blade(pl.left.weapon_class)),level);
     }
     static float us(uint64_t a,uint64_t b){const uint64_t f=kja_cb::frequency();return f?float(double(b-a)*1e6/double(f)):0.f;}
-    // ---- candidate decision (consider) ----------------------------------------------------------------------------------
+    // candidate decision (consider) ----------------------------------------------------------------------------------
     // deferred (out): the per-frame budget of uncached decisions is spent; the caller skips the candidate this frame.
     kja_eai05_cfg::Decision decide(uint32_t id,const char* label,const char* tag,const kja_loadout& load,const kja_cb_k2& cb,
                                    const kja_enemy_cfg::Config& ai,int legacy,float x,float y,float z,uint64_t now_ms=0,bool fresh=false,bool* defer_out=nullptr){
@@ -190,11 +190,11 @@ struct Rt {
         ++frame_uncached;
         const uint64_t t0=kja_cb::now();
         kja_eai05_cfg::Facts f;strncpy_s(f.label,label?label:"",_TRUNCATE);strncpy_s(f.tag,tag?tag:"",_TRUNCATE);
-        kja_eai05_cfg::set_hands(f,load.right.weapon_class,load.left.weapon_class); // v004: a ranged LEFT-only weapon arms the droid
+        kja_eai05_cfg::set_hands(f,load.right.weapon_class,load.left.weapon_class); // A ranged LEFT-only weapon arms the droid
         const uintptr_t c=nat::creature(id);items(c,f);
         kja_eai06::prepare(unsigned(kja_dm01_k2::appearance_row(c)),f);
-        f.melee_live=kja_dm01_k2::rt.melee_live(c,f.label,load); // DROIDMELEE01 G0 (-1 = gate off: v004 decision)
-        // v002: the neighbour scan runs only when this candidate's rule depends on its group size (lazy).
+        f.melee_live=kja_dm01_k2::rt.melee_live(c,f.label,load);
+        // The neighbour scan runs only when this candidate's rule depends on its group size (lazy).
         if(kja_eai05_cfg::group_sensitive(cfg,f)){++scans;
             for(uint32_t k=0;k<cb.entity_count&&k<KJA_CB_ENTITIES;++k){const auto& e=cb.entities[k];
                 if(e.object_id==id||!kja_cb::valid(e)||e.hp<=0)continue;const float ex=e.feet.x-x,ey=e.feet.y-y,ez=e.feet.z-z;
@@ -216,7 +216,7 @@ struct Rt {
         }
         return d;
     }
-    // ---- grant / refresh / release -------------------------------------------------------------------------------------
+    // grant / refresh / release -------------------------------------------------------------------------------------
     // The pick is recomputed from live K2 facts at every grant (deterministic rebuild: V1/V2/V3 of a module resolve alike).
     void grant(int i,uint32_t id,kja_npc_grant& g,const char* label,const char* tag,const kja_loadout& load,const kja_cb_k2& cb,
                const kja_enemy_cfg::Config& ai,uint32_t player,uint32_t player_level,const nat::Facts& f){
@@ -259,7 +259,7 @@ struct Rt {
                 double(s.params.walk_mps),double(s.params.run_mps),double(s.params.turn_dps),double(s.params.backstep_m),f.hp,f.max_hp,cfg.npc_type);}
     }
     // An ENEMYAI05-selected RANGED grant (D_RANGED): the extension word names its ranged brain so JA's AIDROID02 upgrades
-    // (aim settle, fire tickets, sweep, darts, low-HP range, T3 aim) apply to it and never to HK/humanoid shooters.
+    // apply to it and never to HK/humanoid shooters.
     void ranged_grant(int i,uint32_t id,kja_npc_grant& g,unsigned profile,unsigned ranged_brain){
         slot[i]=SlotBrain{};ranged_slot[i]=RangedSlot{};
         if(!enabled||ranged_brain==kja_eai05::RB_NONE)return;
@@ -294,7 +294,7 @@ struct Rt {
             if(log)log("ENEMYAI05 regrant backoff id=%08x reason=%u ms=%u",id,reason,cfg.regrant_backoff_ms);}
         release(i);
     }
-    // ---- CB01 route(): the brain contact ---------------------------------------------------------------------------------
+    // CB01 route: the brain contact ---------------------------------------------------------------------------------
     int route(const kja_cb_event& e,const kja_cb_k2& h,const kja_npc_grant* current,uint64_t now,uint64_t f,kja_cb::DamageRequest& req){
         int i=-1;for(unsigned k=0;k<KJA_NPC_SLOTS;++k)if(current[k].object_id==e.attacker)i=int(k);
         if(i>=0&&motion_selected(i)&&!motion.permits(i,current[i],e.attack_token,e.qpc)){
@@ -308,7 +308,7 @@ struct Rt {
             e.target==h.player_id?"(player)":"(party)",e.item_id==KJA_ITEM_NONE?"none":"right",r==kja_eai05::R_OK?"to_k2_roll":kja_eai05::req_name(r));
         return r==kja_eai05::R_OK?2:0;
     }
-    // ---- K2 body clip channel ------------------------------------------------------------------------------------------
+    // K2 body clip channel ------------------------------------------------------------------------------------------
     // Returns true when the brain chose the clip (the caller skips the DROID01 idle/move choice).
     bool clip(int i,uintptr_t gob,const kja_npc_status& st,uint64_t now_ms,kja_droid_native::Clip& lease,bool& anim_failed,uint32_t& plays){
         SlotBrain& s=slot[i];if(!s.active||st.object_id!=s.id||st.owner_epoch!=s.epoch)return false;
@@ -340,14 +340,14 @@ struct Rt {
             }
         }
         const bool cue_edge=w.cue&&!s.cue_seen;s.cue_seen=w.cue;if(cue_edge)++s.cues;
-        // v003: the measured chain resolves to ONE clip name for this body (cached); nullptr = keep the current pose.
-        const char* want=resolve_clip(s.clip_cache,gob,cfg.clips,wantRole,fbRole,s.clip_miss,&s.cap); // DROIDMELEE01 G5
+        // The measured chain resolves to ONE clip name for this body (cached); nullptr = keep the current pose.
+        const char* want=resolve_clip(s.clip_cache,gob,cfg.clips,wantRole,fbRole,s.clip_miss,&s.cap);
         if(strike){if(s.strike_clip_seq==s.seq_full)return true;} // only successful native play consumes the sequence
         else if(!cue_edge&&want&&lease.active&&now_ms<lease.until&&!strcmp(lease.name,want))return true;
         else if(!strike&&lease.active&&s.strike_clip_seq==s.seq_full&&now_ms<lease.until&&(w.atk==kja_eai05::A_COOLDOWN||w.atk==kja_eai05::A_READY)&&!w.cue)return true; // let the strike finish
         if(want&&kja_droid_native::play(gob,want,0,now_ms,lease)){
             if(strike)s.strike_clip_seq=s.seq_full;
-            ++plays;++s.clips;return true;}  // natural clip length
+            ++plays;++s.clips;return true;} // natural clip length
         (void)anim_failed;return true; // no candidate on this model: keep the current pose (no default substitution)
     }
     // ENEMYAI05 ranged grants: while JA's aim-settle / spin-up / laser lock runs (status word TELL + K_AIM) the body holds the
@@ -356,8 +356,8 @@ struct Rt {
         RangedSlot& r=ranged_slot[i];if(!r.active||st.object_id!=r.id)return false;
         const kja_eai05::Word w=kja_eai05::decode(st.saber_move);
         if(!w.ok||w.atk!=kja_eai05::A_TELL||w.kind!=kja_eai05::K_AIM)return false;
-        const char* aim=resolve_clip(r.clip_cache,gob,cfg.clips,kja_clips3::R_AIM,kja_clips3::R_HOLD,r.clip_miss);   // v003 chain
-        if(!aim)return true;   // no aim/ready/hold clip on this model: keep the pose
+        const char* aim=resolve_clip(r.clip_cache,gob,cfg.clips,kja_clips3::R_AIM,kja_clips3::R_HOLD,r.clip_miss);
+        if(!aim)return true; // no aim/ready/hold clip on this model: keep the pose
         if(lease.active&&now_ms<lease.until&&!strcmp(lease.name,aim))return true;
         if(kja_droid_native::play(gob,aim,0,now_ms,lease)){++plays;++r.aim_clips;}
         return true;

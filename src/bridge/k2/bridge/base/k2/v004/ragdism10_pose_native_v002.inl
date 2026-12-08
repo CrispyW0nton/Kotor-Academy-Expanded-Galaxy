@@ -2,15 +2,15 @@
 inline bool jka_pose_world() {
     const auto& rt = kja_enemy::runtime;
     return kja_mdrag13s1::rag01_enabled && producer != kja_throwfix02::classic_session &&
-        kja_ragdism07::ragdollFamilies && rt.live() && rt.in.requested && rt.in.action &&
-        !rt.in.loading && !rt.in.scripted && rt.peer.producer_session == producer &&
-        kja_cb::fresh(rt.peer.qpc, kja_cb::now(), kja_cb::frequency());
+           kja_ragdism07::ragdollFamilies && rt.live() && rt.in.requested && rt.in.action && !rt.in.loading &&
+           !rt.in.scripted && rt.peer.producer_session == producer &&
+           kja_cb::fresh(rt.peer.qpc, kja_cb::now(), kja_cb::frequency());
 }
 
 inline bool write_frozen_pose(Corpse& corpse) {
     std::vector<kja_dism4_native::Node> nodes;
-    if (!live_parts(corpse, nodes) || corpse.written.size() != nodes.size() ||
-        corpse.touched.size() != nodes.size()) return false;
+    if (!live_parts(corpse, nodes) || corpse.written.size() != nodes.size() || corpse.touched.size() != nodes.size())
+        return false;
     for (size_t i = 0; i < nodes.size(); ++i) {
         if (!corpse.touched[i] || !kja_pose::unit_trs(corpse.written[i])) return false;
     }
@@ -19,36 +19,34 @@ inline bool write_frozen_pose(Corpse& corpse) {
         kja_dlgpose13s::observe_channels(corpse.saved[i], current, corpse.written[i]);
         current = corpse.written[i];
     }
-    if (kja_enemy::runtime.update_dependents)
-        kja_enemy::runtime.update_dependents(corpse.identity.track.gob);
+    if (kja_enemy::runtime.update_dependents) kja_enemy::runtime.update_dependents(corpse.identity.track.gob);
     return true;
 }
 
 namespace death_play {
-inline bool (*classic_slam)(uintptr_t,uint16_t)=nullptr;
+inline bool (*classic_slam)(uintptr_t, uint16_t) = nullptr;
 using Setter = int(__thiscall*)(uintptr_t, uint16_t, int, int);
 inline Setter original = nullptr;
 inline bool busy = false;
 
 inline bool suppress_impl(uintptr_t client, uint16_t animation) {
-    if (classic_slam && classic_slam(client,animation)) return true;
+    if (classic_slam && classic_slam(client, animation)) return true;
     if (!jka_pose_world() || !client) return false;
     const auto& owner = kja_enemy::runtime.owner;
     const bool nativeCorpse = kja_ragdollstuck01::native_corpse_clip(animation);
     for (auto& corpse : corpses) {
-        if (!corpse || corpse->identity.track.client_obj != client ||
-            !corpse->rendered || owner.owns(corpse->target)) continue;
+        if (!corpse || corpse->identity.track.client_obj != client || !corpse->rendered || owner.owns(corpse->target))
+            continue;
         const auto native = kja_cb_native::creature(kja_cb_native::server(), corpse->target);
         if (native && kja_cb_native::hp(native) > 0) return false;
         if (kja_mdrag13s1_native::current(corpse->identity)) return !nativeCorpse;
     }
 
-    // Admit the first native death request only after the ordinary corpse,
-    // protection, room and skin gates can acquire the current pose.
-    if (!roomQualified || !kja_ragdism07::live || !kja_ragdism10::death_or_knockdown_animation(animation))
-        return false;
-    const auto witness = std::find_if(watched.begin(), watched.end(),
-        [client](const Watch& row) { return row.client == client; });
+    // Admit the first native death request only after the ordinary corpse, protection, room and skin gates can acquire
+    // the current pose.
+    if (!roomQualified || !kja_ragdism07::live || !kja_ragdism10::death_or_knockdown_animation(animation)) return false;
+    const auto witness =
+        std::find_if(watched.begin(), watched.end(), [client](const Watch& row) { return row.client == client; });
     if (witness == watched.end()) return false;
     const auto id = witness->id;
     const auto generation = witness->generation;
@@ -59,20 +57,20 @@ inline bool suppress_impl(uintptr_t client, uint16_t animation) {
     if (corpse->requested) seed_draw(*corpse);
     if (corpse->requested) return false;
     if (nativeCorpse) {
-        // Seed from the current skin for physics and Force launch. Let K2
-        // evaluate its death clip under the bridge's next final skin write.
+        // Seed from the current skin for physics and Force launch. Let K2 evaluate its death clip under the bridge's
+        // next final skin write.
         corpse->early_pose = true;
         if (kja_mesh_native::diag)
-            kja_mesh_native::diag("RAGDOLLSTUCK01 forward_native_death id=%08x generation=%u anim=%u",
-                id, generation, unsigned(animation));
+            kja_mesh_native::diag("RAGDOLLSTUCK01 forward_native_death id=%08x generation=%u anim=%u", id, generation,
+                                  unsigned(animation));
         return false;
     }
     if (!pose_source(*corpse)) return false;
     corpse->early_pose = true;
     corpse->rendered = true;
     if (kja_mesh_native::diag)
-        kja_mesh_native::diag("RAGDISM10 first_pose id=%08x generation=%u suppressed_anim=%u",
-            id, generation, unsigned(animation));
+        kja_mesh_native::diag("RAGDISM10 first_pose id=%08x generation=%u suppressed_anim=%u", id, generation,
+                              unsigned(animation));
     return true;
 }
 
@@ -80,8 +78,11 @@ inline bool suppress(uintptr_t client, uint16_t animation) {
     if (busy || GetCurrentThreadId() != kja_dism4_native::runtime.backend.thread) return false;
     busy = true;
     bool result = false;
-    __try { result = suppress_impl(client, animation); }
-    __except (EXCEPTION_EXECUTE_HANDLER) { result = false; }
+    __try {
+        result = suppress_impl(client, animation);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        result = false;
+    }
     busy = false;
     return result;
 }
@@ -91,8 +92,8 @@ inline int __fastcall set_animation(uintptr_t client, void*, uint16_t animation,
     return original(client, animation, flags, param);
 }
 
-// Both bridge campaigns use the Steam/Aspyr K2 host. Exact executable SHA
-// admission precedes this call. Refuse foreign or already-owned slots.
+// Both bridge campaigns use the Steam/Aspyr K2 host. Exact executable SHA admission precedes this call. Refuse foreign
+// or already-owned slots.
 inline bool install() {
     static_assert(sizeof(uintptr_t) == 4, "K2 creature animation ABI is x86");
     constexpr uintptr_t expected = 0x007ed9a0;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 
 #include "sbseam03_transition_v001.h"
@@ -42,20 +42,19 @@ struct MovieList {
     int capacity;
 };
 
-template<class T> bool read(Address address, T& out)
-{
+template <class T> bool read(Address address, T& out) {
     SIZE_T readBytes = 0;
-    return address && ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void*>(address),
-                                        &out, sizeof(out), &readBytes) && readBytes == sizeof(out);
+    return address &&
+           ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void*>(address), &out, sizeof(out),
+                             &readBytes) &&
+           readBytes == sizeof(out);
 }
 
-constexpr bool idCharacter(char c)
-{
+constexpr bool idCharacter(char c) {
     return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
 }
 
-inline bool readString(Address address, std::string& value, bool modulePath = false)
-{
+inline bool readString(Address address, std::string& value, bool modulePath = false) {
     EngineString raw{};
     if (!read(address, raw) || raw.bytes > 128 || (!raw.bytes && raw.data)) return false;
     if (!raw.bytes) {
@@ -83,51 +82,42 @@ inline bool readString(Address address, std::string& value, bool modulePath = fa
             }
         }
     }
-    return value.size() <= 32 && value.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") ==
-        std::string::npos;
+    return value.size() <= 32 && value.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") == std::string::npos;
 }
 
 struct Snapshot {
     std::string from, to, waypoint, movies;
     int worker = -1;
     int movieRestorePending = -1;
-    bool moviesRetired() const
-    {
-        return worker == 0 && movieRestorePending == 0 && movies == "none";
-    }
+    bool moviesRetired() const { return worker == 0 && movieRestorePending == 0 && movies == "none"; }
 };
 
-inline bool snapshot(Address server, Address destination, Snapshot& context)
-{
+inline bool snapshot(Address server, Address destination, Snapshot& context) {
     int pending = 0, loading = 0, starting = 0;
     if (destination != server + 0x10084 || !read(server + 0x10080, pending) || pending != 1 ||
-        !read(server + 0x100b4, loading) || loading != 1 ||
-        !read(server + 0x1007c, starting) || starting != 1 ||
-        !readString(destination, context.to, true) ||
-        !readString(server + 0x1008c, context.waypoint))
+        !read(server + 0x100b4, loading) || loading != 1 || !read(server + 0x1007c, starting) || starting != 1 ||
+        !readString(destination, context.to, true) || !readString(server + 0x1008c, context.waypoint))
         return false;
     // Call the same exact-image getter used by the stock TransitionModule.
-    using Getter = Address (__thiscall*)(Address);
+    using Getter = Address(__thiscall*)(Address);
     const Address source = reinterpret_cast<Getter>(0x0052f4c0)(server);
-    if (!source || !readString(source + 0x5c, context.from, true) ||
-        context.from.empty() || context.to.empty())
+    if (!source || !readString(source + 0x5c, context.from, true) || context.from.empty() || context.to.empty())
         return false;
 
     Address app = 0, client = 0, internal = 0;
-    if (!read(0x00a1b4a4, app) || !app || !read(app + 4, client) || !client ||
-        !read(client, internal) || !internal || !read(internal + 0x200, context.movieRestorePending))
+    if (!read(0x00a1b4a4, app) || !app || !read(app + 4, client) || !client || !read(client, internal) || !internal ||
+        !read(internal + 0x200, context.movieRestorePending))
         return false;
-    using MovieStatus = int (__thiscall*)(Address);
+    using MovieStatus = int(__thiscall*)(Address);
     context.worker = reinterpret_cast<MovieStatus>(0x00740160)(client);
     MovieList queue{};
-    if (!read(internal + 0x2d8, queue) || queue.count < 0 || queue.count > 6 ||
-        queue.capacity < queue.count || (queue.count && !queue.entries))
+    if (!read(internal + 0x2d8, queue) || queue.count < 0 || queue.count > 6 || queue.capacity < queue.count ||
+        (queue.count && !queue.entries))
         return false;
     context.movies.clear();
     for (int i = 0; i < queue.count; ++i) {
         std::string movie;
-        if (!readString(queue.entries + sizeof(EngineString) * static_cast<unsigned>(i), movie) ||
-            movie.empty())
+        if (!readString(queue.entries + sizeof(EngineString) * static_cast<unsigned>(i), movie) || movie.empty())
             return false;
         if (i) context.movies += ',';
         context.movies += movie;
@@ -136,60 +126,57 @@ inline bool snapshot(Address server, Address destination, Snapshot& context)
     return true;
 }
 
-template<unsigned N> constexpr EngineString literal(const char (&value)[N])
-{
+template <unsigned N> constexpr EngineString literal(const char (&value)[N]) {
     return {value, N};
 }
 
-inline bool firstTelos(Address server)
-{
-    // The detached map provider's exact first-arrival predicate. Qualify the
-    // same types and values against the installed effective provider.
+inline bool firstTelos(Address server) {
+    // The detached map provider's exact first-arrival predicate. Qualify the same types and values against the
+    // installed effective provider.
     const auto background = literal("003EBO_BACKGROUND");
     const auto entered = literal("201_FIRST_ENTER");
     const Address globals = server + 0x100fc;
-    using Find = int (__thiscall*)(Address, const EngineString*);
+    using Find = int(__thiscall*)(Address, const EngineString*);
     const auto find = reinterpret_cast<Find>(0x006545b0);
     const int backgroundId = find(globals, &background);
     const int enteredId = find(globals, &entered);
     unsigned short backgroundType = 0, enteredType = 0;
     if (backgroundId < 0 || enteredId < 0 ||
         !read(globals + 0x16 + static_cast<unsigned>(backgroundId) * 0x18, backgroundType) ||
-        !read(globals + 0x16 + static_cast<unsigned>(enteredId) * 0x18, enteredType) ||
-        (backgroundType >> 14) != 1 || (enteredType >> 14) != 0)
+        !read(globals + 0x16 + static_cast<unsigned>(enteredId) * 0x18, enteredType) || (backgroundType >> 14) != 1 ||
+        (enteredType >> 14) != 0)
         return false;
     unsigned char backgroundValue = 0;
     int enteredValue = -1;
-    using GetNumber = void (__thiscall*)(Address, const EngineString*, unsigned char*);
-    using GetBoolean = void (__thiscall*)(Address, const EngineString*, int*);
+    using GetNumber = void(__thiscall*)(Address, const EngineString*, unsigned char*);
+    using GetBoolean = void(__thiscall*)(Address, const EngineString*, int*);
     reinterpret_cast<GetNumber>(0x00654860)(globals, &background, &backgroundValue);
     reinterpret_cast<GetBoolean>(0x00654740)(globals, &entered, &enteredValue);
     return backgroundValue == 1 && enteredValue == 0;
 }
 
 // Fixed campaign admission lives in kja_bridge.ini. Gameplay options use their writable file.
-inline const wchar_t* ini() { return sboption01::legacy_ini_path; }
+inline const wchar_t* ini() {
+    return sboption01::legacy_ini_path;
+}
 
-inline std::wstring field(const wchar_t* key)
-{
+inline std::wstring field(const wchar_t* key) {
     wchar_t buffer[1024]{};
-    const auto n = GetPrivateProfileStringW(L"sbseam03", key, L"", buffer,
-                                           static_cast<DWORD>(std::size(buffer)), ini());
+    const auto n =
+        GetPrivateProfileStringW(L"sbseam03", key, L"", buffer, static_cast<DWORD>(std::size(buffer)), ini());
     return n < std::size(buffer) - 1 ? std::wstring(buffer, n) : std::wstring{};
 }
 
-[[noreturn]] inline void abandon(const char* reason)
-{
+[[noreturn]] inline void abandon(const char* reason) {
     log("SBSEAM03 abandon reason=%s original_calls=0", reason);
-    // A player-selected quit leaves the native caller and last save as they
-    // were. There is no synthetic travel or save/load call from this frame.
+    // A player-selected quit leaves the native caller and last save as they were. There is no synthetic travel or
+    // save/load call from this frame.
     ExitProcess(0);
 }
 
-// Story and travel producers own their Rust flight. This observer only traces
-// the native arrival and always returns to the untouched transition caller.
-inline void __cdecl beforeOriginal(Address server, Address destination)
-{
+// Story and travel producers own their Rust flight. This observer only traces the native arrival and always returns to
+// the untouched transition caller.
+inline void __cdecl beforeOriginal(Address server, Address destination) {
     if (!armed || GetCurrentThreadId() != gameThread || traceCount >= 128) return;
     alignas(16) unsigned char fp[512];
     _fxsave(fp);
@@ -197,17 +184,17 @@ inline void __cdecl beforeOriginal(Address server, Address destination)
         Snapshot context;
         if (field(L"trace") == L"1" && snapshot(server, destination, context)) {
             ++traceCount;
-            log("SBSEAM03 stock from=%s to=%s waypoint=%s movies=%s",
-                context.from.c_str(), context.to.c_str(), context.waypoint.c_str(), context.movies.c_str());
+            log("SBSEAM03 stock from=%s to=%s waypoint=%s movies=%s", context.from.c_str(), context.to.c_str(),
+                context.waypoint.c_str(), context.movies.c_str());
         }
     } catch (...) {}
     _fxrstor(fp);
 }
 
-// The patched instruction is still a CALL. Its original return address and
-// arguments are untouched. After the interlude, tail-enter the same callee.
-inline __declspec(naked) void entry()
-{
+// The patched instruction is still a CALL. Its original return address and arguments are untouched. After the
+// interlude, tail-enter the same callee.
+inline __declspec(naked) void entry() {
+    // clang-format off
     __asm {
         pushfd
         pushad
@@ -221,10 +208,10 @@ inline __declspec(naked) void entry()
         popfd
         jmp dword ptr [original]
     }
+    // clang-format on
 }
 
-inline bool install()
-{
+inline bool install() {
     auto* target = reinterpret_cast<void*>(callSite);
     std::array<unsigned char, stockCall.size()> current{};
     if (!read(callSite, current) || current != stockCall) return false;
@@ -247,12 +234,10 @@ inline bool install()
     return flushed && restored;
 }
 
-inline void configure(const char* measuredSha, DWORD thread, bool k1, Log reporter)
-{
-    if (armed || !reporter || !sboption01::available() || GetCurrentThreadId() != thread ||
-        !measuredSha || std::strcmp(measuredSha, sblive02::exactSha) ||
-        GetModuleHandleW(nullptr) != reinterpret_cast<HMODULE>(0x00400000) ||
-        field(L"native_hook") != L"1")
+inline void configure(const char* measuredSha, DWORD thread, bool k1, Log reporter) {
+    if (armed || !reporter || !sboption01::available() || GetCurrentThreadId() != thread || !measuredSha ||
+        std::strcmp(measuredSha, sblive02::exactSha) ||
+        GetModuleHandleW(nullptr) != reinterpret_cast<HMODULE>(0x00400000) || field(L"native_hook") != L"1")
         return;
     host = k1 ? Host::k1 : Host::k2;
     log = reporter;

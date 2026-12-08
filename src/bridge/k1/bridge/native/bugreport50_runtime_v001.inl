@@ -1,4 +1,4 @@
-// BUGREPORT50. Included inside the existing DEVCON anonymous namespace.
+// Included inside the existing DEVCON anonymous namespace.
 namespace bugreport50 {
 constexpr size_t BodyLimit = 256 * 1024;
 constexpr size_t LogLimit = 48 * 1024;

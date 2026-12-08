@@ -19,9 +19,8 @@ struct DrawContinuity {
     bool cut_return_seen = false;
     uint32_t cut_return_frame = 0;
 
-    constexpr bool step(Scene scene, bool controlled, bool ranged, bool was_drawn,
-                        bool was_manual, bool actionable, bool explicit_choice, uint64_t now,
-                        uint64_t& deadline, uint32_t frame) {
+    constexpr bool step(Scene scene, bool controlled, bool ranged, bool was_drawn, bool was_manual, bool actionable,
+                        bool explicit_choice, uint64_t now, uint64_t& deadline, uint32_t frame) {
         resumed = Scene::none;
         resumed_manual = false;
         if (!controlled || explicit_choice) {
@@ -39,8 +38,7 @@ struct DrawContinuity {
                 remaining = deadline > now ? deadline - now : 0;
             }
             // Scripted scenes can overlap the ordinary conversation flags.
-            if (pending != Scene::none && scene == Scene::cutscene)
-                pending = scene;
+            if (pending != Scene::none && scene == Scene::cutscene) pending = scene;
             return false;
         }
         if (!actionable || pending == Scene::none) return false;
@@ -73,8 +71,8 @@ struct DrawContinuity {
 };
 
 constexpr bool next_clean_create_frame(uint64_t failed, uint64_t current) {
-    // Zero leaves the legacy identity fence in force for callers without a
-    // simulation frame. Equality blocks repeated viewport or HUD passes.
+    // Zero leaves the legacy identity fence in force for callers without a simulation frame. Equality blocks repeated
+    // viewport or HUD passes.
     return current && failed && current != failed;
 }
 

@@ -223,7 +223,7 @@ struct PreviewOwner {
     PreviewResolve resolve=nullptr;
     bool before_rebuild_qualified=false; // owner receipt, not a replacement hook
 };
-// PT1WEAPON01: accept only the already-qualified KPM animation wrapper.
+// Accept only the already-qualified KPM animation wrapper.
 // Original EXE/thread/fault gates and every other Gob pin remain mandatory.
 inline bool gob_play_bytes(Context& c) {
     if(!c.allowed())return false;
@@ -333,7 +333,7 @@ public:
         __try {
             if(!vtable(gob)||!model.animation[0])return false;
             reinterpret_cast<void(__thiscall*)(uintptr_t,const char*,float,unsigned,float)>(0x4e3270)(gob,model.animation,1.0f,0,0.0f);
-            // A nonempty run is necessary, but lit pixels remain Claude's live gate.
+            // A nonempty run is necessary.
             return reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t,const char*,float*,float*)>(0x4e3a20)(gob,model.animation,nullptr,nullptr)!=0;
         }__except(EXCEPTION_EXECUTE_HANDLER){c_.faulted=true;return false;}
     }

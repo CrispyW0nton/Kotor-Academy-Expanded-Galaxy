@@ -1,24 +1,24 @@
 #pragma once
-// DROIDSND01 v002 native adapter (Claude 2026-10-07; supersedes v001). K2 plays its own droid servo for the JA-driven Live player.
+// K2 plays its own droid servo for the JA-driven Live player.
 //
-// Call-site rewrites inside CSWCCreature::Update 0x007664B0, each `8B 8D B8 FE FF FF` (mov ecx,[ebp-0x148]) + `E8 rel32`;
-// install() verifies all 11 bytes and the rel32 target before rewriting ONLY the 4 rel32 bytes; restore() writes them back:
-//   0x007672C2 -> UpdateRollingSound 0x0077FB10 (thiscall, ret)                 = rolling_hook  (always, the fix)
-//   0x00766A8F -> UpdateDirectMovementAnimation 0x00776FE0 (thiscall, ret)      = anim_hook     (ONLY with [kja] droidsnd01_anim=1)
+// Call-site rewrites inside CSWCCreature::Update 0x007664B0, each `8B 8D B8 FE FF FF` (mov ecx,[ebp-0x148]) + `E8 rel32`.
+// install verifies all 11 bytes and the rel32 target before rewriting ONLY the 4 rel32 bytes; restore writes them back.
+// 0x007672C2 -> UpdateRollingSound 0x0077FB10 (thiscall, ret) = rolling_hook (always, the fix)
+// 0x00766A8F -> UpdateDirectMovementAnimation 0x00776FE0 (thiscall, ret) = anim_hook (ONLY with [kja] droidsnd01_anim=1)
 // Both hooks are __fastcall(ecx=creature, edx unused): same register/stack contract as the thiscall callees.
 //
-// v002 changes (workflow verifier, 2026-10-07):
-//  1. Hand-back restore. Every disarm (F10 off, dialogue/cutscene owner change, area/body change on the same body, stale frame
-//     state, fault-free kill switch) zeroes a fed velocity, replays the animator's own stand transition (+0x4C = 1.0,
-//     SelectIdleAnimation, +0x3D4, SetAnimation(idle,0,0)) when a fed walk/run ID is still on the body, and stops the servo.
-//     If SetAnimation refuses, a per-body guard keeps the native servo off until K2 moves the body itself. A re-arm re-reads
-//     the body, the plan and the patched sites.
-//  2. K2 state gates (droidsnd_DROIDSND01_v002.h gate_of): pause, menus, dialogue/cutscene, JA dead/stale/paused, K2 dead,
-//     debilitated (stun/paralysis/sleep/choke/dying), ENEMY01 stun-family and knockdown effects, a dialogue animation, or any
-//     client animation that is not locomotion/stand/pause: the servo stops at once and the animator is fed 0. Native stealth
-//     keeps pitch 1.0. JA airborne/acrobatic speed counts as standing (with the stop hold).
-//  3. The animator feed (HK-47/step droids, K2 walk/run animation) is OFF by default; its call site is patched only when
-//     [kja] droidsnd01_anim=1. Whether that site runs for the Live player is not proven offline (live check 2.x).
+// 1. Hand-back restore. Every disarm (F10 off, dialogue/cutscene owner change, area/body change on the same body, stale frame
+// state, fault-free kill switch) zeroes a fed velocity, replays the animator's own stand transition (+0x4C = 1.0.
+// SelectIdleAnimation, +0x3D4, SetAnimation(idle,0,0)) when a fed walk/run ID is still on the body, and stops the servo.
+// If SetAnimation refuses, a per-body guard keeps the native servo off until K2 moves the body itself. A re-arm re-reads
+// the body, the plan and the patched sites.
+// 2. K2 state gates (droidsnd_DROIDSND01_v002.h gate_of): pause, menus, dialogue/cutscene, JA dead/stale/paused, K2 dead.
+// debilitated (stun/paralysis/sleep/choke/dying), ENEMY01 stun-family and knockdown effects, a dialogue animation, or any
+// client animation that is not locomotion/stand/pause: the servo stops at once and the animator is fed 0. Native stealth
+// keeps pitch 1.0. JA airborne/acrobatic speed counts as standing (with the stop hold).
+// 3. The animator feed (HK-47/step droids, K2 walk/run animation) is OFF by default; its call site is patched only when
+// [kja] droidsnd01_anim=1. Whether that site runs for the Live player is not proven offline (live check 2.x).
+
 #include <windows.h>
 #include <cstdint>
 #include <cstring>
@@ -38,24 +38,24 @@ using Predicate=int(__thiscall*)(uintptr_t);
 using Debilitated=int(__thiscall*)(uintptr_t,int);
 using SetAnimation=int(__thiscall*)(uintptr_t,uint32_t,int,int);
 struct Natives{
-    Update update_rolling=reinterpret_cast<Update>(0x77fb10);  // CSWCCreature::UpdateRollingSound
-    Update update_anim=reinterpret_cast<Update>(0x776fe0);     // CSWCCreature::UpdateDirectMovementAnimation
-    Update stop=reinterpret_cast<Update>(0x77fac0);            // CSWCCreature::StopRollingSound
-    Play play=reinterpret_cast<Play>(0x77fa00);                // CSWCCreature::PlayRollingSound(int rate_mode), ret 4
+    Update update_rolling=reinterpret_cast<Update>(0x77fb10); // CSWCCreature::UpdateRollingSound
+    Update update_anim=reinterpret_cast<Update>(0x776fe0); // CSWCCreature::UpdateDirectMovementAnimation
+    Update stop=reinterpret_cast<Update>(0x77fac0); // CSWCCreature::StopRollingSound
+    Play play=reinterpret_cast<Play>(0x77fa00); // CSWCCreature::PlayRollingSound(int rate_mode), ret 4
     SetVelocities set_velocities=reinterpret_cast<SetVelocities>(0x776e10); // forward, lateral; ret 8
-    Select select_idle=reinterpret_cast<Select>(0x7759b0);     // CSWCCreature::SelectIdleAnimation, ret (word in ax)
-    Classify anim_pause=reinterpret_cast<Classify>(0x7ef350);  // CSWCObject::AnimationPause(ushort), ret 4
+    Select select_idle=reinterpret_cast<Select>(0x7759b0); // CSWCCreature::SelectIdleAnimation, ret (word in ax)
+    Classify anim_pause=reinterpret_cast<Classify>(0x7ef350); // CSWCObject::AnimationPause(ushort), ret 4
     Classify anim_dialog=reinterpret_cast<Classify>(0x7ef780); // CSWCObject::AnimationDialog(ushort), ret 4 (ecx unused)
-    Server player_server=reinterpret_cast<Server>(0x77d800);   // GetPlayerServerObject (callers pass ecx = client creature), ret
+    Server player_server=reinterpret_cast<Server>(0x77d800); // GetPlayerServerObject (callers pass ecx = client creature), ret
     Debilitated debilitated=reinterpret_cast<Debilitated>(0x6daa00); // CSWSCreature::GetIsDebilitated(int), ret 4
-    Classify has_feat=reinterpret_cast<Classify>(0x84a1d0);    // CSWCCreatureStats::HasFeat(ushort), ret 4
-    Predicate server_dead=nullptr;      // null = virtual server +0x94 (CSWSObject::IsDead family), as the animator calls it
+    Classify has_feat=reinterpret_cast<Classify>(0x84a1d0); // CSWCCreatureStats::HasFeat(ushort), ret 4
+    Predicate server_dead=nullptr; // null = virtual server +0x94 (CSWSObject::IsDead family), as the animator calls it
     SetAnimation set_animation=nullptr; // null = virtual client +0x9C (CSWCCreature vftable 0x0099EE14 -> 0x007ED9A0, ret 0xC)
 };
 inline Natives natives{};
 struct Site{uintptr_t call,target;void* hook;uint32_t original_rel=0;bool patched=false;};
 constexpr uintptr_t k_rolling_site=0x7672c2,k_rolling_target=0x77fb10,k_anim_site=0x766a8f,k_anim_target=0x776fe0;
-// CSWCCreature fields (K2-P3-S007/S008 tables + decomp v013 + disasm_v004).
+// CSWCCreature fields.
 constexpr uintptr_t off_id=0x4,off_anim=0x48,off_anim_speed=0x4c,off_appearance=0x224,off_drive_max=0x5c,off_flags=0x2ec,off_stats=0x310,
                     off_forward=0x3c8,off_lateral=0x3cc,off_selected=0x3d4,off_rolling=0x448,off_pitch=0x44c,off_playing=0x450,off_rate=0x454;
 constexpr uint32_t k_feat_stealth_run=0xc5;
@@ -131,7 +131,7 @@ inline void say_summary(const char* reason){
         st.loop_counts.starts,st.loop_counts.stops,st.loop_counts.switches,st.hooked_rolling,st.fed,st.anim_loco,st.anim_moving,restores,restore_fail,
         guard_stops,faults);
 }
-// current: the client player creature this frame (0 if none). Only that body is touched; a body that changed (area load,
+// current: the client player creature this frame (0 if none). Only that body is touched; a body that changed (area load.
 // SwitchPlayerCharacter) may already be freed and is never dereferenced.
 inline void disarm(uintptr_t current,const char* reason){
     if(!st.armed)return;
@@ -143,7 +143,7 @@ inline void disarm(uintptr_t current,const char* reason){
     say_summary(reason);
     st=State{};
 }
-// ---- hooks (inside CSWCCreature::Update, game thread) ----
+// hooks (inside CSWCCreature::Update, game thread) ----
 inline bool guard_for(uintptr_t c){
     if(!guard.active||c!=guard.cc||!same_thread())return false;
     __try{if(at<uint32_t>(c,off_id)!=guard.id){guard=Guard{};return false;}}__except(EXCEPTION_EXECUTE_HANDLER){guard=Guard{};return false;}
@@ -196,7 +196,7 @@ inline void __fastcall anim_hook(uintptr_t c,uintptr_t){
     natives.update_anim(c);
     if(mine)observe(c);
 }
-// ---- call-site patching (11-byte signature, rel32 only) ----
+// call-site patching (11-byte signature, rel32 only) ----
 inline bool site_ok(const Site& s){
     static const uint8_t mov[6]={0x8b,0x8d,0xb8,0xfe,0xff,0xff};
     const uint8_t* p=reinterpret_cast<const uint8_t*>(s.call);
@@ -237,23 +237,23 @@ inline bool install(DWORD game_thread){
 inline void restore(){unpatch(anim_site);unpatch(rolling_site);}
 inline bool live(){return !foreign&&(rolling_site.patched||anim_site.patched);}
 
-// ---- frame state (bridge KjaFrame, game thread) ----
+// frame state (bridge KjaFrame, game thread) ----
 struct Input{
-    uintptr_t cc=0;          // client player creature (CClientExoApp 0x0073F450)
-    bool live=false;         // Live, JA owns the player (control.active && player_owner == JA)
-    bool peer=false;         // fresh JA link (bridge `peer`: RUNNING, age <= KJA_STALE_MS, not dead, valid pose)
-    bool paused=false;       // host.paused
-    bool menu=false;         // host.gui
-    bool scene=false;        // k2_scripted_scene
-    bool ja_dead=false;      // j.flags & KJA_JA_DEAD
-    bool ja_idle=false;      // j.flags & (KJA_JA_PAUSED | KJA_JA_FOLLOWING)
-    bool ja_air=false;       // j.flags & (KJA_JA_IN_AIR | KJA_JA_FORCE_JUMP | KJA_JA_WALL_MOVE | KJA_JA_ACROBATIC)
-    bool k2_held=false;      // stun_player_held (ENEMY01/STUN01)
+    uintptr_t cc=0; // client player creature (CClientExoApp 0x0073F450)
+    bool live=false; // Live, JA owns the player (control.active && player_owner == JA)
+    bool peer=false; // fresh JA link (bridge `peer`: RUNNING, age <= KJA_STALE_MS, not dead, valid pose)
+    bool paused=false; // host.paused
+    bool menu=false; // host.gui
+    bool scene=false; // k2_scripted_scene
+    bool ja_dead=false; // j.flags & KJA_JA_DEAD
+    bool ja_idle=false; // j.flags & (KJA_JA_PAUSED | KJA_JA_FOLLOWING)
+    bool ja_air=false; // j.flags & (KJA_JA_IN_AIR | KJA_JA_FORCE_JUMP | KJA_JA_WALL_MOVE | KJA_JA_ACROBATIC)
+    bool k2_held=false; // stun_player_held (ENEMY01/STUN01)
     bool k2_knockdown=false; // ENEMY01 player effect mask & KJA_NPC_E_KNOCKDOWN
-    float vx=0.f,vy=0.f;     // JA velocity_k2 (m/s)
-    bool droid=false;        // PLAYDROID01 controlled()
-    bool pose_mapped=false;  // JA pose map on this body (humans): never fed
-    float fallback_run=0.f;  // PLAYDROID01 sample.run (m/s) when DriveMaxSpeed is unreadable
+    float vx=0.f,vy=0.f; // JA velocity_k2 (m/s)
+    bool droid=false; // PLAYDROID01 controlled
+    bool pose_mapped=false; // JA pose map on this body (humans): never fed
+    float fallback_run=0.f; // PLAYDROID01 sample.run (m/s) when DriveMaxSpeed is unreadable
 };
 inline bool read_body(uintptr_t cc,uint32_t& id,float& drive_max,bool& rolling,float& pitch_offset){
     __try{

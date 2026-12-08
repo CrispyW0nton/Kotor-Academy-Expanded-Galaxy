@@ -1,25 +1,25 @@
-// FPV05 v001 (c007 F4): first_person_native_FPV02_v001.inl plus the two-sided arm draw.
+// (c007 F4): first_person_native_FPV02_v001.inl plus the two-sided arm draw.
 // Every FPV02 transaction, gate and log is unchanged; the FPV05 lines are marked.
 // Requires first_person_presentation_FPV05_v001.h (kja_fpv05::TwoSided, config).
 // Included inside the bridge namespace AFTER camera_native_FPV01_v003.h.
 // All calls come from KPM callbacks on game_thread. No native ABI is replaced.
 // Part+2C is per-instance. Node+189 is READ ONLY: it belongs to a shared model.
-// DISM04 (Claude 2026-10-05): the bridge defines these to kja_dism4_native pass calls; fixtures get no-ops.
+// The bridge defines these to kja_dism4_native pass calls; fixtures get no-ops.
 #ifndef KJA_DISM_PASS_BEGIN
 #define KJA_DISM_PASS_BEGIN(gob,bp,shadow) ((void)0)
 #endif
-#ifndef KJA_FPV02_SNAPSHOT // FPV03-PERAGUS: the bridge may route the snapshot through a body-table dispatcher
+#ifndef KJA_FPV02_SNAPSHOT // The bridge may route the snapshot through a body-table dispatcher
 #define KJA_FPV02_SNAPSHOT fpv02_snapshot
 #endif
-#define KJA_FPV02_SNAPSHOT_SEAM 1 // FPV03-PERAGUS tests require the routed snapshot seam (ported by the c007 integrator)
+#define KJA_FPV02_SNAPSHOT_SEAM 1 // PERAGUS tests require the routed snapshot seam (ported by the c007 integrator)
 #ifndef KJA_DISM_PASS_END
 #define KJA_DISM_PASS_END(bp,shadow) ((void)0)
 #endif
-// FPWEAP01 v002 (Claude 2026-10-09). The bridge routes these to FPV09/FPWEAP02; fixtures keep the v015 pass exactly.
-#ifndef KJA_FPV09_TORSO_VISIBLE // QW2: true = this draw pass keeps the torso drawn (saber/unarmed hands, nothing presented)
+// The bridge routes these to FPV09/FPWEAP02.
+#ifndef KJA_FPV09_TORSO_VISIBLE // True = this draw pass keeps the torso drawn (saber/unarmed hands, nothing presented)
 #define KJA_FPV09_TORSO_VISIBLE() false
 #endif
-#ifndef KJA_FPWEAP02_ARMS_SEEN // QW3: the FP body's draw pass qualified (or not) the arms path this frame
+#ifndef KJA_FPWEAP02_ARMS_SEEN // The FP body's draw pass qualified (or not) the arms path this frame
 #define KJA_FPWEAP02_ARMS_SEEN(arms) ((void)(arms))
 #endif
 #ifndef KJA_FPV06_BEGIN
@@ -29,7 +29,7 @@
 #endif
 kja_fpv02::Transaction fpv02_draw,fpv02_shadow;
 unsigned fpv02_draws=0,fpv02_shadows=0,fpv02_fallbacks=0,fpv02_faults=0;
-// FPV05: GL_CULL_FACE is off ONLY inside a DRAW pass whose FPV02 transaction
+// GL_CULL_FACE is off ONLY inside a DRAW pass whose FPV02 transaction
 // masked the torso (arms drawn alone). Saved state is restored at the same
 // call frame's end hook or on release. Shadow passes and fallbacks untouched.
 #ifndef KJA_FPV05_GL_TYPE
@@ -47,7 +47,7 @@ void fpv05_cull_begin(uintptr_t bp,const kja_fpv02::Transaction& tx){
 }
 void fpv05_cull_end(uintptr_t bp){KJA_FPV05_GL_TYPE gl;fpv05_cull.end(bp,gl);}
 void fpv05_cull_release(){KJA_FPV05_GL_TYPE gl;fpv05_cull.release(gl);}
-// FPV05: one 'FPV05 projection' line (see kja_fpv05::Reporter). Read-only.
+// One 'FPV05 projection' line (see kja_fpv05::Reporter). Read-only.
 #ifndef KJA_FPV05_OBSERVE
 kja_fpv05::Reporter fpv05_reporter;
 void fpv05_observe(bool torso_masked){
@@ -55,8 +55,8 @@ void fpv05_observe(bool torso_masked){
         kja_ja_block j{};if(!shared||!kja::read(shared->ja,j))return;
         const auto m=kja_fpv05::measure(j.cam_pos_k2.x,j.cam_pos_k2.y,j.cam_pos_k2.z,j.feet_k2.x,j.feet_k2.y,j.feet_k2.z,
             j.cam_forward.x,j.cam_forward.y);
-        // FPWEAP01 repair v002: under FPV09 Hor+ the effective (settled) horizontal request is reported and keys the re-log;
-        // with first_person_vfov=0 it is fpv03_fov and the line is the v015 one byte for byte.
+
+
         const bool horplus=fpv09_last.horplus&&fpv09_last.target_h>0;const float hfov=horplus?fpv09_last.target_h:fpv03_fov;
         if(!m.valid||!fpv05_reporter.due(GetTickCount64(),m.forward_cm,hfov,kja_fpv05::config.two_sided))return;
         if(horplus)
@@ -79,7 +79,7 @@ void fpanim02_configure_once();
 inline bool fpv02_body_pose_ready(uintptr_t body){
     fpanim02_configure_once();
     const auto right=polled_equipment.right.weapon_class;
-    // FPANIM02: a confirmed native body flourish also owns the arms for a ranged loadout (h26e: !ranged only -> blaster flourish invisible in FP).
+    // A confirmed native body flourish also owns the arms for a ranged loadout (h26e: !ranged only -> blaster flourish invisible in FP).
     const bool body_family=(!kja_fp4::ranged(right)||kja_fpanim02::flourish_body_arms)&&(polled_equipment.flags&KJA_EQUIP_VALID);
     const bool native_flourish=flourish_direct.active&&flourish_direct.player==polled_equipment.player_id&&
         flourish_direct.revision==polled_equipment.revision&&
@@ -123,7 +123,7 @@ bool fpv02_snapshot(kja_fpv02::Snapshot& s){
         const char* raw=fpv01_name(n.node);char name[65]{};if(!raw)return false;
         bool terminated=false;for(unsigned i=0;i<65;++i){name[i]=raw[i];if(!name[i]){terminated=true;break;}}
         if(!terminated)return false;
-        if(!n.count&&kja_fpj::reserved(name))continue; // FPJOINT01: fpj_ leaves are not body parts for the shape test
+        if(!n.count&&kja_fpj::reserved(name))continue; // fpj_ leaves are not body parts for the shape test
         int index=-1;
         for(unsigned i=0;i<expected;++i)if(!_stricmp(name,entries[i].name)){index=int(i);break;}
         if(index<0||matched[index])shape=false;
@@ -201,7 +201,7 @@ void fpv02_release(){
     fp19b_mask_release();
     // Retain pending multi-mesh leases even if a native/GL callback faults.
     __try{KJA_FPV06_RELEASE();}__except(EXCEPTION_EXECUTE_HANDLER){++fpv02_faults;}
-    fpv05_cull_release(); // FPV05: never strand GL_CULL_FACE off
+    fpv05_cull_release(); // Never strand GL_CULL_FACE off
     if(!fpv02_draw.active()&&!fpv02_shadow.active())return;
     __try {
         kja_fpv02::Snapshot s{};Fpv02IO io;
@@ -300,7 +300,7 @@ void fpv02_pass_begin(uintptr_t gob,uintptr_t bp,bool shadow){
         // FPV09 QW2: seen as already hidden, the torso is not masked: the sleeve loops close and Transaction::begin leaves
         // masked=false, so TwoSided refuses (culling stays on). The PMBOM cape mask is unchanged; the shadow pass is untouched.
         if(!shadow&&s.arms&&s.torso.visible&&KJA_FPV09_TORSO_VISIBLE())s.torso.visible=0;
-        // SABERFP01: retain the qualified arm leaves; hide torso, shoulders, neck, back and legs.
+        // Retain the qualified arm leaves; hide torso, shoulders, neck, back and legs.
         const bool full_body=kja_fpall::select(kja_fpall::full_body_enabled&&!kja_fpall::blade_arms_only_enabled,fpv01_boundary(),
             (polled_equipment.flags&KJA_EQUIP_VALID)!=0,polled_equipment.right.weapon_class,
             polled_equipment.left.weapon_class,fpweap02_live()||fpvm01_exclusive());
@@ -317,7 +317,7 @@ void fpv02_pass_begin(uintptr_t gob,uintptr_t bp,bool shadow){
             }
             if(shadow)++fpv02_shadows;
             else {++fpv02_draws;if(!s.arms)++fpv02_fallbacks;
-                fpv05_cull_begin(bp,tx);KJA_FPV05_OBSERVE(tx.torso&&tx.masked);} // FPV05
+                fpv05_cull_begin(bp,tx);KJA_FPV05_OBSERVE(tx.torso&&tx.masked);}
         }else{
             if(!shadow)KJA_FPWEAP02_ARMS_SEEN(false);
             if(!fp356_pending_body_pass()&&failed_body.refuse(key,"parts_transaction"))
@@ -329,7 +329,7 @@ void fpv02_pass_begin(uintptr_t gob,uintptr_t bp,bool shadow){
 }
 void fpv02_pass_end(uintptr_t bp,bool shadow){
     __try{KJA_FPV06_END(bp,shadow);}__except(EXCEPTION_EXECUTE_HANDLER){++fpv02_faults;}
-    if(!shadow)fpv05_cull_end(bp); // FPV05: restore at the SAME frame, even if FPV02 ends early
+    if(!shadow)fpv05_cull_end(bp); // Restore at the SAME frame, even if FPV02 ends early
     auto& tx=shadow?fpv02_shadow:fpv02_draw;
     if(!tx.active()||tx.call_frame!=bp)return;
     __try {kja_fpv02::Snapshot s{};Fpv02IO io;if(fpv02_current(s))tx.end(bp,s,io);}
@@ -357,7 +357,7 @@ extern "C" void __cdecl KjaFpvShadowBegin(uintptr_t gob,uintptr_t bp){
     kja_fpv02::hook_seen|=4;alignas(16) unsigned char fp[512];_fxsave(fp);
     sabervfx03c::pass_begin(gob,bp,true);
     holster355_shadow::begin(gob,bp);
-    KJA_DISM_PASS_BEGIN(gob,bp,true); // DISM04: same hide + visual re-pose for the shadow root
+    KJA_DISM_PASS_BEGIN(gob,bp,true); // Same hide + visual re-pose for the shadow root
     fp327::timed(fp327::shadow_mask, [&]{ return fpv02_pass_begin(gob,bp,true); });if (fp327::active() && gob && gob==pose_stream.cache.gob) { fp327::begin_body(bp,true); fp327_gpu::begin(fp327_gpu::shadow,bp,frame,polled_equipment.player_id,polled_equipment.revision); }
     if(holster326::enabled)holster326::draw(gob,true);
     _fxrstor(fp);

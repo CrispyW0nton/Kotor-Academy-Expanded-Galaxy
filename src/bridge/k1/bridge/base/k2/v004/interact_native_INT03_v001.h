@@ -1,17 +1,17 @@
-// INT03 (c008 wave A: A1 INT03a + INT03d, Claude lane 2026-10-06): holstered interaction, retail adapter.
+// INT03: holstered interaction, retail adapter.
 // SUPERSEDES interact_INPUT01_v001.h: never include both (duplicate kja_interact definitions fail the build loudly).
 // The INPUT01 helpers other code uses (kja_interact::field/vcast/dispatch/client_object/focus) are kept verbatim; the
-// INPUT01 attempt()/tick() with their vcast(obj,0x138) eligibility test are gone (RC1). Policy: interact_core_INT03_v001.h.
+// INPUT01 attempt/tick with their vcast(obj,0x138) eligibility test are gone (RC1). Policy: interact_core_INT03_v001.h.
 //
-// What changed against INPUT01/INTERACT02 (C008_PLAN section 3, A1 details):
-//  - eligibility = native focus-candidate list + As* casts (+0x2C creature, +0x14 door, +0x4C placeable); IsHostile
-//    (+0x138) is called only by hostile_route() and only routes (a holstered click on a hostile is refused);
-//  - click-time target: a live Q/E pick, else the 20-degree camera cone, else the facing fallback, within 10 m;
-//  - edge-only click; every refusal logs "INT03 refuse reason=..." (callback address included);
-//  - UpdateFocusFeedback (0x798d70) only on a selection edge (Q/E, or a click on a new target), never per frame;
-//  - interact_approach=k2: K2's own pathing approaches the target, capped at 4 m;
-//  - timeout: ClearCreatureActionsAndTargets (0x51cb10) on the player; never handoff_off, nothing latched;
-//  - INT03d: after a pause, a queued native MoveToPoint/OpenDoor/DialogObject/UseObject is adopted (K2 runs it).
+// What changed against INPUT01/INTERACT02 (C008_PLAN section 3, A1 details).
+// eligibility = native focus-candidate list + As* casts (+0x2C creature, +0x14 door, +0x4C placeable); IsHostile
+// (+0x138) is called only by hostile_route and only routes (a holstered click on a hostile is refused).
+// click-time target: a live Q/E pick, else the 20-degree camera cone, else the facing fallback, within 10 m.
+// edge-only click; every refusal logs "INT03 refuse reason=..." (callback address included).
+// UpdateFocusFeedback (0x798d70) only on a selection edge (Q/E, or a click on a new target), never per frame.
+// interact_approach=k2: K2's own pathing approaches the target, capped at 4 m.
+// timeout: ClearCreatureActionsAndTargets (0x51cb10) on the player; never handoff_off, nothing latched.
+// INT03d: after a pause, a queued native MoveToPoint/OpenDoor/DialogObject/UseObject is adopted (K2 runs it).
 // All engine pointers are frame-local; every entry point is game-thread and SEH guarded.
 #pragma once
 #ifdef KJA_INTERACT_INT03
@@ -21,12 +21,12 @@
 #include "keymap_INPUT01_v001.h"
 #include "../../protocol/kja_protocol.h"
 #include "interact_core_INT03_v001.h"
-#include "pick_view_CAM03_v001.h" // CAM03: 3P aim from the K2-match camera
+#include "pick_view_CAM03_v001.h" // 3P aim from the K2-match camera
 #include <windows.h>
 #include <cmath>
 #include <cstdarg>
 
-// ---- INPUT01 helpers (verbatim from interact_INPUT01_v001.h; shared with Force, HUD and the native key dispatcher) ----
+// INPUT01 helpers (verbatim from interact_INPUT01_v001.h; shared with Force, HUD and the native key dispatcher) ----
 namespace kja_interact {
 template<class T>T& field(uintptr_t p,unsigned o){return *reinterpret_cast<T*>(p+o);}
 inline uintptr_t vcast(uintptr_t p,unsigned slot){
@@ -63,17 +63,17 @@ struct Api {
     using Build=void(__thiscall*)(uintptr_t);
     using Action=uint32_t(__thiscall*)(uintptr_t,int,int);
     using Interrupt=void(__thiscall*)(uintptr_t,uint32_t);
-    uintptr_t app_global=0xa1b4a4;                              // CAppManager*: +4 client app, +8 server app
-    Id player_id=reinterpret_cast<Id>(0x51c8f0);                // CServerExoApp: controlled player id
-    Lookup server_creature=reinterpret_cast<Lookup>(0x51c100);  // CServerExoApp::GetCreatureByGameObjectID
-    Lookup server_object=reinterpret_cast<Lookup>(0x51c0a0);    // CServerExoApp::GetGameObjectByGameObjectID
-    Current client_player=reinterpret_cast<Current>(0x73f450);  // CClientExoApp::GetPlayerCreature
-    Lookup client_lookup=reinterpret_cast<Lookup>(0x73f4d0);    // CClientExoApp::GetGameObjectById (client id)
-    Visible los=reinterpret_cast<Visible>(0x778510);            // CSWCCreature::HasLineOfSight (excludes both models)
-    Focus focus=reinterpret_cast<Focus>(0x798d70);              // CClientExoAppInternal::UpdateFocusFeedback, ret 0x10
-    Build build_menu=reinterpret_cast<Build>(0x7b40f0);         // CSWGuiActionMenu::BuildTargetMenu
-    Action handle_action=reinterpret_cast<Action>(0x7b12c0);    // CSWCInput::HandleAction; 239 = DefaultAction
-    Interrupt interrupt=reinterpret_cast<Interrupt>(0x51cb10);  // CServerExoApp::ClearCreatureActionsAndTargets, ret 4
+    uintptr_t app_global=0xa1b4a4; // CAppManager*: +4 client app, +8 server app
+    Id player_id=reinterpret_cast<Id>(0x51c8f0); // CServerExoApp: controlled player id
+    Lookup server_creature=reinterpret_cast<Lookup>(0x51c100); // CServerExoApp::GetCreatureByGameObjectID
+    Lookup server_object=reinterpret_cast<Lookup>(0x51c0a0); // CServerExoApp::GetGameObjectByGameObjectID
+    Current client_player=reinterpret_cast<Current>(0x73f450); // CClientExoApp::GetPlayerCreature
+    Lookup client_lookup=reinterpret_cast<Lookup>(0x73f4d0); // CClientExoApp::GetGameObjectById (client id)
+    Visible los=reinterpret_cast<Visible>(0x778510); // CSWCCreature::HasLineOfSight (excludes both models)
+    Focus focus=reinterpret_cast<Focus>(0x798d70); // CClientExoAppInternal::UpdateFocusFeedback, ret 0x10
+    Build build_menu=reinterpret_cast<Build>(0x7b40f0); // CSWGuiActionMenu::BuildTargetMenu
+    Action handle_action=reinterpret_cast<Action>(0x7b12c0); // CSWCInput::HandleAction; 239 = DefaultAction
+    Interrupt interrupt=reinterpret_cast<Interrupt>(0x51cb10); // CServerExoApp::ClearCreatureActionsAndTargets, ret 4
 };
 inline Api api;
 inline Config cfg;
@@ -82,15 +82,15 @@ inline void (*report)(const char*,...)=nullptr;
 
 constexpr unsigned slot_as_object=0xc,slot_as_creature=0x2c,slot_as_door=0x14,slot_as_placeable=0x4c;
 constexpr unsigned slot_server_object=0x10,slot_is_hostile=0x138,slot_hp=0x9c;
-// MINES01 v001: client AsSWCTrigger (CSWCTrigger vtable 0x9A565C slot 15 = 0x458940 'return this'; ret0 on the other client
+// Client AsSWCTrigger (CSWCTrigger vtable 0x9A565C slot 15 = 0x458940 'return this'; ret0 on the other client
 // classes, INT03 cast matrix), server AsSWSTrigger (+0x40, DetonateMine 0x69BB60 / AIActionDisarmMine), CSWSTrigger IsTrap
-// +0x2FC / IsTransition +0x2F4 (LoadTrigger 0x620250). mines=false ([kja] mines01=0) keeps v015 exactly.
+// +0x2FC / IsTransition +0x2F4 (LoadTrigger 0x620250).
 constexpr unsigned slot_as_trigger=0x3c,slot_server_trigger=0x40,trigger_is_trap=0x2fc,trigger_is_transition=0x2f4;
 inline bool mines=false;
 constexpr uint32_t event_default_action=239,event_prev=204,event_next=205;
-// The native target-menu callbacks a holstered click may run: CSWCCreature::OnDialogAction, CSWCDoor::OnOpenAction,
+// The native target-menu callbacks a holstered click may run: CSWCCreature::OnDialogAction, CSWCDoor::OnOpenAction.
 // CSWCPlaceable::OnUseAction (i_useplace and i_openplace). Security/bash and anything else is refused and logged.
-inline bool mines_usable(uintptr_t fn); // MINES01 v001 (below: mines only)
+inline bool mines_usable(uintptr_t fn); // (below: mines only)
 inline bool usable_callback(uintptr_t fn){return fn==0x77cf70||fn==0x87bb20||fn==0x841ce0||mines_usable(fn);}
 inline uint32_t server_id(uint32_t id){return id==none?id:id&0x7fffffffu;}
 inline uint32_t client_id(uint32_t id){return id==none?id:id|0x80000000u;}
@@ -110,7 +110,7 @@ inline uintptr_t client_object(const Native& n,uint32_t id){return vcast(api.cli
 inline Kind kind_of(uintptr_t obj){
     if(!obj)return Kind::none;
     Casts c;c.creature=vcast(obj,slot_as_creature)!=0;c.door=vcast(obj,slot_as_door)!=0;c.placeable=vcast(obj,slot_as_placeable)!=0;
-    c.mine=mines&&vcast(obj,slot_as_trigger)!=0; // MINES01 v001: the native focus list holds triggers only for detected traps
+    c.mine=mines&&vcast(obj,slot_as_trigger)!=0; // The native focus list holds triggers only for detected traps
     return classify(c);
 }
 // ROUTING ONLY (decision 2). IsHostile returns a byte in AL; read it as bool, never as a full register.
@@ -125,7 +125,7 @@ inline bool listed(const Native& n,uint32_t id){
     for(int i=0;i<count;++i)if(server_id(field<uint32_t>(list,i*12))==id)return true;
     return false;
 }
-// One candidate: usable kind, same server area, within range. No line of sight here (lazy, see pick()).
+// One candidate: usable kind, same server area, within range. No line of sight here (lazy, see pick).
 inline uintptr_t candidate(const Native& n,uint32_t id,float range,Candidate& out){
     out=Candidate{};
     if(id==none||id==n.pid)return 0;
@@ -134,14 +134,14 @@ inline uintptr_t candidate(const Native& n,uint32_t id,float range,Candidate& ou
     const auto raw_so=api.server_object(n.srv,id);const auto so=vcast(raw_so,slot_server_object);
     // Server area membership also protects a retained client list during an area load.
     if(!eligible(true,kind,so&&field<uint32_t>(so,0x90)==n.area))return 0;
-    if(kind==Kind::mine){ // MINES01 v001: a trap trigger only (never a plain or transition trigger)
+    if(kind==Kind::mine){ // A trap trigger only (never a plain or transition trigger)
         const auto st=vcast(raw_so,slot_server_trigger);
         if(!st||field<int>(st,trigger_is_trap)==0||field<int>(st,trigger_is_transition)!=0)return 0;}
     float p[3],pc[3];if(!position(obj,p)||!position(n.pc,pc))return 0;
     const float dx=p[0]-pc[0],dy=p[1]-pc[1],dz=p[2]-pc[2],d=std::sqrt(dx*dx+dy*dy+dz*dz);
     if(!std::isfinite(d)||d>range)return 0;
     out.id=id;out.kind=kind;out.dist=d;for(unsigned k=0;k<3;++k)out.pos[k]=p[k];
-    out.hostile=kind==Kind::mine?false:hostile_route(obj); // MINES01 v001: a hostile mine is K2's Disable target, never a refusal
+    out.hostile=kind==Kind::mine?false:hostile_route(obj); // A hostile mine is K2's Disable target, never a refusal
     return obj;
 }
 struct List {Candidate c[max_candidates];uintptr_t obj[max_candidates]{};int n=0,listed=0;};
@@ -158,9 +158,9 @@ inline void gather(const Native& n,float range,List& out){
     }
 }
 inline bool visible(const Native& n,uintptr_t obj){return obj&&api.los(n.pc,obj);}
-// MINES01 v001: the native trigger mine callbacks (CSWCTrigger::OnDisableMineAction / OnRecoverMineAction) while mines are on.
+// The native trigger mine callbacks (CSWCTrigger::OnDisableMineAction / OnRecoverMineAction) while mines are on.
 inline bool mines_usable(uintptr_t fn){return mines&&(fn==0x87f2d0||fn==0x87f330);}
-// INPUT02 resolve() core: listed + usable kind + area + range (+ line of sight).
+// INPUT02 resolve core: listed + usable kind + area + range (+ line of sight).
 inline uintptr_t lookup(const Native& n,uint32_t id,float range,bool los,Candidate* out){
     if(!listed(n,id))return 0;
     Candidate c;const auto obj=candidate(n,id,range,c);
@@ -168,7 +168,7 @@ inline uintptr_t lookup(const Native& n,uint32_t id,float range,bool los,Candida
     if(out)*out=c;return obj;
 }
 inline Aim aim_of(const kja_ja_block& j){
-    Aim a;const kja_ja_block v=kja_cam03_pick::view(j); // CAM03 v001: {CAM03 camera, aim} in 3P; unchanged otherwise
+    Aim a;const kja_ja_block v=kja_cam03_pick::view(j); // {CAM03 camera, aim} in 3P; unchanged otherwise
     a.eye[0]=v.cam_pos_k2.x;a.eye[1]=v.cam_pos_k2.y;a.eye[2]=v.cam_pos_k2.z;
     a.forward[0]=v.cam_forward.x;a.forward[1]=v.cam_forward.y;a.forward[2]=v.cam_forward.z;
     a.feet[0]=j.feet_k2.x;a.feet[1]=j.feet_k2.y;a.feet[2]=j.feet_k2.z;a.facing=j.body_yaw_k2;
@@ -181,8 +181,8 @@ inline bool focus_edge(const Native& n,uintptr_t obj,uint32_t id){
     field<uint32_t>(n.ci,0x2b4)=client_id(id);
     api.focus(n.ci,obj,1,0,0);focused_id=id;return true;
 }
-inline bool collect_ops=false; // INTERACT01 (interact01=1): also list the first 6 ops of the whole queue
-// The native player queue head, CM01 layout (CSWSCreature +0x100 list: first node +0, next +4, payload +8; action op +0,
+inline bool collect_ops=false; // (interact01=1): also list the first 6 ops of the whole queue
+// The native player queue head, CM01 layout (CSWSCreature +0x100 list: first node +0, next +4, payload +8; action op +0.
 // group +0x6C). A bounded walk of the first group; a corrupt list reports valid=false.
 inline Queue queue(const Native& n){
     Queue q;const auto c=n.player;if(!c)return q;
@@ -199,8 +199,8 @@ inline Queue queue(const Native& n){
     }
     if(node&&k==64)return q;
     q.valid=true;
-    if(collect_ops){ // INTERACT01: the first-group walk above is unchanged; the list continues over later groups
-        // v002: the walk covers up to 64 nodes (ops listed: the first 6) and records the object of the first UseObject 0x28:
+    if(collect_ops){ // The first-group walk above is unchanged; the list continues over later groups
+        // The walk covers up to 64 nodes (ops listed: the first 6) and records the object of the first UseObject 0x28.
         // the action's first parameter at +0x38 (AIActionUseObject 0x5DFBE0 memcpy(&target, action+0x38, 4); the other
         // object actions read the same slot).
         unsigned j=0;for(auto m=list?field<uintptr_t>(list,0):0;m&&j<64;++j){
@@ -231,18 +231,18 @@ inline Attempt attempt(const Native& n,const Candidate& t,uintptr_t obj,const Co
     return r;
 }
 
-// ---- per-frame driver (bridge glue) ----
+// per-frame driver (bridge glue) ----
 struct Frame {
-    bool requested=false;    // control.requested: JKA live wanted
-    bool active=false;       // input02_active && party01_valid: JKA gameplay, JA owns the player
+    bool requested=false; // control.requested: JKA live wanted
+    bool active=false; // input02_active && party01_valid: JKA gameplay, JA owns the player
     bool drawn=false,toggling=false,blocked=false,click=false;
-    bool paused=false;       // K2 client pause mask != 0
-    bool scene=false;        // a scripted reason other than the INT03 approach (dialogue, cutscene, GUI, load)
+    bool paused=false; // K2 client pause mask != 0
+    bool scene=false; // a scripted reason other than the INT03 approach (dialogue, cutscene, GUI, load)
     bool player_valid=false,fp=false;
     uint32_t selected=none;bool manual=false; // kja_target02::selection
-    bool key=false;          // INTERACT01: the R interact key is down (Action context, bridge-owned)
+    bool key=false; // The R interact key is down (Action context, bridge-owned)
     bool combat_click=false; // Combat owns this click independently of the weapon draw acknowledgement.
-    bool fight=false;        // INTERACT01: BASH03 assess().fight (R refused unless interact_key_combat=1)
+    bool fight=false; // BASH03 assess.fight (R refused unless interact_key_combat=1)
     const kja_ja_block* j=nullptr;uint64_t now=0;
 };
 struct State {
@@ -328,7 +328,7 @@ inline bool frame(const Frame& f){
         else if(!have)refuse(Refuse::native,f,none,Kind::none,Source::none,0,0,-1,-1);
         else click_safe(f,n);
     }else if(raw&&!f.active&&!f.drawn&&f.now-state.context_logged>=1000){
-        // C008A-FIX (review director-items L1): during an INT03 hold the Authority drops control.active (input02 inactive),
+        // During an INT03 hold the Authority drops control.active (input02 inactive).
         // so a click reaches this branch, not the busy gate above: name it busy (with the held target), not context.
         state.context_logged=f.now;
         if(state.hold.held)refuse(Refuse::busy,f,state.hold.target,Kind::none,Source::none,0,0,-1,-1);

@@ -5,9 +5,29 @@
 namespace hkfists181 {
 
 enum class Move : unsigned {
-    none, retailHigh, retailLow, punch1, punch2, front, back, right, left,
-    airFront, airBack, airRight, airLeft, spin, frontBack, rightLeft,
-    grabNeutral, grabBack, grabFront, ucGeneric2, ucGeneric4, ucComplex3, count
+    none,
+    retailHigh,
+    retailLow,
+    punch1,
+    punch2,
+    front,
+    back,
+    right,
+    left,
+    airFront,
+    airBack,
+    airRight,
+    airLeft,
+    spin,
+    frontBack,
+    rightLeft,
+    grabNeutral,
+    grabBack,
+    grabFront,
+    ucGeneric2,
+    ucGeneric4,
+    ucComplex3,
+    count
 };
 enum class Form { ground, air, multi, pair };
 enum class Origin { retail, jka };
@@ -53,15 +73,21 @@ constexpr unsigned candidate = 1u << 24;
 constexpr unsigned settleWindowMs = 220;
 constexpr unsigned regripMs = 250;
 
-constexpr uint32_t bit(Move m) { return 1u << unsigned(m); }
-constexpr unsigned encode(Move m) { return wireBase + unsigned(m); }
+constexpr uint32_t bit(Move m) {
+    return 1u << unsigned(m);
+}
+constexpr unsigned encode(Move m) {
+    return wireBase + unsigned(m);
+}
 constexpr Move decode(unsigned wire) {
     return wire > wireBase && wire < encode(Move::count) ? Move(wire - wireBase) : Move::none;
 }
-constexpr const Command& command(Move m) { return commands[unsigned(m)]; }
+constexpr const Command& command(Move m) {
+    return commands[unsigned(m)];
+}
 
-// All dimensions are in K2 metres. Height is relative to the attacker's floor.
-// Contact uses an authored sample height and hull trace, with K2's mesh/roll gates downstream.
+// All dimensions are in K2 metres. Height is relative to the attacker's floor. Contact uses an authored sample height
+// and hull trace, with K2's mesh/roll gates downstream.
 struct Pose {
     const char* clip = "";
     unsigned markerMs = 0, durationMs = 0;
@@ -75,19 +101,20 @@ struct Pose {
     float pairSpacing = 0, pairTolerance = 0;
 };
 
-constexpr bool named(const char* s) { return s && *s; }
+constexpr bool named(const char* s) {
+    return s && *s;
+}
 inline bool complete(Move m, const Pose& p) {
-    if (m == Move::none || !named(p.clip) || !named(p.actorModel) || !p.markerMs ||
-        p.markerMs >= p.durationMs || p.durationMs > 6000 ||
-        !std::isfinite(p.reach) || p.reach <= 0 || p.reach > 1.35f ||
-        !std::isfinite(p.height) || p.height <= 0 || p.height > 2.5f ||
-        !std::isfinite(p.floorDelta) || p.floorDelta <= 0 || p.floorDelta > 3.f) return false;
+    if (m == Move::none || !named(p.clip) || !named(p.actorModel) || !p.markerMs || p.markerMs >= p.durationMs ||
+        p.durationMs > 6000 || !std::isfinite(p.reach) || p.reach <= 0 || p.reach > 1.35f || !std::isfinite(p.height) ||
+        p.height <= 0 || p.height > 2.5f || !std::isfinite(p.floorDelta) || p.floorDelta <= 0 || p.floorDelta > 3.f)
+        return false;
     if (command(m).form != Form::pair) return true;
     return named(p.follow) && named(p.miss) && named(p.partner) && named(p.partnerModel) &&
-        p.durationMs - p.markerMs > settleWindowMs && p.pairDurationMs && p.pairDurationMs <= 6000 &&
-        p.missDurationMs && p.missDurationMs <= 6000 &&
-        std::isfinite(p.pairTolerance) && p.pairTolerance > 0 && p.pairTolerance <= .12f &&
-        std::isfinite(p.pairSpacing) && p.pairSpacing > p.pairTolerance && p.pairSpacing <= p.reach;
+           p.durationMs - p.markerMs > settleWindowMs && p.pairDurationMs && p.pairDurationMs <= 6000 &&
+           p.missDurationMs && p.missDurationMs <= 6000 && std::isfinite(p.pairTolerance) && p.pairTolerance > 0 &&
+           p.pairTolerance <= .12f && std::isfinite(p.pairSpacing) && p.pairSpacing > p.pairTolerance &&
+           p.pairSpacing <= p.reach;
 }
 
 struct Scope {
@@ -107,21 +134,26 @@ struct Repertoire {
         if (!scope.permits()) return Move::none;
         const Move retail[] = {Move::ucGeneric2, Move::ucGeneric4, Move::ucComplex3, Move::retailHigh, Move::retailLow};
         constexpr unsigned retailCount = sizeof retail / sizeof *retail;
-        const Move jka[] = {
-            Move::punch1, Move::punch2, Move::front, Move::back, Move::right, Move::left,
-            Move::airFront, Move::airBack, Move::airRight, Move::airLeft,
-            Move::spin, Move::frontBack, Move::rightLeft, Move::grabNeutral, Move::grabBack, Move::grabFront
-        };
+        const Move jka[] = {Move::punch1,    Move::punch2,      Move::front,    Move::back,
+                            Move::right,     Move::left,        Move::airFront, Move::airBack,
+                            Move::airRight,  Move::airLeft,     Move::spin,     Move::frontBack,
+                            Move::rightLeft, Move::grabNeutral, Move::grabBack, Move::grabFront};
         Move local = Move::none, adapted = Move::none;
         for (unsigned i = 0; i < retailCount; ++i) {
             const auto m = retail[(retailCursor + i) % retailCount];
-            if (fit & bit(m)) { local = m; break; }
+            if (fit & bit(m)) {
+                local = m;
+                break;
+            }
         }
         const uint32_t choices = fit & preferredJka ? fit & preferredJka : fit;
         constexpr unsigned jkaCount = sizeof jka / sizeof *jka;
         for (unsigned i = 0; i < jkaCount; ++i) {
             const auto m = jka[(jkaCursor + i) % jkaCount];
-            if (choices & bit(m)) { adapted = m; break; }
+            if (choices & bit(m)) {
+                adapted = m;
+                break;
+            }
         }
         if (adapted != Move::none && (preferJka || local == Move::none)) return adapted;
         return local;
@@ -132,9 +164,8 @@ struct Repertoire {
             jkaCursor = unsigned(m) - unsigned(Move::punch1) + 1;
             preferJka = false;
         } else {
-            retailCursor = m >= Move::ucGeneric2 ?
-                unsigned(m) - unsigned(Move::ucGeneric2) + 1 :
-                unsigned(m) - unsigned(Move::retailHigh) + 4;
+            retailCursor = m >= Move::ucGeneric2 ? unsigned(m) - unsigned(Move::ucGeneric2) + 1
+                                                 : unsigned(m) - unsigned(Move::retailHigh) + 4;
             preferJka = true;
         }
         clear();
@@ -147,15 +178,19 @@ struct Contact {
     bool marked = false;
 
     void observe(bool crossed, uint64_t now) {
-        if (crossed && !marked) { marked = true; markedAt = now; }
+        if (crossed && !marked) {
+            marked = true;
+            markedAt = now;
+        }
     }
-    bool open(uint64_t now) const {
-        return marked && now >= markedAt && now - markedAt <= settleWindowMs;
-    }
+    bool open(uint64_t now) const { return marked && now >= markedAt && now - markedAt <= settleWindowMs; }
     bool admit(uint64_t now, uint32_t sequence, uint64_t stamp) {
         if (!open(now) || !sequence || !stamp) return false;
         // CB02 can revisit the same ring record while mesh confirmation is pending.
-        if (!eventSequence) { eventSequence = sequence; eventStamp = stamp; }
+        if (!eventSequence) {
+            eventSequence = sequence;
+            eventStamp = stamp;
+        }
         return eventSequence == sequence && eventStamp == stamp;
     }
 };

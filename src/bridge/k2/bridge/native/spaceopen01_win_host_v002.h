@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include "spaceopen01_host_policy_v002.h"
 #include "space_options_ini_SBOPTION01_v001.h"
@@ -69,7 +69,7 @@ public:
     TravelProcess& operator=(const TravelProcess&) = delete;
     ~TravelProcess() { closeProcess(); }
 
-    // Call from the same game thread as poll() and cancel(). A false return leaves the native action runnable.
+    // Call from the same game thread as poll and cancel. A false return leaves the native action runnable.
     bool start(const Trip& trip, const Install& install, Native binding, const std::string& ticket)
     {
         const Plan candidate = plan(trip);

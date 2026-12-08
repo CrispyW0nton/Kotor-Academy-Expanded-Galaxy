@@ -39,8 +39,8 @@ inline kja_handoff::Reason event_reason(uint32_t id){
     if(id==206||id==207||(id>=209&&id<=216))return R::menu;
     return R::none;
 }
-// Only pause has deferred native arguments: integer values and a freshly resolved
-// client singleton, never a retained object/panel pointer.
+// Only pause has deferred native arguments: integer values and a freshly resolved client singleton, never a retained
+// object/panel pointer.
 inline bool pause_pending=false;inline uint32_t pause_args[3]{},pause_epoch=0;
 #ifdef KJA_VERT02_ABI_TEST
 inline int (*abi_probe)(unsigned,uintptr_t,const uint32_t*)=nullptr;
@@ -103,8 +103,8 @@ inline int __cdecl before_inner(unsigned site,uintptr_t self,const uint32_t* arg
     if(site>10)return 1;
     if(site==10){
         const auto why=event_reason(args[0]);
-        // 239 is INPUT01/native DefaultAction: force before the native approach
-        // action is queued. Ordinary menu keys are replayed as value-only IDs.
+        // 239 is INPUT01/native DefaultAction: force before the native approach action is queued. Ordinary menu keys
+        // are replayed as value-only IDs.
         if(!args[1]||(why==R::none&&args[0]!=239))return 1;
         busy=true;const bool ok=boundary(args[0]==239?R::dialogue:why,args[0]==239);busy=false;
         if(!ok&&why!=R::none){if(!event_pending){event_pending=true;event_id=args[0];event_epoch=epoch;}}
@@ -128,8 +128,8 @@ inline int __cdecl before_inner(unsigned site,uintptr_t self,const uint32_t* arg
     if(allowed&&sblive02_save_observer&&(site==0||site==2||site==3))
         sblive02_save_observer(site,args);
     if(site==8&&!allowed){pause_pending=true;pause_epoch=epoch;memcpy(pause_args,args,sizeof(pause_args));}
-    // Native death effects must never be suppressed/resurrected by a bridge.
-    // A no-clear death is explicitly reported by the boundary, not hidden.
+    // Native death effects must never be suppressed/resurrected by a bridge. A no-clear death is explicitly reported by
+    // the boundary, not hidden.
     return allowed||site==9;
 }
 inline int __cdecl before(unsigned site,uintptr_t self,const uint32_t* args){
@@ -174,8 +174,8 @@ VERT02_ENTRY(event_entry,10,8)
 VERT02_ENTRY(destination_entry,11,4)
 VERT02_ENTRY(loadscreen_hide_entry,12,12)
 #undef VERT02_ENTRY
-// CHARGENK1_01: recognize only this owner's installed six-byte AddPanel hook.
-// Do not relax the generic five-byte transparent-detour predicate.
+// Recognize only this owner's installed six-byte AddPanel hook. Do not relax the generic five-byte transparent-detour
+// predicate.
 inline bool owns_menu_callee(uintptr_t address,const char* expected){
     if(address!=0x410530||!expected||!thread||GetCurrentThreadId()!=thread||!original[7])return false;
     __try{
@@ -212,10 +212,9 @@ inline bool install(){
         {0x7b12c0,5,{0x55,0x8b,0xec,0x6a,0xff},event_entry},
         {0x51bea0,6,{0x55,0x8b,0xec,0x83,0xec,0x08},destination_entry},
         {0x7983e0,6,{0x55,0x8b,0xec,0x83,0xec,0x38},loadscreen_hide_entry}};
-    // All-or-none preflight; no site contains a relative instruction. No thread
-    // suspends or remote process access. initialize() already passed exact SHA.
-    // A mismatched new destination site disables only that observer. The
-    // original eleven-site transaction and LoadGame observer remain exact.
+    // All-or-none preflight; no site contains a relative instruction. No thread suspends or remote process access.
+    // initialize already passed exact SHA. A mismatched new destination site disables only that observer. The original
+    // eleven-site transaction and LoadGame observer remain exact.
     unsigned count=11;preload_destination=false;
     if(preload&&!memcmp(reinterpret_cast<void*>(sites[11].address),sites[11].bytes,sites[11].size)){count=12;preload_destination=true;}
     hold_qualified=false;

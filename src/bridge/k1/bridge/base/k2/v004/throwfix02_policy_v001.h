@@ -7,32 +7,49 @@ constexpr uint32_t invalid = 0x7f000000u;
 constexpr unsigned max_targets = 3;
 constexpr uint32_t classic_session = 0x4b325448u;
 constexpr uint32_t sequence_first = 0x50000000u, sequence_last = 0x5ffffff0u;
-constexpr bool throw_sequence(uint32_t n) { return n >= sequence_first && n <= sequence_last; }
+constexpr bool throw_sequence(uint32_t n) {
+    return n >= sequence_first && n <= sequence_last;
+}
 constexpr uint64_t peer_age_ms = 250, flight_ms = 3800;
 
 enum class End : uint32_t {
-    none, hit, miss, wall, target_dead, stun, knockdown, cutscene, pause,
-    companion_down, mode_switch, module, save, load, peer_lost, timeout, no_launch
+    none,
+    hit,
+    miss,
+    wall,
+    target_dead,
+    stun,
+    knockdown,
+    cutscene,
+    pause,
+    companion_down,
+    mode_switch,
+    module,
+    save,
+    load,
+    peer_lost,
+    timeout,
+    no_launch
 };
 constexpr const char* name(End reason) {
     switch (reason) {
-    case End::hit: return "hit";
-    case End::miss: return "miss";
-    case End::wall: return "wall";
-    case End::target_dead: return "target_dead";
-    case End::stun: return "stun";
-    case End::knockdown: return "knockdown";
-    case End::cutscene: return "cutscene";
-    case End::pause: return "pause";
-    case End::companion_down: return "companion_down";
-    case End::mode_switch: return "mode_switch";
-    case End::module: return "module";
-    case End::save: return "save";
-    case End::load: return "load";
-    case End::peer_lost: return "peer_lost";
-    case End::timeout: return "timeout";
-    case End::no_launch: return "no_launch";
-    default: return "none";
+        case End::hit: return "hit";
+        case End::miss: return "miss";
+        case End::wall: return "wall";
+        case End::target_dead: return "target_dead";
+        case End::stun: return "stun";
+        case End::knockdown: return "knockdown";
+        case End::cutscene: return "cutscene";
+        case End::pause: return "pause";
+        case End::companion_down: return "companion_down";
+        case End::mode_switch: return "mode_switch";
+        case End::module: return "module";
+        case End::save: return "save";
+        case End::load: return "load";
+        case End::peer_lost: return "peer_lost";
+        case End::timeout: return "timeout";
+        case End::no_launch: return "no_launch";
+        default: return "none";
     }
 }
 

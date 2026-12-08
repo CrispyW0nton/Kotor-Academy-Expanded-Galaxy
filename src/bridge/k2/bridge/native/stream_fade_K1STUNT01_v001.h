@@ -11,7 +11,7 @@ constexpr uintptr_t is_playing_va = 0x0070daa0;
 constexpr uintptr_t manager_offset = 0x24;
 constexpr uint8_t original_call[] = {0xe8, 0xf1, 0xfa, 0xff, 0xff};
 using Playing = int(__thiscall*)(void*);
-using Logger = void(*)(const char*, ...);
+using Logger = void (*)(const char*, ...);
 
 inline Logger report = nullptr;
 inline volatile LONG rejected = 0;
@@ -27,8 +27,9 @@ inline const char* invalid_stream(void* stream) {
     }
     uintptr_t manager = 0;
     SIZE_T read = 0;
-    if (!ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<void*>(address + manager_offset),
-                           &manager, sizeof(manager), &read) || read != sizeof(manager)) {
+    if (!ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<void*>(address + manager_offset), &manager,
+                           sizeof(manager), &read) ||
+        read != sizeof(manager)) {
         return "unreadable_stream";
     }
     if (!aligned(manager)) return "invalid_sound_manager";
@@ -45,8 +46,8 @@ inline int query(void* stream, Playing stock) {
     return stock(stream);
 }
 
-// The replaced call is an x86 thiscall with no stack arguments. ECX contains
-// the internal stream. Fastcall consumes ECX and the unused EDX register.
+// The replaced call is an x86 thiscall with no stack arguments. ECX contains the internal stream. Fastcall consumes ECX
+// and the unused EDX register.
 inline int __fastcall checked_is_playing(void* stream, void*) {
     return query(stream, reinterpret_cast<Playing>(is_playing_va));
 }
@@ -63,8 +64,7 @@ inline const char* replace_call(uint8_t* site, uintptr_t destination) {
     }
     DWORD ignored = 0;
     if (std::memcmp(site, original_call, sizeof(original_call))) {
-        return VirtualProtect(site, sizeof(replacement), old, &ignored)
-            ? "refused_preimage" : "fault_protection";
+        return VirtualProtect(site, sizeof(replacement), old, &ignored) ? "refused_preimage" : "fault_protection";
     }
     std::memcpy(site, replacement, sizeof(replacement));
     const auto process = GetCurrentProcess();
@@ -80,8 +80,7 @@ inline const char* replace_call(uint8_t* site, uintptr_t destination) {
 
 inline const char* install(Logger logger) {
     report = logger;
-    return replace_call(reinterpret_cast<uint8_t*>(call_va),
-                        reinterpret_cast<uintptr_t>(&checked_is_playing));
+    return replace_call(reinterpret_cast<uint8_t*>(call_va), reinterpret_cast<uintptr_t>(&checked_is_playing));
 }
 
 } // namespace kja_stunt_fade

@@ -37,7 +37,7 @@ kja_e08::ReleaseGate mdbh_release_gate(const kja_e08::Pending& p){
         owner.slot[p.slot].state==KJA_NPC_FREE,owner.find_owning(p.actor)>=0,peer_fresh,st.state==KJA_NPC_JA_RELEASED});
 }
 bool mdbh_target_ready(uint32_t target){
-    // No qualified non-knockdown player transport exists in this lane. Refuse before charges.
+    // No qualified non-knockdown player transport exists in this feature. Refuse before charges.
     if(target==player||target==NONE||!mdbh_live())return false;
     nat::Facts f{};if(!nat::facts(target,f,false)||f.area!=area||f.hp<=0||f.commandable!=1||
         f.dialog_owner!=DIALOG_NONE||f.scripted_queue||

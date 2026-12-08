@@ -6,37 +6,32 @@ enum class Fight { none, calo_hangar, calo_final, bandon };
 constexpr char CaloCarrier[] = "calo_hunter01";
 constexpr char BandonCarrier[] = "bandon_tact01";
 
-inline bool foundry_calo(const char* module,const char* tag,unsigned appearance) {
-    return appearance==13&&kja_e08b::equal(module,"kja_foundry")&&kja_e08b::equal(tag,"tm02_calo");
+inline bool foundry_calo(const char* module, const char* tag, unsigned appearance) {
+    return appearance == 13 && kja_e08b::equal(module, "kja_foundry") && kja_e08b::equal(tag, "tm02_calo");
 }
 
 inline Fight match(const char* module, const char* tag, unsigned appearance) {
     using kja_e08b::equal;
     if (appearance == 13) {
-        if (equal(module, "tar_m08aa") && equal(tag, "Calo082"))
-            return Fight::calo_hangar;
-        if (foundry_calo(module,tag,appearance)
-            || (equal(module, "tat_m18ac") && equal(tag, "bp_calo_ambush_2"))
-            || (equal(module, "kas_m24aa") && equal(tag, "kas_calo"))
-            || (equal(module, "korr_m36aa") && (equal(tag, "kor_calo") || equal(tag, "CaloNord")))
-            || ((equal(module, "manm28aa") || equal(module, "tat_m18ab")) && equal(tag, "CaloNord")))
+        if (equal(module, "tar_m08aa") && equal(tag, "Calo082")) return Fight::calo_hangar;
+        if (foundry_calo(module, tag, appearance) || (equal(module, "tat_m18ac") && equal(tag, "bp_calo_ambush_2")) ||
+            (equal(module, "kas_m24aa") && equal(tag, "kas_calo")) ||
+            (equal(module, "korr_m36aa") && (equal(tag, "kor_calo") || equal(tag, "CaloNord"))) ||
+            ((equal(module, "manm28aa") || equal(module, "tat_m18ab")) && equal(tag, "CaloNord")))
             return Fight::calo_final;
     }
-    if (appearance == 184 &&
-        ((equal(module, "tat_m18ac") && equal(tag, "tat_bandon"))
-         || (equal(module, "kas_m24aa") && equal(tag, "kas_bandon"))
-         || (equal(module, "korr_m36aa") && equal(tag, "kor_bandon"))
-         || (equal(module, "manm28aa") && equal(tag, "g_bandon"))))
+    if (appearance == 184 && ((equal(module, "tat_m18ac") && equal(tag, "tat_bandon")) ||
+                              (equal(module, "kas_m24aa") && equal(tag, "kas_bandon")) ||
+                              (equal(module, "korr_m36aa") && equal(tag, "kor_bandon")) ||
+                              (equal(module, "manm28aa") && equal(tag, "g_bandon"))))
         return Fight::bandon;
     return Fight::none;
 }
 
 inline bool hands(Fight fight, const kja_loadout& load) {
-    if (fight == Fight::bandon)
-        return load.right.weapon_class == KJA_W_STAFF && load.left.weapon_class == KJA_W_NONE;
-    return (fight == Fight::calo_final || fight == Fight::calo_hangar) && load.right.weapon_class == KJA_W_PISTOL // HANGAR355
-        && load.left.weapon_class == KJA_W_PISTOL
-        && load.right.base_item == 13 && load.left.base_item == 13;
+    if (fight == Fight::bandon) return load.right.weapon_class == KJA_W_STAFF && load.left.weapon_class == KJA_W_NONE;
+    return (fight == Fight::calo_final || fight == Fight::calo_hangar) && load.right.weapon_class == KJA_W_PISTOL &&
+           load.left.weapon_class == KJA_W_PISTOL && load.right.base_item == 13 && load.left.base_item == 13;
 }
 
 inline void tune(Fight fight, kja_enemy_cfg::Profile& p) {

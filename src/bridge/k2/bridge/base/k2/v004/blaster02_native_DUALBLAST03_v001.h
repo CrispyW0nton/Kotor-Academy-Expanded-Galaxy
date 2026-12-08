@@ -4,18 +4,18 @@
 #include "vfx_native_VFX01_v003.h"
 #include "native_run_lease_RUNOWN01_v001.h"
 #include "native_run_generation_RUNOWN02_v001.h"
-// DUALBLAST03 v001 (Claude R15 2026-10-06): BLASTER02 v002 + the client creature resolved through the native ID map.
-// Director, arena 2026-10-06: the PC holding two blasters played the single-blaster shot. Root cause (live read-only
+// Root cause (live read-only
 // memory walk of the c008 process + EXE disassembly): client objects are keyed by ServerToClientObjectId(id) =
 // id|0x80000000 (0x0073FEC0 -> 0x00798160); CGameObjectArray::GetGameObject 0x0053DFB0 hashes bit 31 into the bucket
 // (bucket = (id&0xFFF)+((id>>31)<<12)), so GetCreatureById(0x7FFFFFFF) searched bucket 0xFFF while the PC sat in 0x1FFF
-// (companions 0x80010023/0x80010028 likewise). v002 body() passed the raw server id, returned 0 for every actor, and
-// play_raw() returned false before its diagnostic: shot() counted 19 dual shots, clip_serial stayed 0, no
-// "BLASTER02 arms" line was ever logged. v003 = the same native path HUD02/FPV01 (hud_target) already use, plus a
+// (companions 0x80010023/0x80010028 likewise).
+// play_raw returned false before its diagnostic: shot counted 19 dual shots, clip_serial stayed 0, no
+// "BLASTER02 arms" line was ever logged.
 // raw-id fallback for any build that keys without bit 31, plus bounded "BLASTER02 arms refused" lines.
-// v010 Gob::PlayAnimation 004E3270, FindAnimation 004DCF50. Game thread only.
+// Game thread only.
 // Only names/IDs survive calls. Native resources use the current loaded model
 // and supermodels; no stock animation/2DA replacement is installed.
+
 namespace kja_blaster02_native {
 using namespace kja_vfx_native;
 struct NativeRuns {
@@ -50,10 +50,10 @@ struct Runtime {
     uint32_t player=0,revision=0,area=0,shot_serial=0,seen_serial=0,logged=0,clip_serial=0;
     unsigned hand=0,flags=0;char name[33]{},model[33]{};
     char idle_name[33]="g6r1",fire_name[2][33]={"b6a1","b6a1"};
-    // TPBLEND01 v001 (Claude 2026-11-10; director Nov 9: "the single blaster or rifle animation we should do some animation blending so it
-    // is held like kotor's animation not jka, as well as fire animation ... i like how our dual blaster blended kotor animation turned
+    // is held like kotor's animation not jka, as well as fire animation... I like how our dual blaster blended kotor animation turned
     // out"): the same native K2 arm layer for a single pistol (g5r1 / b5a1), rifles and the disruptor rifle (g7r1 / b7a1) and repeaters /
     // heavy weapons (g9r1 / b9a1). [kja] blaster02_single_arms=0 restores the dual-only layer exactly.
+
     bool longgun_both=true; // FPPOLISH1 D: two-handed firing must not leave the support arm on the idle guard
     bool single=true;int fam=0; // 0 none, 1 dual pistols, 2 single pistol, 3 rifle / sniper, 4 repeater / heavy
     int family(const kja_loadout& e)const{
@@ -65,16 +65,16 @@ struct Runtime {
     bool both_hands()const{return fam>=3;} // a long gun: both arms follow the fire clip
     double start=0,last=0;float weight=0,fade=.15f,fire_seconds=.22f,idle_seconds=1.5f;
     void(*diag)(const char*,...)=nullptr;bool(*pose_ready)(uintptr_t)=nullptr;
-    // PT7 AIM1 (Claude 2026-10-05): model-space chest aim (pose_runtime_v004.h Cache::aim_spine). blaster02_model_aim=0 is the
-    // PT6 local-space spine (pistols 50-62 deg left of the crosshair); spine_split_pct moves that share of the chest heading
+    // Model-space chest aim (pose_runtime_v004.h Cache::aim_spine). blaster02_model_aim=0 is the
+    // spine_split_pct moves that share of the chest heading
     // twist into the lower spine (0 = all at the chest).
     bool model_aim=true;float spine_split=.5f;
-    // DUALBLAST03: last silent play_raw refusal (static strings only), logged at most 4 times per actor/revision/area.
+    // Last silent play_raw refusal (static strings only), logged at most 4 times per actor/revision/area.
     const char* refused="none";uint32_t refused_logged=0;
     void configure(const wchar_t* ini){
         enabled=GetPrivateProfileIntW(L"kja",L"blaster02_arms",0,ini)!=0;
         longgun_both=GetPrivateProfileIntW(L"kja",L"fp_polish_longgun_both",1,ini)!=0;
-        single=GetPrivateProfileIntW(L"kja",L"blaster02_single_arms",1,ini)!=0; // TPBLEND01
+        single=GetPrivateProfileIntW(L"kja",L"blaster02_single_arms",1,ini)!=0;
         if(enabled&&!kja_run_generation_native::bind())enabled=false;
         model_aim=GetPrivateProfileIntW(L"kja",L"blaster02_model_aim",1,ini)!=0;
         spine_split=std::clamp(int(GetPrivateProfileIntW(L"kja",L"blaster02_spine_split_pct",50,ini)),0,100)*.01f;
@@ -86,7 +86,7 @@ struct Runtime {
         for(int i=0;i<3;++i){wchar_t value[33]{};GetPrivateProfileStringW(L"kja",keys[i],i?L"b6a1":L"g6r1",value,33,ini);
             for(int j=0;j<32;++j){names[i][j]=value[j]>0&&value[j]<128?char(value[j]):0;if(!names[i][j])break;}names[i][32]=0;}
     }
-    // DUALBLAST03: CClientExoApp::ServerToClientObjectId 0x0073FEC0 then GetCreatureById 0x0073F550 (type 5 + cast +0x2C).
+    // CClientExoApp::ServerToClientObjectId 0x0073FEC0 then GetCreatureById 0x0073F550 (type 5 + cast +0x2C).
     static uintptr_t client_creature(uintptr_t cl,uint32_t server_id){
         using Convert=uint32_t(__thiscall*)(void*,uint32_t);using Lookup=uintptr_t(__thiscall*)(void*,uint32_t);
         const uint32_t cid=reinterpret_cast<Convert>(0x73fec0)(ptr(cl),server_id);
@@ -95,7 +95,7 @@ struct Runtime {
         return cc;
     }
     uintptr_t body(bool any_model=false,uint32_t who=0)const {
-        const uint32_t player=who?who:this->player; // ARMSWEEP53: the sweep also resolves the character played before a switch
+        const uint32_t player=who?who:this->player; // The sweep also resolves the character played before a switch
         if(!player||!area||areaId(player)!=area)return 0; // old actor id/area lease; no dereference across AREA/LOAD
         const uintptr_t cl=client();
         const uintptr_t cc=cl?client_creature(cl,player):0;
@@ -115,7 +115,7 @@ struct Runtime {
         if(!ack){faulted=true;release_fault=true;sweep_left=240;} // ambiguity/lost identity is never a successful removal
         active=confirmed=false;name[0]=0;weight=0;owned.clear();return ack;
     }
-    // ARMSWEEP53 (Dec 3 2026; director: "there is a weird stance with the arms up that happens"): the arm clip is an overlay run.
+    // The arm clip is an overlay run.
     // The game keeps overlay runs across every change of its own base animation and only their starter removes them, so a run
     // this layer lost hold of stayed on the body for good and held the arms over the game's own animation (Use, cutscenes).
     // Ours by signature: an arm clip name and every bit of 0x4B. Game thread only; same removal steps as a normal release.
@@ -181,9 +181,9 @@ struct Runtime {
     }
     bool play_raw(bool shot,double now){
         const uintptr_t g=body();if(!g)return refuse("no_client_body");
-        // T3ARM53: a played droid's body is animated by the game itself, so there is no pose cache to wait for
+        // A played droid's body is animated by the game itself, so there is no pose cache to wait for
         if(!droid_body&&(!pose_ready||!pose_ready(g)))return refuse("pose_cache_not_this_body");
-        const char* wanted=clip_name(shot); // TPBLEND01: per family
+        const char* wanted=clip_name(shot); // Per family
         const uintptr_t clip=exact_clip(g,wanted);
         if(!clip){if(diag&&logged<6){++logged;diag("BLASTER02 arms unavailable clip=%s keep_ja=1",wanted);}return false;}
         // FindAnimation's DEFAULT fallback is never accepted as a dual clip.
@@ -191,7 +191,7 @@ struct Runtime {
         if(!stop_raw())return refuse("release_not_acknowledged");
         NativeRuns op;if(!op.available())return refuse("generation_observer_unavailable");
         const unsigned wanted_flags=0x4b;
-        if(const unsigned gone=sweep_raw(g)){swept+=gone; // ARMSWEEP53: never play next to a run this layer lost
+        if(const unsigned gone=sweep_raw(g)){swept+=gone; // Never play next to a run this layer lost
             if(diag&&sweep_logged<24){++sweep_logged;diag("ARMSWEEP53 removed=%u total=%u why=before_play player=%08x",gone,swept,player);}}
         auto prior=kja_runown::Lease::scan(op,g,wanted,wanted_flags);
         if(!prior.valid||prior.names)return refuse("foreign_or_ambiguous_run");
@@ -211,7 +211,7 @@ struct Runtime {
         return active;
     }
     void shot(const kja_vfx_event& e,const kja_loadout& gear){
-        const int f=family(gear); // TPBLEND01
+        const int f=family(gear);
         if(e.kind!=KJA_VFX_FIRE||e.owner!=gear.player_id||e.revision!=gear.revision||!f)return;
         hand=f==1&&(e.flags&KJA_VFX_LEFT)?1:0;++shot_serial;
     }
@@ -220,7 +220,7 @@ struct Runtime {
         // Area changed: do not chase an old body, even when IDs are reused.
         if(area!=area_now){active=confirmed=false;model[0]=0;weight=0;owned.clear();name[0]=0;}
         if(changed){stop_raw();
-            if(area==area_now&&player){sweep_left=240;sweep("actor_change",false);prev_player=player!=gear.player_id?player:prev_player;} // ARMSWEEP53
+            if(area==area_now&&player){sweep_left=240;sweep("actor_change",false);prev_player=player!=gear.player_id?player:prev_player;}
             else prev_player=0;
             weight=0;model[0]=0;logged=0;refused="none";refused_logged=0;}
         player=gear.player_id;revision=gear.revision;area=area_now;
@@ -229,15 +229,15 @@ struct Runtime {
         // native one-shot expires even if its body can no longer be resolved.
         if(active){const uintptr_t current=body();if(!current||!run(current)){
             active=confirmed=false;model[0]=0;weight=0;owned.clear();name[0]=0;
-            ++lost;sweep_left=240; // ARMSWEEP53: the run this layer lost hold of is taken off the body, not left to "expire"
+            ++lost;sweep_left=240; // The run this layer lost hold of is taken off the body, not left to "expire"
             if(diag&&lost<=12)diag("ARMSWEEP53 clip lease lost body=%d player=%08x rev=%u n=%u",int(current!=0),player,revision,lost);
             sweep("lease_lost",false);
         }}
-        const int f=family(gear);if(f!=fam){if(active)stop_raw();fam=f;hand=0;logged=0;} // TPBLEND01: a family change restarts the layer
+        const int f=family(gear);if(f!=fam){if(active)stop_raw();fam=f;hand=0;logged=0;} // A family change restarts the layer
         const bool on=enabled&&!faulted&&allowed&&f&&area;
         if(!on){const bool was=active||owned.valid();stop_raw();
             if(was){sweep_left=240;report_in=30;}
-            sweep(was?"off":"idle",was); // ARMSWEEP53
+            sweep(was?"off":"idle",was);
             weight=0;seen_serial=shot_serial;last=now;return;}
         if(!active){enter_time=now;if(!play_raw(shot_serial!=seen_serial,now))return;seen_serial=shot_serial;}
         else if(seen_serial!=shot_serial){seen_serial=shot_serial;if(!play_raw(true,now))stop_raw();}
@@ -260,7 +260,7 @@ struct Runtime {
         }__except(EXCEPTION_EXECUTE_HANDLER){faulted=true;weight=0;confirmed=false;return 0;}
     }
     double enter_time=0;
-    bool droid_body=false;uint32_t droid_logged=0; // T3ARM53: set by the bridge before tick()
-    uint32_t sweep_left=0,prev_player=0,swept=0,sweep_logged=0,lost=0,recoveries=0,reports=0;int report_in=0;bool release_fault=false; // ARMSWEEP53
+    bool droid_body=false;uint32_t droid_logged=0; // Set by the bridge before tick
+    uint32_t sweep_left=0,prev_player=0,swept=0,sweep_logged=0,lost=0,recoveries=0,reports=0;int report_in=0;bool release_fault=false;
 };
 }

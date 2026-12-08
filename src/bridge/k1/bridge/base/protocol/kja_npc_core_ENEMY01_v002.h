@@ -1,9 +1,9 @@
 #pragma once
-// ENEMY01 v002, implementer K (K2 bridge): pure core. No Windows, no game headers, no native calls, no allocation.
+// Implementer K (K2 bridge): pure core. No Windows, no game headers, no native calls, no allocation.
 // Everything here is deterministic and offline-tested by k2/v004/tests_ENEMY01_v002.cpp (Win32 Release).
 // Native reads/writes live in k2/v004/enemy_native_ENEMY01_v002.h; orchestration in k2/v004/enemy_runtime_ENEMY01_v002.h.
-// Design: research/claude_wf_v007/ENEMY01_DESIGN_v002.md (section numbers below refer to it).
 // Consumes the FROZEN contract kja_npc_ENEMY01_v002.h / kja_npc_shared_ENEMY01_v002.h unchanged.
+
 #include "kja_npc_shared_ENEMY01_v002.h"
 #include "npclease141_wire_v001.h"
 #include "kja_combat_core_CB01_v001.h"
@@ -37,7 +37,7 @@ inline const char* cast_name(uint32_t s){
     return s<14?n[s]:"?";
 }
 
-// ---- K2 action ids 0..255 (RunActions 0x005D56B0 case ids; lists are data, design 7.2 [general]) -----------------
+// K2 action ids 0..255 (RunActions 0x005D56B0 case ids; lists are data, design 7.2 [general]) -----------------
 struct ActionSet {
     uint32_t bits[8]{};
     void add(uint32_t a){if(a<256)bits[a>>5]|=1u<<(a&31);}
@@ -45,13 +45,13 @@ struct ActionSet {
     bool empty()const{for(uint32_t b:bits)if(b)return false;return true;}
 };
 
-// ---- timing (kja_bridge.ini [kja], design 7.1) ----------------------------------------------------------------------
+// timing (kja_bridge.ini [kja], design 7.1) ----------------------------------------------------------------------
 struct Timing {
     uint32_t grant_timeout_ms=1500,release_ack_ms=500,regrant_backoff_ms=5000,ja_stale_release_ms=1000;
     uint32_t uncommandable_grace_ms=250,max_timeouts=3,cast_started_timeout_ms=1500,cast_hard_timeout_ms=6000;
 };
 
-// ---- per-creature regrant backoff (kept across slots, design 3.1) --------------------------------------------------
+// per-creature regrant backoff (kept across slots, design 3.1) --------------------------------------------------
 struct Backoff {
     static constexpr int N=32;
     uint32_t id[N]{};uint64_t until[N]{};
@@ -71,7 +71,7 @@ struct Backoff {
     void clear(){*this=Backoff{};}
 };
 
-// ---- ownership state machine, one machine per slot (design 3.1) ----------------------------------------------------
+// ownership state machine, one machine per slot (design 3.1) ----------------------------------------------------
 struct Slot {
     uint32_t state=KJA_NPC_FREE,object_id=KJA_ITEM_NONE,generation=0,owner_epoch=0,reason=KJA_NPC_R_NONE;
     uint64_t since_ms=0,stale_since_ms=0;
@@ -93,7 +93,7 @@ struct Owner {
         const int cap=int(max_owned<1?1:max_owned>KJA_NPC_SLOTS?KJA_NPC_SLOTS:max_owned);
         for(int i=0;i<cap;++i)if(!busy(i))return i;return -1;
     }
-    // FREE -> GRANTING. owner_epoch = next_epoch() (never 0, equality only).
+    // FREE -> GRANTING. owner_epoch = next_epoch (never 0, equality only).
     bool grant(int i,uint32_t id,uint32_t gen,uint64_t now,bool loadout_reoffer=false){
         if(disabled||i<0||i>=int(KJA_NPC_SLOTS)||busy(i)||id==KJA_ITEM_NONE||find(id)>=0||
            (!loadout_reoffer&&backoff.active(id,now)))return false;
@@ -123,9 +123,9 @@ struct Owner {
     void hold(int i,bool on){
         Slot& s=slot[i];if(on&&s.state==KJA_NPC_OWNED)s.state=KJA_NPC_HOLD;else if(!on&&s.state==KJA_NPC_HOLD)s.state=KJA_NPC_OWNED;
     }
-    // JA status handling. st = this slot's status record when the JA block is fresh and coherent, else nullptr.
+    // JA status handling. St = this slot's status record when the JA block is fresh and coherent, else nullptr.
     // K2 accepts ACTIVE/REFUSED/FAULT/RELEASED only from an exact echo of {object_id, generation, owner_epoch}.
-    // M1FIX B6 (Claude 2026-10-05): held = K2 gui/pause/!focus (the owner.hold() condition). JA's world is frozen then
+    // Held = K2 gui/pause/!focus (the owner.hold condition). JA's world is frozen then
     // (KJA_PauseWorld), so a deferred ally NPC_Begin cannot run; the 1.5 s grant clock restarts instead of timing out.
     Step step(int i,const kja_npc_status* st,uint64_t now,bool held=false){
         Slot& s=slot[i];
@@ -138,14 +138,14 @@ struct Owner {
             if(js==KJA_NPC_JA_ACTIVE){s.state=KJA_NPC_OWNED;s.since_ms=now;s.stale_since_ms=0;consecutive_timeouts=0;return ST_ACTIVE;}
             if(js==KJA_NPC_JA_REFUSED){release(i,KJA_NPC_R_JA_REFUSED,now);return ST_REFUSED;}
             if(js==KJA_NPC_JA_FAULT||js==KJA_NPC_JA_RELEASED){release(i,KJA_NPC_R_FAULT,now);return ST_FAULT;}
-            if(held){s.since_ms=now;return ST_NONE;} // M1FIX B6: only the timeout waits; REFUSED/FAULT above still release
+            if(held){s.since_ms=now;return ST_NONE;} // Only the timeout waits; REFUSED/FAULT above still release
             if(now-s.since_ms>=t.grant_timeout_ms){release(i,KJA_NPC_R_JA_TIMEOUT,now);return ST_TIMEOUT;}
             return ST_NONE;
         case KJA_NPC_OWNED:case KJA_NPC_HOLD:
             if(js==KJA_NPC_JA_REFUSED){release(i,KJA_NPC_R_JA_REFUSED,now);return ST_REFUSED;}
             if(js==KJA_NPC_JA_FAULT||js==KJA_NPC_JA_RELEASED){release(i,KJA_NPC_R_FAULT,now);return ST_FAULT;}
             if(js==KJA_NPC_JA_ACTIVE||s.state==KJA_NPC_HOLD){s.stale_since_ms=0;return ST_NONE;}
-            // OWNED without an ACTIVE echo: stale/foreign JA. Transform writes stop at once (runtime);
+            // OWNED without an ACTIVE echo: stale/foreign JA. Transform writes stop at once (runtime).
             // release after npc_ja_stale_release_ms.
             if(!s.stale_since_ms)s.stale_since_ms=now?now:1;
             else if(now-s.stale_since_ms>=t.ja_stale_release_ms){release(i,KJA_NPC_R_JA_STALE,now);return ST_STALE;}
@@ -162,7 +162,7 @@ struct Owner {
     }
 };
 
-// ---- eligibility (design 5.1; evaluated per snapshot entity not yet owned) -----------------------------------------
+// eligibility (design 5.1; evaluated per snapshot entity not yet owned) -----------------------------------------
 struct Gates { bool takeover=false,module=false,requested=false,action=false,cb_active=false,faulted=false,
     disabled=false,scripted=false; };
 struct Candidate {
@@ -178,7 +178,7 @@ inline const char* ineligible_name(int e){
         "head","engage","profile","no_map","slot","range","backoff"};
     return e>=0&&e<17?n[e]:"?";
 }
-// M1FIX B9 (Claude 2026-10-05): consider()'s early skips get named reasons (codes above the Ineligible range), and the refusal
+// consider's early skips get named reasons (codes above the Ineligible range), and the refusal
 // log is memoised per creature (was one global last_ineligible: a reason repeated by another id was hidden, alternating
 // reasons spammed every frame). Names stay [a-z_] for the plan_UA "not granted: <name>" counters.
 enum SkipReason { W_OUT_OF_RANGE=100,W_ALLY_GATE,W_NO_FACTS,W_DEAD,W_NATIVE_DEFER,W_RANGED_BACKEND,W_APPEAR };
@@ -189,7 +189,7 @@ inline const char* skip_name(uint32_t w){
 struct WhyMemo {
     static constexpr int N=int(KJA_CB_ENTITIES);
     uint32_t id[N]{},why[N]{};uint64_t at[N]{};bool used[N]{};
-    // true = log now: first refusal of this id, a changed reason, or the same reason again after relog_ms (0 = never),
+    // true = log now: first refusal of this id, a changed reason, or the same reason again after relog_ms (0 = never).
     // so a persistent refusal still appears in later log segments after rotation. Full table: the oldest entry is reused.
     bool note(uint32_t who,uint32_t reason,uint64_t now,uint32_t relog_ms){
         int k=-1;for(int i=0;i<N&&k<0;++i)if(used[i]&&id[i]==who)k=i;
@@ -231,10 +231,10 @@ inline int pressure_victim(const float* owned_distance,const bool* evictable,int
     return v>=0&&std::isfinite(candidate)&&candidate+3.f<owned_distance[v]?v:-1;
 }
 
-// ---- queue sweep L4 (design 5.3) -----------------------------------------------------------------------------------
+// queue sweep L4 (design 5.3) -----------------------------------------------------------------------------------
 enum Head { H_KEEP=0,H_CLEAR,H_CLEAR_CANCEL,H_RELEASE };
-// M1FIX B3 (Claude 2026-10-05): native_defer = heads a native_items (DROID01) candidate waits on before a grant: the native item
-// (0x2E AIActionItemCastSpell) or cast (0x0F AIActionCastSpell) action, RunActions 0x005D56B0 (engine analysis).
+// native_defer = heads a native_items (DROID01) candidate waits on before a grant: the native item
+// (0x2E AIActionItemCastSpell) or cast (0x0F AIActionCastSpell) action, RunActions 0x005D56B0 (decompiled_0004.c:15627,15783).
 // cast_keep is only meaningful while a bridge cast is pending on an OWNED slot; at grant time it vetoed 0x3F (combat) forever.
 struct Lists { ActionSet release,effect_keep,cast_keep,clear,native_defer; };
 inline Head classify_head(uint32_t head,bool cast_pending,bool effect_active,const Lists& l,bool scripted_queue=false){
@@ -255,7 +255,7 @@ inline Uncmd uncommandable_step(int commandable,bool effect_active,uint64_t& sin
     return now-since_ms>=grace_ms?U_RELEASE:U_WAIT;
 }
 
-// ---- combat v4 routing for ENEMY01 (design 4.4, 5.6, 5.7) ----------------------------------------------------------
+// combat v4 routing for ENEMY01 (design 4.4, 5.6, 5.7) ----------------------------------------------------------
 inline bool common_gates(const kja_cb_event& e,const kja_cb_k2& hb,uint64_t now,uint64_t freq){
     return (hb.flags&KJA_CB_ENABLED)&&hb.combat_mode==KJA_COMBAT_ACTION&&kja_cb::fresh(hb.qpc,now,freq)
         &&kja_cb::fresh(e.qpc,now,freq)&&e.host_epoch==hb.host_epoch&&e.location<=KJA_CB_LEG&&e.critical_hint<=1
@@ -288,7 +288,7 @@ inline bool request_incoming(const kja_cb_event& e,const kja_cb_k2& hb,const kja
     out={e.attacker,e.target,e.item_id,e.hand,e.critical_hint,e.kind,e.location,e.point,0u,KJA_W_NONE};
     return true;
 }
-// Player kick -> any snapshot target (owned or kinematic). Same freshness/epoch gates as CB01's request().
+// Player kick -> any snapshot target (owned or kinematic). Same freshness/epoch gates as CB01's request.
 inline bool request_kick(const kja_cb_event& e,const kja_cb_k2& hb,const kja_loadout& gear,uint64_t now,uint64_t freq,
         kja_cb::DamageRequest& out){
     if(!common_gates(e,hb,now,freq)||!kja_valid_loadout(&gear)||e.attacker!=hb.player_id||gear.player_id!=e.attacker
@@ -298,7 +298,7 @@ inline bool request_kick(const kja_cb_event& e,const kja_cb_k2& hb,const kja_loa
     return true;
 }
 
-// ---- Force (design 5.9) ---------------------------------------------------------------------------------------------
+// Force (design 5.9) ---------------------------------------------------------------------------------------------
 inline int route_power(kja_force::Route r){
     switch(r){
     case kja_force::Push:return FP_PUSH;case kja_force::Pull:return FP_PULL;case kja_force::Lightning:return FP_LIGHTNING;
@@ -308,7 +308,7 @@ inline int route_power(kja_force::Route r){
     }
 }
 inline bool requestable(uint32_t p){return p<NUM_FP&&p!=FP_LEVITATION&&p!=FP_SABERTHROW&&p!=FP_SABER_DEFENSE&&p!=FP_SABER_OFFENSE;}
-// Integration v001: JA (kja_npc_logic::self_power) sends target = the caster for these powers; K2 accepts that form.
+// K2 accepts that form.
 inline bool self_power(uint32_t p){return p==FP_HEAL||p==FP_SPEED||p==FP_RAGE||p==FP_PROTECT||p==FP_ABSORB||p==FP_SEE;}
 // A cast request targets the player, or the caster itself for a self power.
 inline bool cast_target_ok(uint32_t power,uint32_t caster,uint32_t target,uint32_t player){
@@ -317,7 +317,7 @@ inline bool cast_target_ok(uint32_t power,uint32_t caster,uint32_t target,uint32
 struct Gesture { uint32_t ja_power=0,spell=NO_SPELL; };
 enum PickStatus { PK_OK=0,PK_UNKNOWN,PK_FP };
 struct Pick { uint32_t spell=NO_SPELL;int cls=-1;PickStatus status=PK_UNKNOWN;bool gesture=false; };
-// known(spell) -> bool; castable(spell) -> class index (>=0) or -1. Highest FP02 rank of the routed spells wins;
+// known(spell) -> bool; castable(spell) -> class index (>=0) or -1. Highest FP02 rank of the routed spells wins.
 // the profile gesture_map (e.g. grip:29 = Stasis) is the fallback.
 template<class Known,class Castable>
 inline Pick pick_spell(uint32_t ja_power,const Gesture* g,int ng,Known known,Castable castable){
@@ -340,7 +340,7 @@ template<class Known> inline void known_levels(Known known,uint8_t level[NUM_FP]
         const int p=route_power(s.route);if(p<0||s.disabled||!known(s.id))continue;
         const uint8_t r=uint8_t(s.rank<1?1:s.rank>3?3:s.rank);if(r>level[p])level[p]=r;}
 }
-// Mirror of ComputeSpellRange 0x005642D0 (never called: ret 0xC with a CExoString by value):
+// Mirror of ComputeSpellRange 0x005642D0 (never called: ret 0xC with a CExoString by value).
 // range + (caster personal space - 0.1) + (target personal space - 0.1).
 inline bool in_range(float dist,float range_m,float caster_r,float target_r){
     if(!std::isfinite(dist)||!std::isfinite(range_m))return false;
@@ -377,7 +377,7 @@ inline CastEvent cast_step(Pending& p,const CastObs& o,uint64_t now,const Timing
     return CE_NONE;
 }
 
-// ---- effects and unexplained HP drops (design 5.8) -----------------------------------------------------------------
+// effects and unexplained HP drops (design 5.8) -----------------------------------------------------------------
 struct EffectTrack {
     uint32_t mask=0,revision=0;
     void reset(){mask=0;revision=0;}
@@ -395,18 +395,18 @@ struct HpTrack {
     }
 };
 
-// ---- placement on release (design 5.10) ----------------------------------------------------------------------------
+// placement on release (design 5.10) ----------------------------------------------------------------------------
 enum Place { PL_KEEP=0,PL_FIND };
 inline Place place_policy(bool alive,bool ja_on_ground,bool have_walk,float walk_z,float feet_z){
     if(!alive)return have_walk?PL_KEEP:PL_FIND;
     return ja_on_ground&&have_walk&&std::isfinite(walk_z)&&std::isfinite(feet_z)&&std::fabs(walk_z-feet_z)<=.25f?PL_KEEP:PL_FIND;
 }
 
-// ---- Rule R: re-resolve every native pointer every frame (design 5.5) ----------------------------------------------
+// Rule R: re-resolve every native pointer every frame (design 5.5) ----------------------------------------------
 enum Resolve { RR_DESTROYED=0,RR_WAIT,RR_REBUILD,RR_SAME };
 inline Resolve rule_r(uintptr_t creature,uintptr_t gob,bool gob_valid,uintptr_t slot_gob){
-    if(!creature)return RR_DESTROYED;      // drop every handle WITHOUT dereferencing
-    if(!gob||!gob_valid)return RR_WAIT;   // nothing written this frame
+    if(!creature)return RR_DESTROYED; // drop every handle WITHOUT dereferencing
+    if(!gob||!gob_valid)return RR_WAIT; // nothing written this frame
     return gob==slot_gob?RR_SAME:RR_REBUILD; // never write to the old Gob
 }
 // Always-draw byte +0x12 bookkeeping: originals per attachment pointer, restored only to pointers present in the

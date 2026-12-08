@@ -1,8 +1,8 @@
-// GP1110 SABERVFX03 cut caps, policy v002 (SABERBODY13M, Nov 14 2026). Value-only presentation state; no native object ownership.
-// v002 vs v001: the authored cap TRIANGLES are drawn (CAPFACE: charred crust + additive embers flickering with value noise, JKA
+// GP1110 SABERVFX03 cut caps. Value-only presentation state; no native object ownership.
 // `rgbGen wave noise 1 0.5 0 2`), the pool holds 16 cuts (DISM04 [dismember] limit=16) instead of 8, a cut lives up to the
 // configured life (default 30 s = DISM04 piece lifetime, JKA keeps cap embers for the limb's life) instead of a fixed 4 s, and
 // each side (stump / piece) expires on its own (the piece is destroyed by DISM04 at its lifetime while the stump stays).
+
 #pragma once
 #include <cstdint>
 #include <cmath>
@@ -20,7 +20,7 @@ constexpr float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
 constexpr V cross(V a,V b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
 inline float length(V p){return std::sqrt(dot(p,p));}
 constexpr float clamp01(float v){return v<0?0:v>1?1:v;}
-// v001 rim (2.5 s) and smoke column (4 s) envelopes, unchanged.
+
 constexpr float glow(float seconds){return seconds>=0&&seconds<2.5f?1-seconds/2.5f:0;}
 constexpr float smoke(float seconds){return seconds>=0&&seconds<4?1-seconds/4:0;}
 // White-hot onset at the cut moment (KJA addition), linear to 0 over onset seconds.
@@ -51,10 +51,10 @@ struct Asset {const char* name;const char* mdl_sha;const char* mdx_sha;const Poi
     const Face* faces;unsigned face_count;};
 // Posed cap points of one side, this frame. Edges/faces index points through the immutable asset.
 struct Frame {Cap cap{};V p[point_limit]{};unsigned count=0;uint32_t frame=0;uint64_t qpc=0;float gob_scale=1;};
-// node[] caches, per point influence, the index of its bone in the live node tree (resolved once, re-verified by name every read).
+// node caches, per point influence, the index of its bone in the live node tree (resolved once, re-verified by name every read).
 struct Binding {uintptr_t gob=0,model=0,root=0;const Asset* asset=nullptr;uint32_t object=0;bool cached=false,piece=false;uint8_t node[point_limit][4]{};};
 struct Slot {Record event{};Binding binding[2]{};Frame drawn[2]{};bool side_alive[2]{};uint32_t seed=0;uint64_t first_visible[2]{};bool mechanical=false;
-    uint8_t misses[2]{};uint32_t visible_frames[2]{},last_visible_frame[2]{};}; // DISM53
+    uint8_t misses[2]{};uint32_t visible_frames[2]{},last_visible_frame[2]{};};
 struct Pool {
     Slot slots[cut_limit]{};
     void clear(){for(auto& s:slots)s=Slot{};}

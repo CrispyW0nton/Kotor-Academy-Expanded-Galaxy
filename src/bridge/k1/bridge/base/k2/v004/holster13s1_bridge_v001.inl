@@ -9,7 +9,7 @@ namespace posecut53 {bool hand_in_scene(const kja_script::Sample&,const kja_load
 namespace holster13s1 {
 namespace hc=kja_holster01;namespace hn=kja_holster01_native;
 bool enabled=false;int dik=0x02;bool key_ok=false;
-hc::Place6 pistol_hip{.18,-.06,-.17,-90,0,0}; // KJA target: pelvis, barrel down; director fit remains pending
+hc::Place6 pistol_hip{.18,-.06,-.17,-90,0,0}; // KJA target: pelvis, barrel down;
 kja_h13::OneKey key;kja_h13::Channel channel;
 uint32_t session=1,area_seen=0;uint64_t clock_ms=0,wall_ms=0;
 kja_h13::AttackInput attack_input;
@@ -255,7 +255,7 @@ kja_h13::KeyContext key_context() {
     return {polled_equipment.player_id,input02_area(),polled_equipment.revision,uint32_t(control.combat_mode)};
 }
 bool eligible(const kja_script::Sample& s) {
-    // HOLSTER355: JKA asked for but not running here = KOTOR owns the player.
+    // JKA asked for but not running here = KOTOR owns the player.
     const bool waiting=control.combat_mode!=KJA_COMBAT_CLASSIC&&!control.active&&!input02_active;
     const bool mode=waiting||(control.combat_mode==KJA_COMBAT_CLASSIC?classic_gameplay:input02_active);
     return enabled&&key_ok&&native_enabled&&mask_keys&&control.requested&&mode&&host.foreground&&host.player_valid&&
@@ -288,7 +288,7 @@ bool blade_control(bool& drawn) {
 }
 void configure(const wchar_t* ini) {
     enabled=GetPrivateProfileIntW(L"kja",L"holster13s1",1,ini)!=0;
-    // COMPAIM53 (Claude 2026-12-04, v0.2.6 item 3): the NPC arms gate asks whether we put a companion's weapon away.
+    // The NPC arms gate asks whether we put a companion's weapon away.
     kja_enemy::runtime.weapon_away=enabled?+[](uint32_t id)->bool{
         for(const auto& a:actors)if(a.state.initialized&&a.seen&&a.state.actor==id)return !a.state.drawn;
         return false;}:nullptr;
@@ -413,7 +413,7 @@ void paint(Actor& a,bool alive,bool can_write) {
 static kja_playfix::InteractionPress interaction_press;
 void tick(const kja_ja_block* j,bool loading,bool no_world) {
     if(!enabled)return;
-    // FPPAD53: consume once, even if this frame fails the existing eligibility checks.
+    // Consume once, even if this frame fails the existing eligibility checks.
     const bool pad_y=fppad53_pad_y_edge;
     fppad53_pad_y_edge=false;
     // INT04 dispatch runs earlier in this frame. Its normal click and the raw
@@ -513,7 +513,7 @@ void tick(const kja_ja_block* j,bool loading,bool no_world) {
         // Native KOTOR attacks remain K2's. The native combat state draws for
         // its round; never consume a native click or mutate an action queue.
         const unsigned busy53=n==0?((kja_throw::yielding()?1u:0u)|(kja_item_runtime::animation.live()?2u:0u)|
-            (flourish.phase!=kja_flourish::idle?4u:0u)|(blaster02_arms.firing?8u:0u)):0u; // HOLSTERWAIT53: the busy sources, kept for the log
+            (flourish.phase!=kja_flourish::idle?4u:0u)|(blaster02_arms.firing?8u:0u)):0u; // The busy sources, kept for the log
         in.busy=busy53!=0;
         if(n==0) {
             kja_input_state ack{};
@@ -542,7 +542,7 @@ void tick(const kja_ja_block* j,bool loading,bool no_world) {
             }
             a.state.last=in.now;
         }else a.state.step(in);
-        if(n==0&&a.state.choice==kja_h13::Choice::Away&&a.state.drawn&&in.busy){ // HOLSTERWAIT53: which move keeps the weapon out
+        if(n==0&&a.state.choice==kja_h13::Choice::Away&&a.state.drawn&&in.busy){ // Which move keeps the weapon out
             static uint64_t last53=0;
             if(in.now<last53||in.now-last53>=500){last53=in.now;
                 log("HOLSTERWAIT53 busy actor=%08x throw=%u item=%u flourish=%u arms=%u ja=%u waited_ms=%llu",ids[n],busy53&1u,(busy53>>1)&1u,

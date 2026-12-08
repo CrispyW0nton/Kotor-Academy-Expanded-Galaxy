@@ -1,4 +1,4 @@
-// Original MDJET13S1. Included after HOLSTER13S1 v005; same Registry/IO, factory guard and ownership hook.
+// Original MDJET13S1. Same Registry/IO, factory guard and ownership hook.
 #include "mdjet13s1_wire_v002.h"
 #include "mdjet13s1_sockets_v004.h"
 namespace mdjet13s1 {

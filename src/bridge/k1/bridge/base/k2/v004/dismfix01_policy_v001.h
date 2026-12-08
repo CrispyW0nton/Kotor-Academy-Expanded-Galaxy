@@ -1,4 +1,4 @@
-// GPL-2.0-only. Sealed K2 bridge policy, no shared memory layout changes.
+//  GPL-2.0-only. Sealed K2 bridge policy, no shared memory layout changes.
 #pragma once
 #include <cstdint>
 namespace kja_dismfix01 {

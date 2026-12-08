@@ -1,15 +1,15 @@
-// INT03 (c008 wave A: A1 INT03a + INT03d pause adoption, Claude lane 2026-10-06): holstered-interaction policy.
-// Pure and pointer-free: no native calls, no Windows headers. The native adapter is interact_native_INT03_v001.h,
+// INT03: holstered-interaction policy.
+// Pure and pointer-free: no native calls, no Windows headers. The native adapter is interact_native_INT03_v001.h.
 // the INPUT02 selection glue is target_INPUT02b_INT03_v001.h and the prompt is hud_target_INT03_v001.h.
 //
-// Root cause it fixes (RC1, research/c008_round14_v001/holstered-interaction/vtable_audit_R14_v001.json): INPUT01/
+// Root cause it fixes: INPUT01/
 // INPUT02b required vtable slot +0x138 to be non-zero for a target to be eligible. +0x138 is IsHostile (creature
-// 00765150, placeable 00841180, trigger 0087d860); CSWCDoor and CSWCObject point it at the shared ret0 stub 004558a0,
+// 00765150, placeable 00841180, trigger 0087d860); CSWCDoor and CSWCObject point it at the shared ret0 stub 004558a0.
 // so no door, friendly NPC or container could ever be selected or used. Here eligibility comes ONLY from the native
 // focus-candidate list (client internal +0x2A8/+0x2AC, built by CSWSCreature::IsFocusCandidate 0057bb90) plus the
-// real As* casts of the retail vtables (tools/int03_cast_matrix_R14_v001.py):
-//   +0x2C AsSWCCreature   +0x14 AsSWCDoor   +0x4C AsSWCPlaceable     (+0x3C AsSWCTrigger: never eligible in v001)
-// IsHostile is a routing attribute only (director decision 2: a holstered click on a hostile never attacks).
+// real As* casts of the retail vtables (tools/int03_cast_matrix_R14_v001.py).
+// +0x2C AsSWCCreature +0x14 AsSWCDoor +0x4C AsSWCPlaceable
+// IsHostile is a routing attribute only.
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -19,18 +19,18 @@ namespace kja_int03 {
 constexpr uint32_t none=0x7f000000u; // OBJECT_INVALID, as kja_input02::none
 constexpr int max_candidates=64;
 
-enum class Kind:uint8_t {none,creature,door,placeable,mine}; // MINES01 v001: mine = a detected trap trigger (appended)
+enum class Kind:uint8_t {none,creature,door,placeable,mine}; // Mine = a detected trap trigger (appended)
 inline const char* kind_name(Kind k){
     switch(k){case Kind::creature:return "creature";case Kind::door:return "door";case Kind::placeable:return "placeable";
-    case Kind::mine:return "mine";default:return "none";} // MINES01 v001
+    case Kind::mine:return "mine";default:return "none";}
 }
 // Results of the three As* casts (non-zero pointer = the object is that class). The retail casts are exclusive.
-struct Casts {bool creature=false,door=false,placeable=false,mine=false;}; // MINES01 v001: mine = AsSWCTrigger +0x3C while [kja] mines01
+struct Casts {bool creature=false,door=false,placeable=false,mine=false;}; // Mine = AsSWCTrigger +0x3C while [kja] mines01
 inline Kind classify(const Casts& c){
     if(c.creature)return Kind::creature;
     if(c.door)return Kind::door;
     if(c.placeable)return Kind::placeable;
-    if(c.mine)return Kind::mine; // MINES01 v001
+    if(c.mine)return Kind::mine;
     return Kind::none;
 }
 // Eligibility predicate: on the native list, a usable kind, same area. IsHostile is deliberately not a parameter.
@@ -45,38 +45,38 @@ inline const char* refuse_name(Refuse r){
         "los","focus_changed","menu","callback","native"};
     return unsigned(r)<sizeof(names)/sizeof(*names)?names[unsigned(r)]:"?";
 }
-enum class Verb:uint8_t {none,talk,open,use,disarm}; // MINES01 v001: disarm
+enum class Verb:uint8_t {none,talk,open,use,disarm}; // Disarm
 inline Verb verb(Kind k,bool hostile){
     if(hostile)return Verb::none;
     return k==Kind::creature?Verb::talk:k==Kind::door?Verb::open:k==Kind::placeable?Verb::use:
-        k==Kind::mine?Verb::disarm:Verb::none; // MINES01 v001
+        k==Kind::mine?Verb::disarm:Verb::none;
 }
 inline const char* verb_name(Verb v){
     switch(v){case Verb::talk:return "Talk";case Verb::open:return "Open";case Verb::use:return "Use";
-    case Verb::disarm:return "Disarm";default:return "";} // MINES01 v001
+    case Verb::disarm:return "Disarm";default:return "";}
 }
 
-// K2 metres. pos = object position (client object +0x24), dist = PC to object (3D).
+// K2 metres. Pos = object position (client object +0x24), dist = PC to object (3D).
 struct Candidate {uint32_t id=none;Kind kind=Kind::none;bool hostile=false;float pos[3]{};float dist=0;};
 // JA camera (refdef) in K2 axes plus the body facing (K2 creature +0xA0 = cos/sin of body_yaw_k2).
 struct Aim {float eye[3]{},forward[3]{},feet[3]{};float facing=NAN;bool valid=false;};
 struct Config {
-    float cone_deg=20.f;          // [kja] interact_cone_deg: camera cone half-angle (the INPUT01 cone_score cone)
-    float facing_deg=30.f;        // [kja] interact_facing_deg: facing fallback half-angle around the body facing
-    float range_m=10.f;           // [kja] interact_range_dm: selection range
-    float approach_m=4.f;         // [kja] interact_approach_max_dm: interact_approach=k2 cap (decision 1)
-    float near_m=.65f;            // a target this close to the camera ray is inside the cone (cone_score)
-    float lift_m=.8f;             // aim point above the object position (aimed() since INPUT02b)
-    float facing_dz_m=2.f;        // facing fallback ignores objects more than this above/below the feet
-    float dist_weight=.015f;      // radians per metre: the nearer of two equally aimed objects wins
-    float hostile_penalty=.035f;  // radians (~2 deg): non-hostiles win ties (decision 2)
-    float manual_release_deg=35.f;// [kja] interact_manual_release_deg: a holstered Q/E pick ends when you look away
-    uint32_t settle_ms=500;       // the native request may queue asynchronously; hold at least this long
-    uint32_t timeout_ms=10000;    // [kja] interact_timeout_ms: interrupt through 0x51cb10, never handoff_off
-    uint32_t adopt_window_ms=750; // INT03d: after a pause ends, adopt a queued native interaction within this window
-    float mine_reach_m=4.f;       // MINES01 v001 [kja] mines01_reach_dm: reach for a mine (K2's own Disable/Recover walks up)
+    float cone_deg=20.f; // [kja] interact_cone_deg: camera cone half-angle (the INPUT01 cone_score cone)
+    float facing_deg=30.f; // [kja] interact_facing_deg: facing fallback half-angle around the body facing
+    float range_m=10.f; // [kja] interact_range_dm: selection range
+    float approach_m=4.f; // [kja] interact_approach_max_dm: interact_approach=k2 cap (decision 1)
+    float near_m=.65f; // a target this close to the camera ray is inside the cone (cone_score)
+    float lift_m=.8f; // aim point above the object position (aimed since INPUT02b)
+    float facing_dz_m=2.f; // facing fallback ignores objects more than this above/below the feet
+    float dist_weight=.015f; // radians per metre: the nearer of two equally aimed objects wins
+    float hostile_penalty=.035f; // radians (~2 deg): non-hostiles win ties (decision 2)
+    float manual_release_deg=35.f; // [kja] interact_manual_release_deg: a holstered Q/E pick ends when you look away
+    uint32_t settle_ms=500; // the native request may queue asynchronously; hold at least this long
+    uint32_t timeout_ms=10000; // [kja] interact_timeout_ms: interrupt through 0x51cb10, never handoff_off
+    uint32_t adopt_window_ms=750; // After a pause ends, adopt a queued native interaction within this window
+    float mine_reach_m=4.f;
 };
-// MINES01 v001: the reach a kind uses (mines have their own; every other kind keeps approach_m).
+// The reach a kind uses (mines have their own; every other kind keeps approach_m).
 inline float reach_m(Kind k,const Config& cfg){return k==Kind::mine?cfg.mine_reach_m:cfg.approach_m;}
 inline bool finite3(const float* v){return std::isfinite(v[0])&&std::isfinite(v[1])&&std::isfinite(v[2]);}
 inline float deg(float d){return d*0.017453292519943295f;}
@@ -116,7 +116,7 @@ inline const char* source_name(Source s){
     switch(s){case Source::aim:return "aim";case Source::facing:return "facing";case Source::manual:return "manual";default:return "none";}
 }
 struct Pick {uint32_t id=none;int index=-1;Source source=Source::none;float score=0;};
-// Camera cone first; only if nothing there is accepted, the facing fallback. accept(i) is the native line-of-sight test,
+// Camera cone first; only if nothing there is accepted, the facing fallback. accept(i) is the native line-of-sight test.
 // run lazily in score order (best first) so a frame traces only until the first visible candidate.
 template<class Accept> Pick pick(const Candidate* c,int n,const Aim& a,const Config& cfg,Accept accept){
     Pick out;if(!c||n<=0)return out;n=std::min(n,max_candidates);
@@ -188,12 +188,12 @@ inline Refuse click_gate(const ClickInput& in){
 inline Refuse target_gate(const Candidate& t,const Config& cfg){
     if(t.id==none||t.kind==Kind::none)return Refuse::no_target;
     if(route(t.hostile)==Route::refuse_hostile)return Refuse::hostile;
-    if(!std::isfinite(t.dist)||t.dist>reach_m(t.kind,cfg))return Refuse::range; // MINES01 v001: reach_m (was approach_m)
+    if(!std::isfinite(t.dist)||t.dist>reach_m(t.kind,cfg))return Refuse::range; // reach_m (was approach_m)
     return Refuse::ok;
 }
-inline bool in_reach(const Candidate& t,const Config& cfg){return std::isfinite(t.dist)&&t.dist<=reach_m(t.kind,cfg);} // MINES01 v001
+inline bool in_reach(const Candidate& t,const Config& cfg){return std::isfinite(t.dist)&&t.dist<=reach_m(t.kind,cfg);}
 
-// INT03d pause adoption: native queue opcodes (0x005d56b0 dispatcher; known_functions: AIActionMoveToPoint 005bfc00,
+// INT03d pause adoption: native queue opcodes (0x005d56b0 dispatcher; known_functions: AIActionMoveToPoint 005bfc00.
 // AIActionOpenDoor 005db0a0, AIActionDialogObject 005d75b0, AIActionUseObject 005dfbe0).
 constexpr uint32_t op_move_to_point=1,op_open_door=0x14,op_dialog_object=0x18,op_use_object=0x28;
 inline bool adoptable(uint32_t op){return op==op_move_to_point||op==op_open_door||op==op_dialog_object||op==op_use_object;}
@@ -203,8 +203,8 @@ inline const char* op_name(uint32_t op){
 }
 // Native queue head as CM01 reads it (first action group; combat = any of 0xC/0x3F/0xF/0x2E in that group).
 struct Queue {bool valid=false,dead=false,combat=false;uint32_t op=0;bool empty()const{return op==0;}
-    uint32_t ops[6]{};int n=0; // INTERACT01: first 6 ops of the whole queue (any group), filled when collect_ops
-    uint32_t use_target=0x7f000000u;}; // INTERACT01 v002: object (+0x38) of the first UseObject 0x28 queued (any group)
+    uint32_t ops[6]{};int n=0; // First 6 ops of the whole queue (any group), filled when collect_ops
+    uint32_t use_target=0x7f000000u;}; // Object (+0x38) of the first UseObject 0x28 queued (any group)
 inline bool adopt(bool window,bool held,bool requested,bool player_valid,const Queue& q){
     return window&&!held&&requested&&player_valid&&q.valid&&!q.dead&&!q.combat&&adoptable(q.op);
 }
@@ -219,9 +219,9 @@ struct AdoptWindow {
     void close(){until=0;}
 };
 
-// Native authority while K2 runs the interaction (click or adoption). Time spent in a scene (dialogue, cutscene, GUI,
+// Native authority while K2 runs the interaction (click or adoption). Time spent in a scene (dialogue, cutscene, GUI.
 // pause) is not counted, so the timeout can never cut into a conversation the interaction started.
-enum class Origin:uint8_t {none,click,adopt,key}; // INTERACT01: key = the R interact key
+enum class Origin:uint8_t {none,click,adopt,key}; // Key = the R interact key
 inline const char* origin_name(Origin o){return o==Origin::click?"click":o==Origin::adopt?"adopt":o==Origin::key?"key":"none";}
 enum class HoldStep:uint8_t {idle,holding,done,timeout,lost};
 struct Hold {
@@ -231,7 +231,7 @@ struct Hold {
         held=true;origin=o;player=p;area=a;target=t;op=queue_op;since=last=now;frozen=0;ended_ms=0;
     }
     uint64_t elapsed(uint64_t now)const{const uint64_t total=now>=since?now-since:0;return total>frozen?total-frozen:0;}
-    // same_actor: the controlled player and its area are unchanged. queued: the native queue is not empty.
+    // same_actor: the controlled player and its area are unchanged. Queued: the native queue is not empty.
     HoldStep step(uint64_t now,bool same_actor,bool queued,bool scene,const Config& cfg){
         if(!held)return HoldStep::idle;
         const uint64_t dt=now>=last?now-last:0;last=now;if(scene)frozen+=dt;

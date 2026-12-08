@@ -479,7 +479,7 @@ int playerSide(uint32_t actor,uint32_t item,wa::Ability kind) {
             const auto worn=kja_enemy::runtime.hk47_slot(owner,slot);
             if (!worn || nat::field<uint32_t>(worn,0x14)!=item) continue;
             const bool right=slot==256u;
-            if (right && kind==wa::Flame && bhgear02_host::allInOne355(worn)) return 1; // WRISTALL355: the flame keeps its arm pose
+            if (right && kind==wa::Flame && bhgear02_host::allInOne355(worn)) return 1; // The flame keeps its arm pose
             const bool expected=kind==wa::Grapple || (kind==wa::Flame && !right) ||
                 ((kind==wa::Missile || kind==wa::Bolt) && right);
             return expected?(right?2:1):0;
@@ -519,11 +519,11 @@ int playerGate(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t cue,uint32_t
             actor,epoch,area,cue,item,fit->model,forearm(a),int(attached));
         if (trace) log("WRISTAIR163 player_clip actor=%08x epoch=%u cue=%u clip=%s release_ms=%u airborne=%d exact=%d",
             actor,epoch,cue,clip.name,clip.release,int(airborne),int(exact));
-        if (!attached) { retire(wa::playerSlot,true); return 2; } // WRISTFP355
+        if (!attached) { retire(wa::playerSlot,true); return 2; }
         a.motion=&clip;
     }
     if (a.item!=item) return -1;
-    // WRISTFP355: in first person the own body is not drawn, so its arm pose never comes: fire without it.
+    // In first person the own body is not drawn, so its arm pose never comes: fire without it.
     if (!live(a) || ((!a.liveFlame273 || !a.paid) && (age(a)>750 || (age(a)>320 && !a.shot.stamp)))) {
         log("WRISTFP355 actor=%08x item=%08x kind=%u age=%llu pose=%d",actor,item,unsigned(kind),age(a),int(a.shot.stamp!=0));
         retire(wa::playerSlot,true);
@@ -555,7 +555,7 @@ int playerLiveFlameReady(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t po
     return mountedWrist::playerGate(actor,area,epoch,pose,item,wristair163::Flame,false,true);
 }
 
-// FLAME355: from the fitted nozzle toward the point the player aims at.
+// From the fitted nozzle toward the point the player aims at.
 void flameDraw355(const kja_ja_block& j) {
     auto& a=mountedWrist::seats[wristair163::playerSlot];
     static uint64_t next=0, voice=0;

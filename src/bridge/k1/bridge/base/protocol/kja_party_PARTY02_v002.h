@@ -10,7 +10,7 @@
 // Old JA ignores it. It uses the existing plain-mode probe capability; never sets FOLLOWING.
 // Status uses the exact view/pose frame+qpc and echoes the request identity.
 namespace kja_party02 {
-constexpr uint32_t marker=0x32595450u; // PTY2
+constexpr uint32_t marker=0x32595450u;
 constexpr uint64_t deadline_ms=500;
 constexpr uint32_t ack_flag=1u<<5; // previously unused Status.flags; explicit PARTY02-capable acknowledgement
 inline bool fresh(uint64_t stamp,uint64_t now,uint64_t freq){

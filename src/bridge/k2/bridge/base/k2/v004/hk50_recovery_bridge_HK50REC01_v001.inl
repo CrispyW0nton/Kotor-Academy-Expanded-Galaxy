@@ -1,7 +1,7 @@
 // Included inside the bridge's existing anonymous namespace, after native adapters.
 bool hk50_recovery_enabled=false;
 bool hk50_recovery_owned(uint32_t id){
-    // Do not use runtime.owns(): its live() gate can hide a retained owner.
+    // Do not use runtime.owns: its live gate can hide a retained owner.
     return id==kja_hk50_recovery::actor&&kja_enemy::runtime.owner.owns(id);
 }
 bool hk50_recovery_yield(uint32_t id){

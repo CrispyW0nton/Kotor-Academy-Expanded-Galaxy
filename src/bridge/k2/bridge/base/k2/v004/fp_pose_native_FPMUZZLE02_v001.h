@@ -12,14 +12,14 @@ struct Binding {uint64_t owner=0;uintptr_t view=0,scene=0,arms=0,camera=0;unsign
 static_assert(sizeof(void*)==4,"Retail x86");
 template<class T>T&at(uintptr_t p,size_t n=0){return *reinterpret_cast<T*>(p+n);}
 inline uintptr_t slot(uintptr_t p,size_t n){return at<uintptr_t>(at<uintptr_t>(p),n);}
-// FPBRINGUP01 v001 (Claude 2026-11-09): source lines that refused or quarantined this layer, newest first.
+// Source lines that refused or quarantined this layer, newest first.
 // Logged by the bridge when the viewmodel faults, so each native refusal names itself in one run.
 struct Diag{unsigned first,last,count,recent[6];};
 inline Diag& diag(){static Diag d{};return d;}
 inline bool mark(unsigned line){auto&d=diag();if(!d.first)d.first=line;if(d.last!=line){for(unsigned i=5;i>0;--i)d.recent[i]=d.recent[i-1];d.recent[0]=line;}d.last=line;++d.count;return true;}
 inline bool fail(unsigned line){mark(line);return false;}
 // custom-animation-core.dll (base install) detours the entry of Gob::Animate 0x4E1D40 with a 5-byte JMP whose
-// trampoline replays the original five bytes and returns to +5 (seen live Nov 9 2026, trampoline 0x16AC0000).
+// trampoline replays the original five bytes and returns to +5.
 // Accept exactly that shape; every other pinned byte must still match.
 inline bool hooked_entry_ok(const Pin& p){
  if(p.address!=0x4e1d40||p.size<=5)return false;
@@ -41,7 +41,7 @@ inline bool hooked_entry_ok(const Pin& p){
  return false;
 }
 // The engine's own camera-focus dummy (c_FocusGob<N>, created with the scene) is a legitimate extra entry in the
-// private scene's Gob list. Live Nov 9 2026: list = [c_FocusGob5, arms, camera, right weapon], scene+0x58 = 4.
+// private scene's Gob list.
 inline bool focus_gob(uintptr_t g,uintptr_t scene){
  return g&&at<uintptr_t>(g,0x94)==scene&&!at<uintptr_t>(g,0x1b4)&&slot(g,0x14)==0x4e1d40u&&!std::memcmp(reinterpret_cast<const void*>(g+0x64),"c_FocusGob",10);
 }
@@ -130,7 +130,7 @@ public:
    return kja_fppose::camera(p,out);
   }__except(EXCEPTION_EXECUTE_HANDLER){return false;}
  }
- // Exact known Camera pose bytes, qualified by bind()/graph()/thread, also read
+ // Exact known Camera pose bytes, qualified by bind/graph/thread, also read
  // by snapshot_camera and Camera::SetViewMatrix. No world address is accepted.
  bool camera_bytes(kja_fp6::CameraBytes&out){
   if(!same(owner_))return false;

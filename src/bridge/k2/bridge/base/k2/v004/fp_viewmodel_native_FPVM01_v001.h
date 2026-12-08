@@ -23,9 +23,9 @@ struct Asset {
 };
 inline bool name_ok(const char* p,size_t n){size_t k=0;for(;k<n&&p[k];++k){const char c=p[k];if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'))return false;}return k>0&&k<n;}
 inline bool asset_ok(const Asset& a){return a.revision&&name_ok(a.model,sizeof a.model)&&name_ok(a.camera_hook,sizeof a.camera_hook)&&name_ok(a.clip,sizeof a.clip)&&std::isfinite(a.camera_fov_degrees)&&a.camera_fov_degrees>=40.f&&a.camera_fov_degrees<=110.f;}
-// PINHOOK01 v001 (Claude 2026-11-09). The base install's custom-animation-core.dll (Oct 13) detours 0x4E3270 with a
+// The base install's custom-animation-core.dll detours 0x4E3270 with a
 // 5-byte JMP to an allocated trampoline that calls its handler, replays the original prologue and returns to +5, so the
-// exact 1960-byte compare refused the viewmodel on every real launch (showcase 8: FPVM01 admit refused, no charge
+// exact 1960-byte compare refused the viewmodel on every real launch
 // visuals, no first-person flourish). Accept that one entry only when the rest of the function is byte-identical and
 // the trampoline provably replays the pinned prologue and jumps back to entry+5. Any other difference still refuses.
 inline bool hooked_entry_ok(uintptr_t address,const char* bytes,size_t length){
@@ -63,10 +63,10 @@ inline bool render_slot_available(){
   return depth>=0 && depth<=8;
  }__except(EXCEPTION_EXECUTE_HANDLER){return false;}
 }
-// Standalone CSWGuiScene is 0x34 bytes. The GUI control embedding is unnecessary:
+// Standalone CSWGuiScene is 0x34 bytes. The GUI control embedding is unnecessary.
 // 0x4184F0 operates on SCENE-relative fields, not CSWGuiControl or view base.
 // No detour, render API replacement, or HUD underlay callback registration here.
-// FPBRINGUP01 v001 (Claude 2026-11-09): source lines that refused or quarantined this layer, newest first.
+// Source lines that refused or quarantined this layer, newest first.
 // Logged by the bridge when the viewmodel faults, so each native refusal names itself in one run.
 struct Diag{unsigned first,last,count,recent[6];};
 inline Diag& diag(){static Diag d{};return d;}
@@ -137,7 +137,7 @@ class NativeOps {
    reinterpret_cast<void(__thiscall*)(uintptr_t,float)>(0x4184f0)(scene_,dt);
    returned=true;
   } __finally {
-   // Native Render normally pops. A camera fault after push needs one pop;
+   // Native Render normally pops. A camera fault after push needs one pop.
    // never pop an unrelated depth, write stack counters or clear GL state.
    if(at<int>(0xa32a30)==0){
     const short after=at<short>(0xa309c0);

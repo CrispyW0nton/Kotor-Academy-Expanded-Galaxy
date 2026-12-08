@@ -4,21 +4,47 @@
 namespace packstall241 {
 
 enum Phase : unsigned {
-    diagnostic, frame_start, input, player, world, combat, pose, droid_sound,
-    bridge_sound, actions, enemy, combat_stream, presentation, hud, mdjet_pack,
-    companion, hunter_pack, classic_pack, effects, publish, hunter_av, telemetry,
-    frame_tail, native_gap, pre_render, pre_cull, native_droid_disarm, phase_count
+    diagnostic,
+    frame_start,
+    input,
+    player,
+    world,
+    combat,
+    pose,
+    droid_sound,
+    bridge_sound,
+    actions,
+    enemy,
+    combat_stream,
+    presentation,
+    hud,
+    mdjet_pack,
+    companion,
+    hunter_pack,
+    classic_pack,
+    effects,
+    publish,
+    hunter_av,
+    telemetry,
+    frame_tail,
+    native_gap,
+    pre_render,
+    pre_cull,
+    native_droid_disarm,
+    phase_count
 };
 
 inline const char* name(Phase p) {
-    static constexpr const char* names[] = {
-        "diagnostic", "frame_start", "input", "player", "world", "combat",
-        "pose", "droid_sound", "bridge_sound", "actions", "enemy", "combat_stream",
-        "presentation", "hud", "mdjet_pack", "companion", "hunter_pack", "classic_pack",
-        "effects", "publish", "hunter_av", "telemetry", "frame_tail", "native_gap",
-        "pre_render", "pre_cull", "native_droid_disarm"
-    };
-    static_assert(sizeof(names)/sizeof(*names) == phase_count, "phase labels");
+    static constexpr const char* names[] = {"diagnostic",   "frame_start", "input",
+                                            "player",       "world",       "combat",
+                                            "pose",         "droid_sound", "bridge_sound",
+                                            "actions",      "enemy",       "combat_stream",
+                                            "presentation", "hud",         "mdjet_pack",
+                                            "companion",    "hunter_pack", "classic_pack",
+                                            "effects",      "publish",     "hunter_av",
+                                            "telemetry",    "frame_tail",  "native_gap",
+                                            "pre_render",   "pre_cull",    "native_droid_disarm"};
+    static_assert(sizeof(names) / sizeof(*names) == phase_count, "phase labels");
     return p < phase_count ? names[p] : "none";
 }
 

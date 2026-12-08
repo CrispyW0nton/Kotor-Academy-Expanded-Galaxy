@@ -4,6 +4,6 @@
 
 namespace jettravel243 {
 constexpr bool factoryFlightKey(std::string_view profile, int key) {
-    return (profile=="K1Campaign" && key==0xcf) || (profile=="K2" && key==0xc7);
+    return (profile == "K1Campaign" && key == 0xcf) || (profile == "K2" && key == 0xc7);
 }
 }

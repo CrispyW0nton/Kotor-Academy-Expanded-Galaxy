@@ -8,17 +8,19 @@ struct Mode {
     unsigned stagger_percent;  // Chance to request the longer torso reaction on an ordinary hit.
     unsigned rolls_per_round;  // Existing TEMPO01 token rate floor, if the gate is enabled.
 };
-// Shared KOTOR I campaign host and KOTOR II setting. Power uses the native
-// charge/release and feat. A Power tap that resolves as Standard uses Standard here.
+// Shared KOTOR I campaign host and KOTOR II setting. Power uses the native charge/release and feat. A Power tap that
+// resolves as Standard uses Standard here.
 inline constexpr Mode standard{135, 85, 10, 3};
-inline constexpr Mode rapid{112, 40, 6,  4};
+inline constexpr Mode rapid{112, 40, 6, 4};
 inline constexpr Mode power{155, 125, 18, 3};
 inline constexpr unsigned marker_ms = 125;
 inline constexpr unsigned critical_marker_ms = 195;
 inline constexpr unsigned flinch_ms = 115;
 inline constexpr unsigned stagger_ms = 175;
 inline constexpr unsigned critical_flinch_ms = 230;
-inline constexpr bool starter_row(unsigned row) { return row == 12 || row == 77; }
+inline constexpr bool starter_row(unsigned row) {
+    return row == 12 || row == 77;
+}
 
 // kja_blasters_BLASTER01_v001.h family tags. Sniper is intentionally outside this setting.
 inline constexpr const Mode* mode(unsigned family) {
@@ -49,7 +51,10 @@ inline int scale_channels(int16_t* channels, int total, unsigned percent) {
     return previous;
 }
 inline constexpr uint32_t mix(uint32_t n) {
-    n ^= n >> 16; n *= 0x7feb352du; n ^= n >> 15; n *= 0x846ca68bu;
+    n ^= n >> 16;
+    n *= 0x7feb352du;
+    n ^= n >> 15;
+    n *= 0x846ca68bu;
     return n ^ (n >> 16);
 }
 inline constexpr unsigned reaction_ms(unsigned family, bool critical, uint32_t event_seed) {

@@ -1,20 +1,18 @@
 #pragma once
-// Project-owned CLOTH01/v016 pure PBD math, copied without retuning.
-// No native pointer reads/writes, external module, clock, registry or hook.
-// WritePlan destinations are synthetic index tokens, decoded only by adapter.
+// Project-owned CLOTH01/v016 pure PBD math, copied without retuning. No native pointer reads/writes, external module,
+// clock, registry or hook. WritePlan destinations are synthetic index tokens, decoded only by adapter.
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 namespace kja_cloth13s_kernel {
-using DWORD=uint32_t;
-constexpr unsigned MaxProbeNodes=128;
+using DWORD = uint32_t;
+constexpr unsigned MaxProbeNodes = 128;
 constexpr float ValidationRestPositionTolerance = 0.001f;
 constexpr float ValidationQuaternionNormTolerance = 0.01f;
-// The debugger can stretch a rendered frame beyond 100 ms while the module is
-// loading.  We still integrate at most SolverAcceptedDt and discard excess
-// time, but reserve a full state reset for a genuine pause/discontinuity.
+// The debugger can stretch a rendered frame beyond 100 ms while the module is loading. We still integrate at most
+// SolverAcceptedDt and discard excess time, but reserve a full state reset for a genuine pause/discontinuity.
 constexpr float SolverMaximumDt = 0.5f;
 constexpr float SolverAcceptedDt = 0.05f;
 constexpr float SolverFixedStep = 1.0f / 120.0f;
@@ -44,25 +42,22 @@ constexpr unsigned int MaxSolverActors = 8;
 constexpr unsigned int MaxChainNodes = 3;
 constexpr unsigned int MaxWritePlans = 9;
 
-
 struct RuntimeNodePrefix {
-    uint32_t vtable;          // +0x00
-    uint32_t unknown04;       // +0x04
-    float position[3];        // +0x08
-    float rotationWxyz[4];    // +0x14
-    float scale;              // +0x24
-    uint32_t nodeKey;         // +0x28
-    uint32_t flags2c;         // +0x2c
-    uint32_t children;        // +0x30 (Part**)
-    int32_t childCount;       // +0x34
-    uint32_t unknown38;       // +0x38
-    uint32_t parent;          // +0x3c
-    uint32_t ownerGob;        // +0x40
+    uint32_t vtable;       // +0x00
+    uint32_t unknown04;    // +0x04
+    float position[3];     // +0x08
+    float rotationWxyz[4]; // +0x14
+    float scale;           // +0x24
+    uint32_t nodeKey;      // +0x28
+    uint32_t flags2c;      // +0x2c
+    uint32_t children;     // +0x30 (Part**)
+    int32_t childCount;    // +0x34
+    uint32_t unknown38;    // +0x38
+    uint32_t parent;       // +0x3c
+    uint32_t ownerGob;     // +0x40
 };
-static_assert(sizeof(RuntimeNodePrefix) == 0x44,
-              "RuntimeNodePrefix must match the 32-bit Part layout");
-static_assert(offsetof(RuntimeNodePrefix, rotationWxyz) == 0x14,
-              "Runtime quaternion offset must remain exactly +0x14");
+static_assert(sizeof(RuntimeNodePrefix) == 0x44, "RuntimeNodePrefix must match the 32-bit Part layout");
+static_assert(offsetof(RuntimeNodePrefix, rotationWxyz) == 0x14, "Runtime quaternion offset must remain exactly +0x14");
 
 struct ProbeTraversal {
     uint32_t visited[MaxProbeNodes];
@@ -175,17 +170,12 @@ struct WritePlan {
     uint32_t key;
 };
 
-
 constexpr ChainDefinition ChainDefinitions[] = {
-    {"front_robe", 2, {95, 96, 0}, false},
-    {"right_sleeve", 2, {25, 26, 0}, true},
-    {"left_sleeve", 2, {75, 76, 0}, true},
-    {"middle_robe", 3, {83, 84, 85}, false},
-    {"right_robe", 3, {77, 78, 79}, false},
-    {"left_robe", 3, {80, 81, 82}, false},
+    {"front_robe", 2, {95, 96, 0}, false},  {"right_sleeve", 2, {25, 26, 0}, true},
+    {"left_sleeve", 2, {75, 76, 0}, true},  {"middle_robe", 3, {83, 84, 85}, false},
+    {"right_robe", 3, {77, 78, 79}, false}, {"left_robe", 3, {80, 81, 82}, false},
 };
-constexpr unsigned int ChainCount =
-    sizeof(ChainDefinitions) / sizeof(ChainDefinitions[0]);
+constexpr unsigned int ChainCount = sizeof(ChainDefinitions) / sizeof(ChainDefinitions[0]);
 static_assert(ChainCount == 6, "six chains");
 
 inline float ClampFloat(float value, float minimum, float maximum) {
@@ -225,8 +215,7 @@ inline float Length(const Vec3& value) {
 }
 
 inline bool IsFinite(const Vec3& value) {
-    return std::isfinite(value.x) && std::isfinite(value.y)
-        && std::isfinite(value.z);
+    return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
 inline bool Normalize(Vec3& value) {
@@ -243,14 +232,13 @@ inline Quat QuaternionFromArray(const float (&values)[4]) {
 }
 
 inline float QuaternionNorm(const Quat& quaternion) {
-    return std::sqrt(
-        quaternion.w * quaternion.w + quaternion.x * quaternion.x
-        + quaternion.y * quaternion.y + quaternion.z * quaternion.z);
+    return std::sqrt(quaternion.w * quaternion.w + quaternion.x * quaternion.x + quaternion.y * quaternion.y +
+                     quaternion.z * quaternion.z);
 }
 
 inline bool IsFinite(const Quat& quaternion) {
-    return std::isfinite(quaternion.w) && std::isfinite(quaternion.x)
-        && std::isfinite(quaternion.y) && std::isfinite(quaternion.z);
+    return std::isfinite(quaternion.w) && std::isfinite(quaternion.x) && std::isfinite(quaternion.y) &&
+           std::isfinite(quaternion.z);
 }
 
 inline bool Normalize(Quat& quaternion) {
@@ -268,14 +256,10 @@ inline bool Normalize(Quat& quaternion) {
 
 inline Quat Multiply(const Quat& left, const Quat& right) {
     return {
-        left.w * right.w - left.x * right.x - left.y * right.y
-            - left.z * right.z,
-        left.w * right.x + left.x * right.w + left.y * right.z
-            - left.z * right.y,
-        left.w * right.y - left.x * right.z + left.y * right.w
-            + left.z * right.x,
-        left.w * right.z + left.x * right.y - left.y * right.x
-            + left.z * right.w,
+        left.w * right.w - left.x * right.x - left.y * right.y - left.z * right.z,
+        left.w * right.x + left.x * right.w + left.y * right.z - left.z * right.y,
+        left.w * right.y - left.x * right.z + left.y * right.w + left.z * right.x,
+        left.w * right.z + left.x * right.y - left.y * right.x + left.z * right.w,
     };
 }
 
@@ -284,15 +268,13 @@ inline Quat Conjugate(const Quat& quaternion) {
 }
 
 inline float QuaternionDot(const Quat& left, const Quat& right) {
-    return left.w * right.w + left.x * right.x + left.y * right.y
-        + left.z * right.z;
+    return left.w * right.w + left.x * right.x + left.y * right.y + left.z * right.z;
 }
 
 inline Vec3 Rotate(const Quat& quaternion, const Vec3& value) {
     const Vec3 axis = {quaternion.x, quaternion.y, quaternion.z};
     const Vec3 twiceCross = Scale(Cross(axis, value), 2.0f);
-    return Add(value, Add(Scale(twiceCross, quaternion.w),
-                          Cross(axis, twiceCross)));
+    return Add(value, Add(Scale(twiceCross, quaternion.w), Cross(axis, twiceCross)));
 }
 
 inline Quat QuaternionFromTo(Vec3 from, Vec3 to) {
@@ -317,7 +299,6 @@ inline Quat QuaternionFromTo(Vec3 from, Vec3 to) {
     return result;
 }
 
-
 inline int FindSnapshotNode(const RuntimeSnapshot& snapshot, uint32_t key) {
     int found = -1;
     for (unsigned int index = 0; index < snapshot.count; ++index) {
@@ -331,78 +312,64 @@ inline int FindSnapshotNode(const RuntimeSnapshot& snapshot, uint32_t key) {
     return found;
 }
 
-// Claude 13s fix: CLOTH01 robe_support_CLOTH01_v014.h:66 ResolveProfiledChainFrame, verbatim body (inline; the extractor missed it).
-inline bool ResolveProfiledChainFrame(const RuntimeSnapshot& snapshot,
-        const ChainDefinition& definition,ChainFrame& frame) {
-    std::memset(&frame,0,sizeof(frame));
-    for (unsigned i=0;i<definition.nodeCount;++i) {
-        const int n=FindSnapshotNode(snapshot,definition.keys[i]);if (n<0) return false;
-        if (i && snapshot.nodes[n].parentIndex!=frame.nodeIndices[i-1]) return false;
-        frame.nodeIndices[i]=n;frame.sampledPositions[i]=snapshot.nodes[n].worldPosition;
+// The extractor missed it).
+inline bool ResolveProfiledChainFrame(const RuntimeSnapshot& snapshot, const ChainDefinition& definition,
+                                      ChainFrame& frame) {
+    std::memset(&frame, 0, sizeof(frame));
+    for (unsigned i = 0; i < definition.nodeCount; ++i) {
+        const int n = FindSnapshotNode(snapshot, definition.keys[i]);
+        if (n < 0) return false;
+        if (i && snapshot.nodes[n].parentIndex != frame.nodeIndices[i - 1]) return false;
+        frame.nodeIndices[i] = n;
+        frame.sampledPositions[i] = snapshot.nodes[n].worldPosition;
     }
     return true;
 }
 
-
-inline void LockActorTransform(ActorSolverState& state,
-                        const RuntimeSnapshot& snapshot) {
+inline void LockActorTransform(ActorSolverState& state, const RuntimeSnapshot& snapshot) {
     state.lastGobPosition = snapshot.gobPosition;
     state.lastGobRotation = snapshot.gobRotation;
     state.transformInitialized = true;
 }
 
-
-inline bool CarryParticlesWithActor(ActorSolverState& state,
-                             const RuntimeSnapshot& snapshot,
-                             float& worldTranslationDistance) {
+inline bool CarryParticlesWithActor(ActorSolverState& state, const RuntimeSnapshot& snapshot,
+                                    float& worldTranslationDistance) {
     worldTranslationDistance = 0.0f;
     if (!state.transformInitialized) {
         LockActorTransform(state, snapshot);
         return true;
     }
-    const Vec3 translation = Subtract(
-        snapshot.gobPosition, state.lastGobPosition);
+    const Vec3 translation = Subtract(snapshot.gobPosition, state.lastGobPosition);
     worldTranslationDistance = Length(translation);
-    if (!std::isfinite(worldTranslationDistance)
-            || worldTranslationDistance
-                > SolverWorldTeleportDistance * snapshot.gobScale) {
+    if (!std::isfinite(worldTranslationDistance) ||
+        worldTranslationDistance > SolverWorldTeleportDistance * snapshot.gobScale) {
         return false;
     }
-    Quat rotationDelta = Multiply(
-        snapshot.gobRotation, Conjugate(state.lastGobRotation));
+    Quat rotationDelta = Multiply(snapshot.gobRotation, Conjugate(state.lastGobRotation));
     if (!Normalize(rotationDelta)) {
         return false;
     }
-    const Vec3 carriedOrigin = Add(
-        state.lastGobPosition,
-        Scale(translation, SolverActorTranslationCarry));
+    const Vec3 carriedOrigin = Add(state.lastGobPosition, Scale(translation, SolverActorTranslationCarry));
     for (unsigned int chain = 0; chain < ChainCount; ++chain) {
         ChainState& dynamicChain = state.chains[chain];
         if (!dynamicChain.initialized) {
             continue;
         }
-        for (unsigned int particle = 0;
-             particle < ChainDefinitions[chain].nodeCount; ++particle) {
+        for (unsigned int particle = 0; particle < ChainDefinitions[chain].nodeCount; ++particle) {
             ParticleState& dynamic = dynamicChain.particles[particle];
-            dynamic.position = Add(
-                carriedOrigin,
-                Rotate(rotationDelta,
-                       Subtract(dynamic.position, state.lastGobPosition)));
+            dynamic.position =
+                Add(carriedOrigin, Rotate(rotationDelta, Subtract(dynamic.position, state.lastGobPosition)));
             dynamic.velocity = Rotate(rotationDelta, dynamic.velocity);
         }
-        dynamicChain.lastAnchor = Add(
-            carriedOrigin,
-            Rotate(rotationDelta,
-                   Subtract(dynamicChain.lastAnchor,
-                            state.lastGobPosition)));
+        dynamicChain.lastAnchor =
+            Add(carriedOrigin, Rotate(rotationDelta, Subtract(dynamicChain.lastAnchor, state.lastGobPosition)));
     }
     LockActorTransform(state, snapshot);
     return true;
 }
 
-inline bool InitializeChain(const RuntimeSnapshot& snapshot,
-                     const ChainDefinition& definition,
-                     const ChainFrame& frame, ChainState& state) {
+inline bool InitializeChain(const RuntimeSnapshot& snapshot, const ChainDefinition& definition, const ChainFrame& frame,
+                            ChainState& state) {
     std::memset(&state, 0, sizeof(state));
     for (unsigned int index = 0; index < definition.nodeCount; ++index) {
         const NodeSnapshot& node = snapshot.nodes[frame.nodeIndices[index]];
@@ -410,11 +377,8 @@ inline bool InitializeChain(const RuntimeSnapshot& snapshot,
         state.particles[index].position = frame.sampledPositions[index];
         state.particles[index].velocity = {0.0f, 0.0f, 0.0f};
         if (index > 0) {
-            const float length = Length(Subtract(
-                frame.sampledPositions[index],
-                frame.sampledPositions[index - 1]));
-            if (!std::isfinite(length) || length < SolverMinimumSegmentLength
-                    || length > SolverMaximumSegmentLength) {
+            const float length = Length(Subtract(frame.sampledPositions[index], frame.sampledPositions[index - 1]));
+            if (!std::isfinite(length) || length < SolverMinimumSegmentLength || length > SolverMaximumSegmentLength) {
                 return false;
             }
             state.restLengths[index - 1] = length;
@@ -425,11 +389,9 @@ inline bool InitializeChain(const RuntimeSnapshot& snapshot,
     return true;
 }
 
-inline bool ValidateChainState(const RuntimeSnapshot& snapshot,
-                        const ChainDefinition& definition,
-                        const ChainFrame& frame,
-                        const ChainState& state,
-                        ChainValidationDiagnostic& diagnostic) {
+inline bool ValidateChainState(const RuntimeSnapshot& snapshot, const ChainDefinition& definition,
+                               const ChainFrame& frame, const ChainState& state,
+                               ChainValidationDiagnostic& diagnostic) {
     std::memset(&diagnostic, 0, sizeof(diagnostic));
     if (!state.initialized) {
         diagnostic.reason = "not_initialized";
@@ -438,8 +400,7 @@ inline bool ValidateChainState(const RuntimeSnapshot& snapshot,
     for (unsigned int index = 0; index < definition.nodeCount; ++index) {
         diagnostic.nodeIndex = index;
         diagnostic.expectedPointer = state.nodePointers[index];
-        diagnostic.actualPointer =
-            snapshot.nodes[frame.nodeIndices[index]].pointer;
+        diagnostic.actualPointer = snapshot.nodes[frame.nodeIndices[index]].pointer;
         if (diagnostic.expectedPointer != diagnostic.actualPointer) {
             diagnostic.reason = "node_pointer_changed";
             return false;
@@ -453,17 +414,15 @@ inline bool ValidateChainState(const RuntimeSnapshot& snapshot,
             return false;
         }
         if (index > 0) {
-            const float sampledLength = Length(Subtract(
-                frame.sampledPositions[index],
-                frame.sampledPositions[index - 1]));
+            const float sampledLength =
+                Length(Subtract(frame.sampledPositions[index], frame.sampledPositions[index - 1]));
             diagnostic.sampledLength = sampledLength;
             diagnostic.restLength = state.restLengths[index - 1];
             if (!std::isfinite(sampledLength)) {
                 diagnostic.reason = "sampled_length_nonfinite";
                 return false;
             }
-            if (std::fabs(sampledLength - diagnostic.restLength)
-                    > SolverLengthTolerance) {
+            if (std::fabs(sampledLength - diagnostic.restLength) > SolverLengthTolerance) {
                 diagnostic.reason = "sampled_length_changed";
                 return false;
             }
@@ -473,8 +432,8 @@ inline bool ValidateChainState(const RuntimeSnapshot& snapshot,
     return true;
 }
 
-inline bool CapsuleFromKeys(const RuntimeSnapshot& snapshot, uint32_t startKey,
-                     uint32_t endKey, float radius, Capsule& capsule) {
+inline bool CapsuleFromKeys(const RuntimeSnapshot& snapshot, uint32_t startKey, uint32_t endKey, float radius,
+                            Capsule& capsule) {
     const int startIndex = FindSnapshotNode(snapshot, startKey);
     const int endIndex = FindSnapshotNode(snapshot, endKey);
     if (startIndex < 0 || endIndex < 0) {
@@ -483,8 +442,7 @@ inline bool CapsuleFromKeys(const RuntimeSnapshot& snapshot, uint32_t startKey,
     capsule.start = snapshot.nodes[startIndex].worldPosition;
     capsule.end = snapshot.nodes[endIndex].worldPosition;
     capsule.radius = radius * snapshot.gobScale;
-    return IsFinite(capsule.start) && IsFinite(capsule.end)
-        && std::isfinite(capsule.radius) && capsule.radius > 0.0f;
+    return IsFinite(capsule.start) && IsFinite(capsule.end) && std::isfinite(capsule.radius) && capsule.radius > 0.0f;
 }
 
 inline bool ProjectOutsideCapsule(Vec3& position, const Capsule& capsule) {
@@ -492,10 +450,7 @@ inline bool ProjectOutsideCapsule(Vec3& position, const Capsule& capsule) {
     const float axisLengthSquared = LengthSquared(axis);
     float along = 0.0f;
     if (axisLengthSquared > 0.000001f) {
-        along = ClampFloat(
-            Dot(Subtract(position, capsule.start), axis)
-                / axisLengthSquared,
-            0.0f, 1.0f);
+        along = ClampFloat(Dot(Subtract(position, capsule.start), axis) / axisLengthSquared, 0.0f, 1.0f);
     }
     const Vec3 closest = Add(capsule.start, Scale(axis, along));
     Vec3 normal = Subtract(position, closest);
@@ -506,14 +461,12 @@ inline bool ProjectOutsideCapsule(Vec3& position, const Capsule& capsule) {
     if (distance < 0.000001f) {
         normal = {0.0f, -1.0f, 0.0f};
         distance = 1.0f;
-    }
-    else {
+    } else {
         normal = Scale(normal, 1.0f / distance);
     }
     position = Add(closest, Scale(normal, capsule.radius));
     return true;
 }
-
 
 inline void ClampVelocity(Vec3& velocity) {
     const float speed = Length(velocity);
@@ -522,31 +475,22 @@ inline void ClampVelocity(Vec3& velocity) {
     }
 }
 
-inline void ConstrainChainSwing(const ChainDefinition& definition,
-                         const ChainFrame& frame, ChainState& state) {
-    const float maximumDegrees = definition.sleeve
-        ? SolverSleeveConeDegrees : SolverRobeConeDegrees;
+inline void ConstrainChainSwing(const ChainDefinition& definition, const ChainFrame& frame, ChainState& state) {
+    const float maximumDegrees = definition.sleeve ? SolverSleeveConeDegrees : SolverRobeConeDegrees;
     const float maximumRadians = maximumDegrees * 0.0174532925199f;
     const float minimumDot = std::cos(maximumRadians);
     const float coneSin = std::sin(maximumRadians);
-    for (unsigned int segment = 0;
-         segment + 1 < definition.nodeCount; ++segment) {
-        Vec3 sampledDirection = Subtract(
-            frame.sampledPositions[segment + 1],
-            frame.sampledPositions[segment]);
-        Vec3 dynamicDirection = Subtract(
-            state.particles[segment + 1].position,
-            state.particles[segment].position);
+    for (unsigned int segment = 0; segment + 1 < definition.nodeCount; ++segment) {
+        Vec3 sampledDirection = Subtract(frame.sampledPositions[segment + 1], frame.sampledPositions[segment]);
+        Vec3 dynamicDirection = Subtract(state.particles[segment + 1].position, state.particles[segment].position);
         if (!Normalize(sampledDirection) || !Normalize(dynamicDirection)) {
             continue;
         }
-        const float alignment = ClampFloat(
-            Dot(sampledDirection, dynamicDirection), -1.0f, 1.0f);
+        const float alignment = ClampFloat(Dot(sampledDirection, dynamicDirection), -1.0f, 1.0f);
         if (alignment >= minimumDot) {
             continue;
         }
-        Vec3 tangent = Subtract(
-            dynamicDirection, Scale(sampledDirection, alignment));
+        Vec3 tangent = Subtract(dynamicDirection, Scale(sampledDirection, alignment));
         if (!Normalize(tangent)) {
             tangent = Cross(sampledDirection, {0.0f, 0.0f, 1.0f});
             if (!Normalize(tangent)) {
@@ -556,59 +500,41 @@ inline void ConstrainChainSwing(const ChainDefinition& definition,
                 }
             }
         }
-        const Vec3 limitedDirection = Add(
-            Scale(sampledDirection, minimumDot),
-            Scale(tangent, coneSin));
-        state.particles[segment + 1].position = Add(
-            state.particles[segment].position,
-            Scale(limitedDirection, state.restLengths[segment]));
+        const Vec3 limitedDirection = Add(Scale(sampledDirection, minimumDot), Scale(tangent, coneSin));
+        state.particles[segment + 1].position =
+            Add(state.particles[segment].position, Scale(limitedDirection, state.restLengths[segment]));
     }
 }
 
-
-inline bool AppendChainWritePlans(const RuntimeSnapshot& snapshot,
-                           const ChainDefinition& definition,
-                           const ChainFrame& frame,
-                           const ChainState& state,
-                           WritePlan (&plans)[MaxWritePlans],
-                           unsigned int& planCount) {
+inline bool AppendChainWritePlans(const RuntimeSnapshot& snapshot, const ChainDefinition& definition,
+                                  const ChainFrame& frame, const ChainState& state, WritePlan (&plans)[MaxWritePlans],
+                                  unsigned int& planCount) {
     Quat desiredParentWorld = {};
-    for (unsigned int segment = 0;
-         segment + 1 < definition.nodeCount; ++segment) {
+    for (unsigned int segment = 0; segment + 1 < definition.nodeCount; ++segment) {
         const NodeSnapshot& node = snapshot.nodes[frame.nodeIndices[segment]];
         if (segment == 0) {
             if (node.parentIndex < 0) {
                 return false;
             }
-            desiredParentWorld =
-                snapshot.nodes[node.parentIndex].worldRotation;
+            desiredParentWorld = snapshot.nodes[node.parentIndex].worldRotation;
         }
-        Vec3 sampledDirection = Subtract(
-            frame.sampledPositions[segment + 1],
-            frame.sampledPositions[segment]);
-        Vec3 targetDirection = Subtract(
-            state.particles[segment + 1].position,
-            state.particles[segment].position);
+        Vec3 sampledDirection = Subtract(frame.sampledPositions[segment + 1], frame.sampledPositions[segment]);
+        Vec3 targetDirection = Subtract(state.particles[segment + 1].position, state.particles[segment].position);
         if (!Normalize(sampledDirection) || !Normalize(targetDirection)) {
             return false;
         }
-        const float swingDegrees = std::acos(ClampFloat(
-            Dot(sampledDirection, targetDirection), -1.0f, 1.0f))
-            * 57.2957795131f;
-        if (!std::isfinite(swingDegrees)
-                || swingDegrees > SolverMaximumSwingDegrees) {
+        const float swingDegrees =
+            std::acos(ClampFloat(Dot(sampledDirection, targetDirection), -1.0f, 1.0f)) * 57.2957795131f;
+        if (!std::isfinite(swingDegrees) || swingDegrees > SolverMaximumSwingDegrees) {
             return false;
         }
-        const Quat delta = QuaternionFromTo(
-            sampledDirection, targetDirection);
+        const Quat delta = QuaternionFromTo(sampledDirection, targetDirection);
         Quat desiredWorld = Multiply(delta, node.worldRotation);
-        Quat desiredLocal = Multiply(
-            Conjugate(desiredParentWorld), desiredWorld);
+        Quat desiredLocal = Multiply(Conjugate(desiredParentWorld), desiredWorld);
         if (!Normalize(desiredWorld) || !Normalize(desiredLocal)) {
             return false;
         }
-        const Quat sampledLocal =
-            QuaternionFromArray(node.prefix.rotationWxyz);
+        const Quat sampledLocal = QuaternionFromArray(node.prefix.rotationWxyz);
         if (QuaternionDot(desiredLocal, sampledLocal) < 0.0f) {
             desiredLocal.w = -desiredLocal.w;
             desiredLocal.x = -desiredLocal.x;
@@ -619,9 +545,8 @@ inline bool AppendChainWritePlans(const RuntimeSnapshot& snapshot,
             return false;
         }
         WritePlan& plan = plans[planCount++];
-        plan.destination = reinterpret_cast<void*>(
-            static_cast<uintptr_t>(node.pointer)
-                + offsetof(RuntimeNodePrefix, rotationWxyz));
+        plan.destination =
+            reinterpret_cast<void*>(static_cast<uintptr_t>(node.pointer) + offsetof(RuntimeNodePrefix, rotationWxyz));
         plan.quaternionWxyz[0] = desiredLocal.w;
         plan.quaternionWxyz[1] = desiredLocal.x;
         plan.quaternionWxyz[2] = desiredLocal.y;
@@ -632,36 +557,41 @@ inline bool AppendChainWritePlans(const RuntimeSnapshot& snapshot,
     return true;
 }
 
-
 struct RobeCollisionFrame {
-    int byKey[128];const RuntimeSnapshot* snapshot;
-    Capsule body[9],rightSleeve[3],leftSleeve[3];
-    unsigned bodyCount,rightCount,leftCount;
+    int byKey[128];
+    const RuntimeSnapshot* snapshot;
+    Capsule body[9], rightSleeve[3], leftSleeve[3];
+    unsigned bodyCount, rightCount, leftCount;
 };
 inline RobeCollisionFrame robeCollision{};
-inline bool robeSkirtGuidePlanes=true;
-inline int RobeFindSnapshotNode(const RuntimeSnapshot& snapshot,uint32_t key) {
-    return robeCollision.snapshot==&snapshot && key<128 ? robeCollision.byKey[key] : -1;
+inline bool robeSkirtGuidePlanes = true;
+inline int RobeFindSnapshotNode(const RuntimeSnapshot& snapshot, uint32_t key) {
+    return robeCollision.snapshot == &snapshot && key < 128 ? robeCollision.byKey[key] : -1;
 }
 inline void BuildRobeCollisionFrame(const RuntimeSnapshot& snapshot) {
-    robeCollision.snapshot=&snapshot;for(int& n:robeCollision.byKey)n=-1;
-    for(unsigned i=0;i<snapshot.count;++i){uint32_t k=snapshot.nodes[i].prefix.nodeKey;
-        if(k<128)robeCollision.byKey[k]=robeCollision.byKey[k]==-1?int(i):-2;}
-    robeCollision.bodyCount=robeCollision.rightCount=robeCollision.leftCount=0;
-    const uint32_t pairs[][2]={{3,86},{87,91},{87,88},{88,89},{91,92},{92,93},{88,92},{89,89},{93,93}};
-    const float radii[]={.18f,.13f,.095f,.11f,.095f,.11f,.11f,.13f,.13f};
-    for(unsigned i=0;i<9;++i)if(CapsuleFromKeys(snapshot,pairs[i][0],pairs[i][1],radii[i],robeCollision.body[robeCollision.bodyCount]))++robeCollision.bodyCount;
-    for(unsigned side=0;side<2;++side){Capsule* out=side?robeCollision.leftSleeve:robeCollision.rightSleeve;
-        unsigned& n=side?robeCollision.leftCount:robeCollision.rightCount;
-        if(CapsuleFromKeys(snapshot,side?59:7,side?61:9,.075f,out[n]))++n;
-        if(CapsuleFromKeys(snapshot,side?61:9,side?62:10,.065f,out[n]))++n;
-        if(CapsuleFromKeys(snapshot,3,4,.16f,out[n]))++n;
+    robeCollision.snapshot = &snapshot;
+    for (int& n : robeCollision.byKey) n = -1;
+    for (unsigned i = 0; i < snapshot.count; ++i) {
+        uint32_t k = snapshot.nodes[i].prefix.nodeKey;
+        if (k < 128) robeCollision.byKey[k] = robeCollision.byKey[k] == -1 ? int(i) : -2;
+    }
+    robeCollision.bodyCount = robeCollision.rightCount = robeCollision.leftCount = 0;
+    const uint32_t pairs[][2] = {{3, 86},  {87, 91}, {87, 88}, {88, 89}, {91, 92},
+                                 {92, 93}, {88, 92}, {89, 89}, {93, 93}};
+    const float radii[] = {.18f, .13f, .095f, .11f, .095f, .11f, .11f, .13f, .13f};
+    for (unsigned i = 0; i < 9; ++i)
+        if (CapsuleFromKeys(snapshot, pairs[i][0], pairs[i][1], radii[i], robeCollision.body[robeCollision.bodyCount]))
+            ++robeCollision.bodyCount;
+    for (unsigned side = 0; side < 2; ++side) {
+        Capsule* out = side ? robeCollision.leftSleeve : robeCollision.rightSleeve;
+        unsigned& n = side ? robeCollision.leftCount : robeCollision.rightCount;
+        if (CapsuleFromKeys(snapshot, side ? 59 : 7, side ? 61 : 9, .075f, out[n])) ++n;
+        if (CapsuleFromKeys(snapshot, side ? 61 : 9, side ? 62 : 10, .065f, out[n])) ++n;
+        if (CapsuleFromKeys(snapshot, 3, 4, .16f, out[n])) ++n;
     }
 }
-inline unsigned int RobeProjectGuidePlanes(const RuntimeSnapshot& snapshot,
-                                    const ChainDefinition& definition,
-                                    unsigned int particleIndex,
-                                    Vec3& position) {
+inline unsigned int RobeProjectGuidePlanes(const RuntimeSnapshot& snapshot, const ChainDefinition& definition,
+                                           unsigned int particleIndex, Vec3& position) {
     if (definition.sleeve || !robeSkirtGuidePlanes) {
         return 0;
     }
@@ -670,55 +600,40 @@ inline unsigned int RobeProjectGuidePlanes(const RuntimeSnapshot& snapshot,
         return 0;
     }
     const Vec3 pelvis = snapshot.nodes[pelvisIndex].worldPosition;
-    const Vec3 rightAxis = Rotate(
-        snapshot.gobRotation, {1.0f, 0.0f, 0.0f});
-    const Vec3 forwardAxis = Rotate(
-        snapshot.gobRotation, {0.0f, 1.0f, 0.0f});
+    const Vec3 rightAxis = Rotate(snapshot.gobRotation, {1.0f, 0.0f, 0.0f});
+    const Vec3 forwardAxis = Rotate(snapshot.gobRotation, {0.0f, 1.0f, 0.0f});
     Vec3 relative = Subtract(position, pelvis);
     const float scale = snapshot.gobScale;
     unsigned int projections = 0;
 
-    const bool terminalParticle =
-        particleIndex + 1 == definition.nodeCount;
+    const bool terminalParticle = particleIndex + 1 == definition.nodeCount;
     if (definition.keys[0] == 77) {
         const float lateral = Dot(relative, rightAxis);
         float minimum = SolverRobeLateralPlane * scale;
         if (terminalParticle) {
             const int rightFootIndex = RobeFindSnapshotNode(snapshot, 93);
             if (rightFootIndex >= 0) {
-                const float footLateral = Dot(Subtract(
-                    snapshot.nodes[rightFootIndex].worldPosition, pelvis),
-                    rightAxis);
-                minimum = std::fmax(
-                    minimum,
-                    footLateral
-                        + SolverRobeFootLateralClearance * scale);
+                const float footLateral =
+                    Dot(Subtract(snapshot.nodes[rightFootIndex].worldPosition, pelvis), rightAxis);
+                minimum = std::fmax(minimum, footLateral + SolverRobeFootLateralClearance * scale);
             }
         }
         if (lateral < minimum) {
-            position = Add(position,
-                           Scale(rightAxis, minimum - lateral));
+            position = Add(position, Scale(rightAxis, minimum - lateral));
             ++projections;
         }
-    }
-    else if (definition.keys[0] == 80) {
+    } else if (definition.keys[0] == 80) {
         const float lateral = Dot(relative, rightAxis);
         float maximum = -SolverRobeLateralPlane * scale;
         if (terminalParticle) {
             const int leftFootIndex = RobeFindSnapshotNode(snapshot, 89);
             if (leftFootIndex >= 0) {
-                const float footLateral = Dot(Subtract(
-                    snapshot.nodes[leftFootIndex].worldPosition, pelvis),
-                    rightAxis);
-                maximum = std::fmin(
-                    maximum,
-                    footLateral
-                        - SolverRobeFootLateralClearance * scale);
+                const float footLateral = Dot(Subtract(snapshot.nodes[leftFootIndex].worldPosition, pelvis), rightAxis);
+                maximum = std::fmin(maximum, footLateral - SolverRobeFootLateralClearance * scale);
             }
         }
         if (lateral > maximum) {
-            position = Add(position,
-                           Scale(rightAxis, maximum - lateral));
+            position = Add(position, Scale(rightAxis, maximum - lateral));
             ++projections;
         }
     }
@@ -731,99 +646,78 @@ inline unsigned int RobeProjectGuidePlanes(const RuntimeSnapshot& snapshot,
             const int leftFootIndex = RobeFindSnapshotNode(snapshot, 89);
             const int rightFootIndex = RobeFindSnapshotNode(snapshot, 93);
             if (leftFootIndex >= 0 && rightFootIndex >= 0) {
-                const float leftForward = Dot(Subtract(
-                    snapshot.nodes[leftFootIndex].worldPosition, pelvis),
-                    forwardAxis);
-                const float rightForward = Dot(Subtract(
-                    snapshot.nodes[rightFootIndex].worldPosition, pelvis),
-                    forwardAxis);
-                minimum = std::fmax(
-                    minimum,
-                    std::fmax(leftForward, rightForward)
-                        + SolverRobeFootDepthClearance * scale);
+                const float leftForward =
+                    Dot(Subtract(snapshot.nodes[leftFootIndex].worldPosition, pelvis), forwardAxis);
+                const float rightForward =
+                    Dot(Subtract(snapshot.nodes[rightFootIndex].worldPosition, pelvis), forwardAxis);
+                minimum =
+                    std::fmax(minimum, std::fmax(leftForward, rightForward) + SolverRobeFootDepthClearance * scale);
             }
         }
         if (forward < minimum) {
-            position = Add(position,
-                           Scale(forwardAxis, minimum - forward));
+            position = Add(position, Scale(forwardAxis, minimum - forward));
             ++projections;
         }
-    }
-    else {
+    } else {
         float maximum = -SolverRobeFrontBackPlane * scale;
         if (terminalParticle) {
             const int leftFootIndex = RobeFindSnapshotNode(snapshot, 89);
             const int rightFootIndex = RobeFindSnapshotNode(snapshot, 93);
             if (leftFootIndex >= 0 && rightFootIndex >= 0) {
-                const float leftForward = Dot(Subtract(
-                    snapshot.nodes[leftFootIndex].worldPosition, pelvis),
-                    forwardAxis);
-                const float rightForward = Dot(Subtract(
-                    snapshot.nodes[rightFootIndex].worldPosition, pelvis),
-                    forwardAxis);
-                maximum = std::fmin(
-                    maximum,
-                    std::fmin(leftForward, rightForward)
-                        - SolverRobeFootDepthClearance * scale);
+                const float leftForward =
+                    Dot(Subtract(snapshot.nodes[leftFootIndex].worldPosition, pelvis), forwardAxis);
+                const float rightForward =
+                    Dot(Subtract(snapshot.nodes[rightFootIndex].worldPosition, pelvis), forwardAxis);
+                maximum =
+                    std::fmin(maximum, std::fmin(leftForward, rightForward) - SolverRobeFootDepthClearance * scale);
             }
         }
         if (forward > maximum) {
-            position = Add(position,
-                           Scale(forwardAxis, maximum - forward));
+            position = Add(position, Scale(forwardAxis, maximum - forward));
             ++projections;
         }
     }
     return projections;
 }
 
-inline unsigned int RobeProjectCollisions(const RuntimeSnapshot& snapshot,const ChainDefinition& definition,
-        unsigned particleIndex,Vec3& position) {
-    if(robeCollision.snapshot!=&snapshot)return 0;
-    const bool right=definition.keys[0]==25;
-    const Capsule* capsules=definition.sleeve?(right?robeCollision.rightSleeve:robeCollision.leftSleeve):robeCollision.body;
-    const unsigned count=definition.sleeve?(right?robeCollision.rightCount:robeCollision.leftCount):robeCollision.bodyCount;
-    unsigned projections=0;for(unsigned i=0;i<count;++i)if(ProjectOutsideCapsule(position,capsules[i]))++projections;
-    return projections+RobeProjectGuidePlanes(snapshot,definition,particleIndex,position);
+inline unsigned int RobeProjectCollisions(const RuntimeSnapshot& snapshot, const ChainDefinition& definition,
+                                          unsigned particleIndex, Vec3& position) {
+    if (robeCollision.snapshot != &snapshot) return 0;
+    const bool right = definition.keys[0] == 25;
+    const Capsule* capsules =
+        definition.sleeve ? (right ? robeCollision.rightSleeve : robeCollision.leftSleeve) : robeCollision.body;
+    const unsigned count =
+        definition.sleeve ? (right ? robeCollision.rightCount : robeCollision.leftCount) : robeCollision.bodyCount;
+    unsigned projections = 0;
+    for (unsigned i = 0; i < count; ++i)
+        if (ProjectOutsideCapsule(position, capsules[i])) ++projections;
+    return projections + RobeProjectGuidePlanes(snapshot, definition, particleIndex, position);
 }
-inline void RobeSolveChainConstraints(const RuntimeSnapshot& snapshot,
-                           const ChainDefinition& definition,
-                           const ChainFrame& frame, const Vec3& anchor,
-                           ChainState& state,
-                           unsigned int& collisionCount,
-                           bool (&collided)[MaxChainNodes]) {
-    for (int iteration = 0; iteration < SolverConstraintIterations;
-         ++iteration) {
+inline void RobeSolveChainConstraints(const RuntimeSnapshot& snapshot, const ChainDefinition& definition,
+                                      const ChainFrame& frame, const Vec3& anchor, ChainState& state,
+                                      unsigned int& collisionCount, bool (&collided)[MaxChainNodes]) {
+    for (int iteration = 0; iteration < SolverConstraintIterations; ++iteration) {
         state.particles[0].position = anchor;
-        for (unsigned int segment = 0;
-             segment + 1 < definition.nodeCount; ++segment) {
-            Vec3 delta = Subtract(
-                state.particles[segment + 1].position,
-                state.particles[segment].position);
+        for (unsigned int segment = 0; segment + 1 < definition.nodeCount; ++segment) {
+            Vec3 delta = Subtract(state.particles[segment + 1].position, state.particles[segment].position);
             const float distance = Length(delta);
             if (!std::isfinite(distance) || distance < 0.000001f) {
                 continue;
             }
-            const float error =
-                (distance - state.restLengths[segment]) / distance;
+            const float error = (distance - state.restLengths[segment]) / distance;
             if (segment == 0) {
-                state.particles[segment + 1].position = Subtract(
-                    state.particles[segment + 1].position,
-                    Scale(delta, error));
-            }
-            else {
+                state.particles[segment + 1].position =
+                    Subtract(state.particles[segment + 1].position, Scale(delta, error));
+            } else {
                 const Vec3 correction = Scale(delta, 0.5f * error);
-                state.particles[segment].position = Add(
-                    state.particles[segment].position, correction);
-                state.particles[segment + 1].position = Subtract(
-                    state.particles[segment + 1].position, correction);
+                state.particles[segment].position = Add(state.particles[segment].position, correction);
+                state.particles[segment + 1].position = Subtract(state.particles[segment + 1].position, correction);
             }
         }
         ConstrainChainSwing(definition, frame, state);
-        for (unsigned int particle = 1;
-             particle < definition.nodeCount; ++particle) {
-            const unsigned int projections = RobeProjectCollisions(
-                snapshot, definition, particle,
-                state.particles[particle].position);
+        for (unsigned int particle = 1; particle < definition.nodeCount; ++particle) {
+            const unsigned int projections =
+                RobeProjectCollisions(snapshot, definition, particle, state.particles[particle].position);
             collisionCount += projections;
             collided[particle] = collided[particle] || projections > 0;
         }
@@ -831,16 +725,13 @@ inline void RobeSolveChainConstraints(const RuntimeSnapshot& snapshot,
     state.particles[0].position = anchor;
 }
 
-inline bool RobeSimulateChain(const RuntimeSnapshot& snapshot,
-                   const ChainDefinition& definition,
-                   const ChainFrame& frame, int substeps,
-                   ChainState& state, unsigned int& collisionCount,
-                   SimulationDiagnostic& diagnostic) {
+inline bool RobeSimulateChain(const RuntimeSnapshot& snapshot, const ChainDefinition& definition,
+                              const ChainFrame& frame, int substeps, ChainState& state, unsigned int& collisionCount,
+                              SimulationDiagnostic& diagnostic) {
     std::memset(&diagnostic, 0, sizeof(diagnostic));
     const Vec3 currentAnchor = frame.sampledPositions[0];
     const Vec3 startingAnchor = state.lastAnchor;
-    const float anchorDistance =
-        Length(Subtract(currentAnchor, startingAnchor));
+    const float anchorDistance = Length(Subtract(currentAnchor, startingAnchor));
     diagnostic.value = anchorDistance;
     if (!std::isfinite(anchorDistance)) {
         diagnostic.reason = "anchor_distance_nonfinite";
@@ -850,49 +741,29 @@ inline bool RobeSimulateChain(const RuntimeSnapshot& snapshot,
         diagnostic.reason = "anchor_teleport";
         return false;
     }
-    const float damping = definition.sleeve
-        ? SolverSleeveDamping : SolverRobeDamping;
-    const float follow = definition.sleeve
-        ? SolverSleeveFollow : SolverRobeFollow;
+    const float damping = definition.sleeve ? SolverSleeveDamping : SolverRobeDamping;
+    const float follow = definition.sleeve ? SolverSleeveFollow : SolverRobeFollow;
     for (int substep = 0; substep < substeps; ++substep) {
-        const float alpha = static_cast<float>(substep + 1)
-            / static_cast<float>(substeps);
-        const Vec3 anchor = Add(
-            startingAnchor,
-            Scale(Subtract(currentAnchor, startingAnchor), alpha));
+        const float alpha = static_cast<float>(substep + 1) / static_cast<float>(substeps);
+        const Vec3 anchor = Add(startingAnchor, Scale(Subtract(currentAnchor, startingAnchor), alpha));
         Vec3 oldPositions[MaxChainNodes] = {};
         bool collided[MaxChainNodes] = {};
-        for (unsigned int particle = 1;
-             particle < definition.nodeCount; ++particle) {
+        for (unsigned int particle = 1; particle < definition.nodeCount; ++particle) {
             ParticleState& dynamic = state.particles[particle];
             oldPositions[particle] = dynamic.position;
             const Vec3 gravity = {0.0f, 0.0f, -SolverGravity};
-            const Vec3 followAcceleration = Scale(
-                Subtract(frame.sampledPositions[particle], dynamic.position),
-                follow);
-            dynamic.velocity = Add(
-                dynamic.velocity,
-                Scale(Add(gravity, followAcceleration), SolverFixedStep));
-            dynamic.velocity = Scale(
-                dynamic.velocity,
-                std::exp(-damping * SolverFixedStep));
+            const Vec3 followAcceleration = Scale(Subtract(frame.sampledPositions[particle], dynamic.position), follow);
+            dynamic.velocity = Add(dynamic.velocity, Scale(Add(gravity, followAcceleration), SolverFixedStep));
+            dynamic.velocity = Scale(dynamic.velocity, std::exp(-damping * SolverFixedStep));
             ClampVelocity(dynamic.velocity);
-            dynamic.position = Add(
-                dynamic.position,
-                Scale(dynamic.velocity, SolverFixedStep));
+            dynamic.position = Add(dynamic.position, Scale(dynamic.velocity, SolverFixedStep));
         }
-        RobeSolveChainConstraints(
-            snapshot, definition, frame, anchor, state, collisionCount,
-            collided);
-        for (unsigned int particle = 1;
-             particle < definition.nodeCount; ++particle) {
+        RobeSolveChainConstraints(snapshot, definition, frame, anchor, state, collisionCount, collided);
+        for (unsigned int particle = 1; particle < definition.nodeCount; ++particle) {
             ParticleState& dynamic = state.particles[particle];
-            dynamic.velocity = Scale(
-                Subtract(dynamic.position, oldPositions[particle]),
-                1.0f / SolverFixedStep);
+            dynamic.velocity = Scale(Subtract(dynamic.position, oldPositions[particle]), 1.0f / SolverFixedStep);
             if (collided[particle]) {
-                dynamic.velocity = Scale(
-                    dynamic.velocity, SolverCollisionVelocityRetention);
+                dynamic.velocity = Scale(dynamic.velocity, SolverCollisionVelocityRetention);
             }
             ClampVelocity(dynamic.velocity);
             if (!IsFinite(dynamic.position) || !IsFinite(dynamic.velocity)) {
@@ -904,15 +775,14 @@ inline bool RobeSimulateChain(const RuntimeSnapshot& snapshot,
     }
     if (substeps == 0) {
         bool collided[MaxChainNodes] = {};
-        RobeSolveChainConstraints(
-            snapshot, definition, frame, currentAnchor, state,
-            collisionCount, collided);
+        RobeSolveChainConstraints(snapshot, definition, frame, currentAnchor, state, collisionCount, collided);
     }
     state.lastAnchor = currentAnchor;
     diagnostic.reason = "ok";
     return true;
 }
 
-
-inline float QuaternionNorm(const float (&q)[4]){return QuaternionNorm(QuaternionFromArray(q));}
+inline float QuaternionNorm(const float (&q)[4]) {
+    return QuaternionNorm(QuaternionFromArray(q));
+}
 }

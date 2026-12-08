@@ -1,11 +1,15 @@
-// SPDX-License-Identifier: GPL-2.0-only
-// Generated from WORLD_SOURCES_v001.json by the lane's projection tool.
+//  SPDX-License-Identifier: GPL-2.0-only
+// Generated from WORLD_SOURCES_v001.json by the feature's projection tool.
 #pragma once
 #include "spaceopen01_rules_v001.h"
 #include <cstring>
 
 namespace so01 {
-struct World { const char* id; const char* label; unsigned campaignMask; };
+struct World {
+    const char* id;
+    const char* label;
+    unsigned campaignMask;
+};
 constexpr World worlds[] = {
     {"endar", "Endar Spire", 1},
     {"taris", "Taris", 1},
@@ -32,12 +36,10 @@ constexpr World worlds[] = {
     {"neutral", "Uncharted orbit", 3},
 };
 
-inline const World* world(const char* id, Campaign campaign)
-{
+inline const World* world(const char* id, Campaign campaign) {
     if (!id) return nullptr;
     for (const auto& entry : worlds)
-        if ((entry.campaignMask & static_cast<unsigned>(campaign)) && std::strcmp(entry.id, id) == 0)
-            return &entry;
+        if ((entry.campaignMask & static_cast<unsigned>(campaign)) && std::strcmp(entry.id, id) == 0) return &entry;
     return nullptr;
 }
 } // namespace so01

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include "spaceopen01_win_host_v002.h"
 #include "travelenc01_commit_v002.h"
@@ -23,17 +23,14 @@ public:
         bool bound() const { return prepare && launch && poll && stop && returned; }
     };
 
-    bool start(const so01::host::Trip& trip, const so01::host::Install& install,
-               const Key& key, Binding binding, const std::string& token)
-    {
+    bool start(const so01::host::Trip& trip, const so01::host::Install& install, const Key& key, Binding binding,
+               const std::string& token) {
         return start(trip, install, key, binding, token, {});
     }
 
-    bool start(const so01::host::Trip& trip, const so01::host::Install& install,
-               const Key& key, Binding binding, const std::string& token, Flight flight)
-    {
-        if (pending.visit || !key.checkpoint || !key.visit || key.visit != trip.visit ||
-            !binding.native.park ||
+    bool start(const so01::host::Trip& trip, const so01::host::Install& install, const Key& key, Binding binding,
+               const std::string& token, Flight flight) {
+        if (pending.visit || !key.checkpoint || !key.visit || key.visit != trip.visit || !binding.native.park ||
             !binding.durable.read || !binding.durable.select || !binding.durable.reconcile)
             return false;
         pending = key;
@@ -61,8 +58,7 @@ public:
         if (rustRunning) {
             so01::Result outcome = so01::Result::aborted;
             int credits = -1;
-            if (GetTickCount64() >= deadline || rust.poll(rust.context, outcome, credits))
-                finishRust(outcome, credits);
+            if (GetTickCount64() >= deadline || rust.poll(rust.context, outcome, credits)) finishRust(outcome, credits);
         }
         if (rustRunning) return;
         if (pending.visit) settle();
@@ -75,8 +71,8 @@ public:
 
     bool outstanding() const { return pending.visit != 0; }
 
-    // Recover a parked flight with its original roll and zero additional credit.
-    // A selected durable record keeps its already chosen result.
+    //  Recover a parked flight with its original roll and zero additional credit.
+    //  A selected durable record keeps its already chosen result.
     static Commit recover(Boundary durable, const Key& key, int previousCooldown, int previousMisses) {
         return finish(durable, key, sbcCutscene01::retry(previousCooldown, previousMisses));
     }
@@ -106,8 +102,9 @@ private:
         rust.stop(rust.context);
         rustRunning = false;
         const auto result = so01::host::resolve(rustTrip, rustPlan, outcome, credits);
-        selected = result.result == so01::Result::aborted ?
-            Effect{Route::original, 0, rustTrip.cooldown, rustTrip.misses} : toEffect(result);
+        selected = result.result == so01::Result::aborted
+                       ? Effect{Route::original, 0, rustTrip.cooldown, rustTrip.misses}
+                       : toEffect(result);
     }
 
     void settle() {

@@ -30,14 +30,14 @@ inline void first_trip(uint32_t id, const char* source, unsigned mask, unsigned 
         reported[index] = id;
         void* stack[8]{};
         CaptureStackBackTrace(1, 8, stack, nullptr);
-        report("K1SELFATK01 first obj=%08x source=%s fields=%02x groups=%u stack=%p,%p,%p,%p,%p,%p,%p,%p",
-               id, source, mask, groups, stack[0], stack[1], stack[2], stack[3], stack[4], stack[5], stack[6], stack[7]);
+        report("K1SELFATK01 first obj=%08x source=%s fields=%02x groups=%u stack=%p,%p,%p,%p,%p,%p,%p,%p", id, source,
+               mask, groups, stack[0], stack[1], stack[2], stack[3], stack[4], stack[5], stack[6], stack[7]);
         return;
     }
 }
 
-// Verified for Steam Aspyr: CSWSObject::RunActions (005d56b0) receives
-// noncreatures too. Check the object kind before reading creature-only fields.
+// Verified for Steam Aspyr: CSWSObject::RunActions (005d56b0) receives noncreatures too. Check the object kind before
+// reading creature-only fields.
 inline bool creature(uintptr_t object) {
     return object && field<uint8_t>(object, 8) == 5 && field<uint32_t>(object, 4) != none;
 }
@@ -58,8 +58,8 @@ inline QueueView inspect_queue(uintptr_t actor, uint32_t id) {
         if (!action) return view;
         const auto op = field<uint32_t>(action, 0);
         // The layout and target offsets agree with ClearHostileActionsVersus.
-        if ((op == 0xf && same_target(id, field<uint32_t>(action, 0x4c)))
-            || (op == 0x2e && same_target(id, field<uint32_t>(action, 0x44)))) {
+        if ((op == 0xf && same_target(id, field<uint32_t>(action, 0x4c))) ||
+            (op == 0x2e && same_target(id, field<uint32_t>(action, 0x44)))) {
             view.self_spell = true;
         }
         if (op != 0xc || !same_target(id, field<uint32_t>(action, 0x38))) continue;
@@ -76,17 +76,21 @@ inline void repair(uintptr_t actor, const char* source, bool weapon, bool cancel
     if (!creature(actor)) return;
     const uint32_t id = field<uint32_t>(actor, 4);
     const auto round_ptr = field<uintptr_t>(actor, 0x10dc);
-    Targets targets{field<uint32_t>(actor, 0x548), field<uint32_t>(actor, 0x550),
-                    field<uint32_t>(actor, 0x568), field<uint32_t>(actor, 0x56c),
-                    field<uint32_t>(actor, 0x17c), none, none};
+    Targets targets{field<uint32_t>(actor, 0x548),
+                    field<uint32_t>(actor, 0x550),
+                    field<uint32_t>(actor, 0x568),
+                    field<uint32_t>(actor, 0x56c),
+                    field<uint32_t>(actor, 0x17c),
+                    none,
+                    none};
     bool cast = false;
     if (round_ptr) {
         targets.pending_id = field<uint32_t>(round_ptr, 0xadc);
         targets.native_round_id = field<uint32_t>(round_ptr, 0xb20);
         cast = field<int>(round_ptr, 0xa88) != 0;
     }
-    const bool stale = same_target(id, targets.attack_id) || same_target(id, targets.round_id)
-        || same_target(id, targets.pending_id) || same_target(id, targets.native_round_id);
+    const bool stale = same_target(id, targets.attack_id) || same_target(id, targets.round_id) ||
+                       same_target(id, targets.pending_id) || same_target(id, targets.native_round_id);
     if (!cancel_groups && !weapon && !stale && !same_target(id, targets.hostile_id)) return;
     const auto q = inspect_queue(actor, id);
     const bool weapon_context = (weapon || stale || q.count != 0) && q.complete && !q.self_spell && !cast;
@@ -100,8 +104,8 @@ inline void repair(uintptr_t actor, const char* source, bool weapon, bool cancel
     if (fixed & native_round) field<uint32_t>(round_ptr, 0xb20) = targets.native_round_id;
     const unsigned cancel = cancel_groups && q.complete ? q.count : 0;
     if (fixed || cancel || weapon) first_trip(id, source, fixed, cancel);
-    // RunActions has not taken its iterator yet. Use the same native group
-    // remover as ClearHostileActionsVersus, limited to self weapon actions.
+    // RunActions has not taken its iterator yet. Use the same native group remover as ClearHostileActionsVersus,
+    // limited to self weapon actions.
     using RemoveGroup = void(__thiscall*)(uintptr_t, uint16_t);
     for (unsigned i = 0; i < cancel; ++i) reinterpret_cast<RemoveGroup>(0x53f6a0)(actor, q.groups[i]);
 }
@@ -111,8 +115,8 @@ inline bool block_attack(uintptr_t actor, uint32_t target, const char* source) {
     bool block = false;
     __try {
         block = creature(actor) && same_target(field<uint32_t>(actor, 4), target);
-        // Instant spells also reach DispatchWeaponAttack. The weapon call
-        // stops here while the original caller still schedules spell impact.
+        // Instant spells also reach DispatchWeaponAttack. The weapon call stops here while the original caller still
+        // schedules spell impact.
         if (block) repair(actor, source, false, false);
         if (block) first_trip(target, source, 0, 0);
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
@@ -125,8 +129,9 @@ inline bool refuse_queue(uintptr_t actor, uint32_t target) {
 
 inline void before_actions(uintptr_t actor) {
     if (!on_thread()) return;
-    __try { repair(actor, "run_actions", false, true); }
-    __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try {
+        repair(actor, "run_actions", false, true);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 
 struct EventContext {
@@ -136,16 +141,19 @@ struct EventContext {
 inline EventContext queued_event{};
 using Event = void(__thiscall*)(uintptr_t, int, uint32_t, uintptr_t, uint32_t, uint32_t);
 inline Event original_event;
-inline void __fastcall event_entry(uintptr_t actor, uintptr_t, int event_id, uint32_t caller,
-                                  uintptr_t payload, uint32_t day, uint32_t time) {
+inline void __fastcall event_entry(uintptr_t actor, uintptr_t, int event_id, uint32_t caller, uintptr_t payload,
+                                   uint32_t day, uint32_t time) {
     if (!on_thread() || event_id != 5) {
         original_event(actor, event_id, caller, payload, day, time);
         return;
     }
     const auto previous = queued_event;
     queued_event = {actor, payload, caller};
-    __try { original_event(actor, event_id, caller, payload, day, time); }
-    __finally { queued_event = previous; }
+    __try {
+        original_event(actor, event_id, caller, payload, day, time);
+    } __finally {
+        queued_event = previous;
+    }
 }
 
 inline bool refuse_damage(uintptr_t actor, uintptr_t effect, int loading) {
@@ -172,16 +180,15 @@ inline bool refuse_damage(uintptr_t actor, uintptr_t effect, int loading) {
 
 using Dispatch = void(__thiscall*)(uintptr_t, uint32_t, int, int, int, int, int, int);
 inline Dispatch original_dispatch;
-inline void __fastcall dispatch_entry(uintptr_t actor, uintptr_t, uint32_t target, int a, int b, int c, int d, int e, int f) {
-    if (!block_attack(actor, target, "dispatch_weapon"))
-        original_dispatch(actor, target, a, b, c, d, e, f);
+inline void __fastcall dispatch_entry(uintptr_t actor, uintptr_t, uint32_t target, int a, int b, int c, int d, int e,
+                                      int f) {
+    if (!block_attack(actor, target, "dispatch_weapon")) original_dispatch(actor, target, a, b, c, d, e, f);
 }
 
 using Retarget = void(__thiscall*)(uintptr_t, uint32_t, uintptr_t);
 inline Retarget original_retarget;
 inline void __fastcall retarget_entry(uintptr_t actor, uintptr_t, uint32_t target, uintptr_t action) {
-    if (!block_attack(actor, target, "retarget"))
-        original_retarget(actor, target, action);
+    if (!block_attack(actor, target, "retarget")) original_retarget(actor, target, action);
 }
 
 struct Site {
@@ -193,17 +200,18 @@ struct Site {
 
 inline bool install(DWORD thread, void (*logger)(const char*, ...)) {
     if (active) return true;
-    Site sites[]{
-        {0x56efd0, reinterpret_cast<uintptr_t>(&event_entry), 5, {0x55,0x8b,0xec,0x6a,0xff}},
-        {0x6dacf0, reinterpret_cast<uintptr_t>(&dispatch_entry), 6, {0x55,0x8b,0xec,0x83,0xec,0x48}},
-        {0x6dac70, reinterpret_cast<uintptr_t>(&retarget_entry), 6, {0x55,0x8b,0xec,0x83,0xec,0x0c}}
-    };
+    Site sites[]{{0x56efd0, reinterpret_cast<uintptr_t>(&event_entry), 5, {0x55, 0x8b, 0xec, 0x6a, 0xff}},
+                 {0x6dacf0, reinterpret_cast<uintptr_t>(&dispatch_entry), 6, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x48}},
+                 {0x6dac70, reinterpret_cast<uintptr_t>(&retarget_entry), 6, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x0c}}};
     for (const auto& site : sites)
         if (std::memcmp(reinterpret_cast<const void*>(site.address), site.bytes, site.length)) return false;
     bool ready = true;
     for (auto& site : sites) {
         auto* code = static_cast<uint8_t*>(VirtualAlloc(nullptr, 16, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
-        if (!code) { ready = false; break; }
+        if (!code) {
+            ready = false;
+            break;
+        }
         site.trampoline = code;
         std::memcpy(code, site.bytes, site.length);
         code[site.length] = 0xe9;
@@ -211,11 +219,15 @@ inline bool install(DWORD thread, void (*logger)(const char*, ...)) {
         std::memcpy(code + site.length + 1, &back, sizeof(back));
         DWORD old = 0;
         if (!VirtualProtect(code, 16, PAGE_EXECUTE_READ, &old) ||
-            !FlushInstructionCache(GetCurrentProcess(), code, 16)) { ready = false; break; }
+            !FlushInstructionCache(GetCurrentProcess(), code, 16)) {
+            ready = false;
+            break;
+        }
     }
     if (ready) {
         for (auto& site : sites) {
-            if (!VirtualProtect(reinterpret_cast<void*>(site.address), site.length, PAGE_EXECUTE_READWRITE, &site.old)) {
+            if (!VirtualProtect(reinterpret_cast<void*>(site.address), site.length, PAGE_EXECUTE_READWRITE,
+                                &site.old)) {
                 ready = false;
                 break;
             }
@@ -228,7 +240,7 @@ inline bool install(DWORD thread, void (*logger)(const char*, ...)) {
         game_thread = thread;
         report = logger;
         for (const auto& site : sites) {
-            uint8_t jmp[6]{0xe9,0,0,0,0,0x90};
+            uint8_t jmp[6]{0xe9, 0, 0, 0, 0, 0x90};
             const uint32_t rel = uint32_t(site.destination - site.address - 5);
             std::memcpy(jmp + 1, &rel, sizeof(rel));
             std::memcpy(reinterpret_cast<void*>(site.address), jmp, site.length);
@@ -246,19 +258,28 @@ inline bool install(DWORD thread, void (*logger)(const char*, ...)) {
     return ready;
 }
 
-// A completed load or changed active area gets one immediate sweep. RunActions
-// repeats the same repair before native execution, including on NPCs.
+// A completed load or changed active area gets one immediate sweep. RunActions repeats the same repair before native
+// execution, including on NPCs.
 inline void area_entry(bool unavailable) {
     static uint32_t previous_area = none;
     if (!on_thread()) return;
-    if (unavailable) { previous_area = none; return; }
+    if (unavailable) {
+        previous_area = none;
+        return;
+    }
     __try {
         const auto server = kja_cb_native::server();
-        if (!server) { previous_area = none; return; }
+        if (!server) {
+            previous_area = none;
+            return;
+        }
         using CurrentPc = uint32_t(__thiscall*)(uintptr_t);
         const uint32_t id = reinterpret_cast<CurrentPc>(0x51c8f0)(server);
         const auto pc = kja_cb_native::creature(server, id);
-        if (!creature(pc)) { previous_area = none; return; }
+        if (!creature(pc)) {
+            previous_area = none;
+            return;
+        }
         const auto area_id = field<uint32_t>(pc, 0x90);
         if (area_id == none || area_id == previous_area) return;
         using GetArea = uintptr_t(__thiscall*)(uintptr_t, uint32_t);

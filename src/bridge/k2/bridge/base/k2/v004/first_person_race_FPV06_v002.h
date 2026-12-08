@@ -1,6 +1,6 @@
 #pragma once
-// BODY01-F S2: visibility transaction core; native IO is a separately gated adapter.
-// Retains the v001 race policy. No address is dereferenced here, no camera or
+// Visibility transaction core; native IO is a separately gated adapter.
+// No address is dereferenced here, no camera or
 // native state is accessed, and the default Gates refuses every begin.
 #include "first_person_race_FPV06_v001.h"
 #include "first_person_visibility_FPV02_v001.h"
@@ -16,10 +16,10 @@ struct Node {
     Part part{};
     char name[65]{};
     bool rendered = false;
-    uint8_t reserved_children = 0; // FPJOINT01: fpj_ leaf children skipped by the walk (still in part.count)
+    uint8_t reserved_children = 0; // fpj_ leaf children skipped by the walk (still in part.count)
 };
 // A fresh, complete preorder tree, including non-rendering bones. Names are
-// copied, never borrowed from native storage. Owner fields include area, model,
+// copied, never borrowed from native storage. Owner fields include area, model.
 // equipment/ownership epoch and generation. IO must invalidate them on reuse.
 struct Snapshot {
     Owner owner{};
@@ -67,7 +67,7 @@ inline bool valid(const Snapshot& s) {
         }
     }
     for (unsigned i = 0; i < s.count; ++i)
-        if (children[i] + s.nodes[i].reserved_children != s.nodes[i].part.count) return false; // FPJOINT01
+        if (children[i] + s.nodes[i].reserved_children != s.nodes[i].part.count) return false;
     return true;
 }
 inline bool same_tree(const Snapshot& a, const Snapshot& b) {

@@ -1,9 +1,11 @@
-// SPDX-License-Identifier: GPL-2.0-only
-// Projected from data_v002/travelenc01_tuning_v002.json.
+//  SPDX-License-Identifier: GPL-2.0-only
+//  Projected from data_v002/travelenc01_tuning_v002.json.
 #pragma once
 
 namespace travelenc01 {
-struct Chance { int base, growth, spread, floor, cap, cooldown; };
+struct Chance {
+    int base, growth, spread, floor, cap, cooldown;
+};
 constexpr bool encountersEnabled = true;
 constexpr bool semiBossEnabled = true;
 constexpr bool rewardsEnabled = true;

@@ -13,9 +13,7 @@ struct Lease {
     bool retired = false;
     float heldSecondsAtDrop = -1.f;
 
-    float time(std::uint64_t now) const {
-        return now >= started ? float(now - started) * .001f : -1.f;
-    }
+    float time(std::uint64_t now) const { return now >= started ? float(now - started) * .001f : -1.f; }
 
     void cue(PeerCue event, const Cast& key, std::uint32_t serial, std::uint64_t now) {
         if (retired || !key.matches(key) || !serial) return;
@@ -52,27 +50,25 @@ struct Lease {
             const float downStart = std::max(followEnd, track.enteredSeconds);
             pose.cursor = std::fmod(std::max(0.f, clock - downStart), pose.clip.seconds);
         }
-        if (track.phase == Phase::drop && track.floorSeconds < 0.f &&
-            heldSecondsAtDrop >= 0.f && (kja_slam325::directCreature(rig) || !std::strcmp(rig.provider,"s_male01")))
+        if (track.phase == Phase::drop && track.floorSeconds < 0.f && heldSecondsAtDrop >= 0.f &&
+            (kja_slam325::directCreature(rig) || !std::strcmp(rig.provider, "s_male01")))
             return kja_slam325::airborneRelease(variant, pose, heldSecondsAtDrop, clock - track.enteredSeconds);
         return pose;
     }
 };
 
 inline bool admits(const Rig& rig, const Variant& choice, float headroom) {
-    return choice.enabled && std::isfinite(headroom) &&
-        choice.headroom * rig.inheritedScale + .10f <= headroom;
+    return choice.enabled && std::isfinite(headroom) && choice.headroom * rig.inheritedScale + .10f <= headroom;
 }
 
-inline bool renderZ(float& z, float sweptFeet, float scale, const FootSample* keys,
-                    unsigned count, const Pose& pose) {
-    if (!keys || count < 2 || !valid(pose.clip) || !std::isfinite(pose.cursor) ||
-        pose.cursor < 0.f || pose.cursor > pose.clip.seconds ||
-        std::fabs(keys[count - 1].seconds - pose.clip.seconds) > .002f) return false;
+inline bool renderZ(float& z, float sweptFeet, float scale, const FootSample* keys, unsigned count, const Pose& pose) {
+    if (!keys || count < 2 || !valid(pose.clip) || !std::isfinite(pose.cursor) || pose.cursor < 0.f ||
+        pose.cursor > pose.clip.seconds || std::fabs(keys[count - 1].seconds - pose.clip.seconds) > .002f)
+        return false;
     const float cursor = std::min(pose.cursor, keys[count - 1].seconds);
     const auto* end = keys + count;
-    const auto* after = std::lower_bound(keys + 1, end, cursor,
-        [](const FootSample& key, float t) { return key.seconds < t; });
+    const auto* after =
+        std::lower_bound(keys + 1, end, cursor, [](const FootSample& key, float t) { return key.seconds < t; });
     return after != end && alignedRenderZ(z, sweptFeet, scale, after[-1], *after, cursor);
 }
 }

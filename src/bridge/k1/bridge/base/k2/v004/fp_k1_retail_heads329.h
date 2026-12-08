@@ -1,8 +1,11 @@
 #pragma once
-// From the installed K1HEADS03 catalog and its exact model, light and dark texture cells.
-// Only bodies with an existing same-sex, same-tone FP3 art witness are enrolled.
+// From the installed K1HEADS03 catalog and its exact model, light and dark texture cells. Only bodies with an existing
+// same-sex, same-tone FP3 art witness are enrolled.
 namespace kja_k1fp329 {
-struct Skin { unsigned arm, sex; const char* bodies; };
+struct Skin {
+    unsigned arm, sex;
+    const char* bodies;
+};
 inline constexpr Skin skins[] = {
     {0, 0, "|kja_o_bhn_m_c02|pmbam|pmbcm|pmbdm|pmbem|pmbfm|pmbgm|pmbhm|pmbim|pmbjm|pmbkm|pmbmm|pmbnm|pmbom|"},
     {0, 0, "|kja_o_bhn_m|pmbam|pmbcm|pmbdm|pmbem|pmbfm|pmbgm|pmbhm|pmbim|pmbjm|pmbkm|pmbmm|pmbnm|pmbom|"},
@@ -51,36 +54,25 @@ inline constexpr Skin skins[] = {
 };
 inline constexpr unsigned first_row = 21699;
 inline constexpr unsigned char skin_for_row[] = {
-    37, 28, 25, 26, 27, 35, 34, 32, 31, 33, 36, 23, 22, 24, 30, 29, 38, 39,
-    37, 28, 25, 26, 27, 35, 34, 32, 31, 33, 36, 23, 22, 24, 30, 29, 38, 39,
-    37, 28, 25, 26, 27, 35, 34, 32, 31, 33, 36, 23, 22, 24, 30, 29, 38, 39,
-    42, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43,
-    42, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43,
-    42, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43,
-    42, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43,
-    40, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41,
-    40, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41,
-    40, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41,
-    40, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41,
-    15, 6, 3, 4, 5, 13, 12, 10, 9, 11, 14, 1, 0, 2, 8, 7, 16, 17,
-    15, 6, 3, 4, 5, 13, 12, 10, 9, 11, 14, 1, 0, 2, 8, 7, 16, 17,
-    15, 6, 3, 4, 5, 13, 12, 10, 9, 11, 14, 1, 0, 2, 8, 7, 16, 17,
-    20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
-    20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
-    20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
-    20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
-    20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
-    18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19,
-    18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19,
-    18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19,
-    18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19,
-    18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19,
-    37, 28, 25, 26, 27, 35, 34, 32, 31, 33, 36, 23, 22, 24, 30, 29, 38, 39,
-    37, 28, 25, 26, 27, 35, 34, 32, 31, 33, 36, 23, 22, 24, 30, 29, 38, 39,
-    42, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43,
-    40, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41,
-    15, 6, 3, 4, 5, 13, 12, 10, 9, 11, 14, 1, 0, 2, 8, 7, 16, 17,
-    15, 6, 3, 4, 5, 13, 12, 10, 9, 11, 14, 1, 0, 2, 8, 7, 16, 17,
+    37, 28, 25, 26, 27, 35, 34, 32, 31, 33, 36, 23, 22, 24, 30, 29, 38, 39, 37, 28, 25, 26, 27, 35, 34, 32, 31, 33, 36,
+    23, 22, 24, 30, 29, 38, 39, 37, 28, 25, 26, 27, 35, 34, 32, 31, 33, 36, 23, 22, 24, 30, 29, 38, 39, 42, 43, 43, 43,
+    43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 42, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43,
+    43, 43, 43, 42, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 42, 43, 43, 43, 43, 43, 43, 43,
+    43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 40, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 40,
+    41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 40, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41,
+    41, 41, 41, 41, 41, 41, 40, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 15, 6,  3,  4,  5,
+    13, 12, 10, 9,  11, 14, 1,  0,  2,  8,  7,  16, 17, 15, 6,  3,  4,  5,  13, 12, 10, 9,  11, 14, 1,  0,  2,  8,  7,
+    16, 17, 15, 6,  3,  4,  5,  13, 12, 10, 9,  11, 14, 1,  0,  2,  8,  7,  16, 17, 20, 21, 21, 21, 21, 21, 21, 21, 21,
+    21, 21, 21, 21, 21, 21, 21, 21, 21, 20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 20, 21,
+    21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
+    21, 21, 21, 21, 21, 20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 18, 19, 19, 19, 19, 19,
+    19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19,
+    19, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19,
+    19, 19, 19, 19, 19, 19, 19, 19, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 37, 28, 25,
+    26, 27, 35, 34, 32, 31, 33, 36, 23, 22, 24, 30, 29, 38, 39, 37, 28, 25, 26, 27, 35, 34, 32, 31, 33, 36, 23, 22, 24,
+    30, 29, 38, 39, 42, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 40, 41, 41, 41, 41, 41, 41,
+    41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 41, 15, 6,  3,  4,  5,  13, 12, 10, 9,  11, 14, 1,  0,  2,  8,  7,  16, 17,
+    15, 6,  3,  4,  5,  13, 12, 10, 9,  11, 14, 1,  0,  2,  8,  7,  16, 17,
 };
 inline bool retail(unsigned row) {
     return row >= first_row && row - first_row < sizeof(skin_for_row);
@@ -93,13 +85,14 @@ inline bool supports(const Skin& skin, const kja_fpskin::Raw& raw) {
     }
     return false;
 }
-// Supply only the captured descriptor and, if qualified, the actual saved row.
-// The original selector still validates the transition, equipment, resources and clips.
-inline unsigned select_rows(bool campaign, const kja_chargen5::Catalog& catalog,
-                            const kja_fpskin::Raw& raw, kja_fp3::Appearance (&pair)[2]) {
-    if (!campaign || !raw.valid || !retail(raw.drawn_row) || !catalog.k1_heads_ready ||
-        !catalog.supplement_tables || catalog.error != kja_chargen5::CatalogError::none ||
-        catalog.digest != "7f7920590cec0b9d4b7ce01651f4e48471ded873e60115fbd34bf57872b2173d") return 0;
+// Supply only the captured descriptor and, if qualified, the actual saved row. The original selector still validates
+// the transition, equipment, resources and clips.
+inline unsigned select_rows(bool campaign, const kja_chargen5::Catalog& catalog, const kja_fpskin::Raw& raw,
+                            kja_fp3::Appearance (&pair)[2]) {
+    if (!campaign || !raw.valid || !retail(raw.drawn_row) || !catalog.k1_heads_ready || !catalog.supplement_tables ||
+        catalog.error != kja_chargen5::CatalogError::none ||
+        catalog.digest != "7f7920590cec0b9d4b7ce01651f4e48471ded873e60115fbd34bf57872b2173d")
+        return 0;
     const auto& drawn = skins[skin_for_row[raw.drawn_row - first_row]];
     if (!supports(drawn, raw)) return 0;
     pair[0] = {raw.drawn_row, drawn.arm, drawn.sex, drawn.bodies};

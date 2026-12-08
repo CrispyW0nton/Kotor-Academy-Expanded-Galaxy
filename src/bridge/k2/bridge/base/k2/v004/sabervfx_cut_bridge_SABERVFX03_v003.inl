@@ -1,30 +1,30 @@
-// SABERVFX03 cut caps v003 (SABERBODY13M second pass, Nov 14 2026). Included after SABERVFX01 in the sole compiled x86 root.
-// No new detour. v003 = v002 (below) + three review fixes, each behind the v002 switches or a new default-on switch:
-//  * Includes saberspray_bridge_SABERBODY13M_v002.inl (truthful hook word, first-person smoke guard; review M1/S2).
-//  * Thrown-saber cuts (review S1): DISM13M's CB01 v002 after_throw_kill presents a synthetic K2_throw cut that has NO cut_gate
-//    receipt, so colour() refused it (cut_skip reason=colour, no cap). colour() now recognises exactly that cut and nothing else
-//    (no receipt at all; attacker = player; the DISM13M throw sequence space; dismember kind; this host epoch; created within 0.25 s;
-//    the player's primary weapon is a saber class) and takes the primary blade's colour (K2 throws the primary blade only).
-//    Switch sabervfx_cut_throw_colour (default 1). A receipt that exists but does not match is still refused, exactly as v002.
-//  * Read robustness (review S3): a cached bone index whose name no longer matches falls back to the name search (v002 failed the
-//    read and so retired the side). A draw/skin-time read failure retires a side only when its identity is gone (the piece's Gob,
-//    model or root changed, or the asset bounds fail) or after 30 consecutive failed reads; otherwise the frame is skipped (the last
-//    frame is not drawn because it is no longer fresh), as v001 did.
-// v002 vs v001 (sabervfx_cut_bridge_SABERVFX03_v001.inl):
-// v002 vs v001 (sabervfx_cut_bridge_SABERVFX03_v001.inl):
-//  * CAPCOVER: the geometry table is regenerated for every shipped profile (sabervfx_cut_geometry_SABERVFX03_v002.h, 120 role
-//    assets = 60/60 profiles at 13l); the name + MDL sha + MDX sha gate is unchanged. A cut that cannot be drawn now logs
-//    `SABERVFX03 cut_skip reason=no_geometry|identity|read|colour` (on change) instead of returning silently.
-//  * CAPFACE: the authored cap triangles are drawn on BOTH stump and piece: charred crust (alpha) + additive embers flickering with
-//    value noise (1 +- 0.5 at 2 Hz, JKA caps_glow `rgbGen wave noise 1 0.5 0 2`), a white-hot onset (default 0.25 s), polygon offset.
-//    Procedural textures (own art), uploaded inside kja_sabervfx05_gl::render's scoped/restored GL state; untextured fallback.
-//  * Life: up to sabervfx_cut_life_s (default 30 s = DISM04 piece lifetime) with a 16-cut pool (v001: 4 s, 8 cuts); each side
-//    expires on its own (DISM04 destroys the piece at its lifetime; the stump stays with the corpse).
-//  * The live Gob scale (+0x1e0) is applied exactly as MESHCOLL01 composes it (v001 ignored it).
-//  * The v001 rim (2.5 s) and smoke column (4 s) are kept unchanged under their switches.
-//  * The SABERBODY13M SPRAY (saberspray13m) is drawn here too, independent of the cut switches.
-// DISM53: color-pass samples use the latched Gob transform and final DISM04 Part locals.
+// Included after SABERVFX01 in the sole compiled x86 root.
+// No new detour.
+// * Includes saberspray_bridge_SABERBODY13M_v002.inl.
+// receipt, so colour refused it (cut_skip reason=colour, no cap). colour now recognises exactly that cut and nothing else
+// (no receipt at all; attacker = player; the DISM13M throw sequence space; dismember kind; this host epoch; created within 0.25 s.
+// the player's primary weapon is a saber class) and takes the primary blade's colour (K2 throws the primary blade only).
+// Switch sabervfx_cut_throw_colour (default 1). A receipt that exists but does not match is still refused.
+// * Read robustness: a cached bone index whose name no longer matches falls back to the name search
+// read and so retired the side). A draw/skin-time read failure retires a side only when its identity is gone (the piece's Gob.
+// model or root changed, or the asset bounds fail) or after 30 consecutive failed reads; otherwise the frame is skipped (the last
+// Frame is not drawn because it is no longer fresh).
+// * CAPCOVER: the geometry table is regenerated for every shipped profile (sabervfx_cut_geometry_SABERVFX03_v002.h, 120 role
+// assets = 60/60 profiles at 13l); the name + MDL sha + MDX sha gate is unchanged. A cut that cannot be drawn now logs
+// `SABERVFX03 cut_skip reason=no_geometry|identity|read|colour` (on change) instead of returning silently.
+// * CAPFACE: the authored cap triangles are drawn on BOTH stump and piece: charred crust (alpha) + additive embers flickering with
+// value noise (1 +- 0.5 at 2 Hz, JKA caps_glow `rgbGen wave noise 1 0.5 0 2`), a white-hot onset (default 0.25 s), polygon offset.
+// Procedural textures (own art), uploaded inside kja_sabervfx05_gl::render's scoped/restored GL state; untextured fallback.
+// * Life: up to sabervfx_cut_life_s (default 30 s = DISM04 piece lifetime) with a 16-cut pool; each side
+// expires on its own (DISM04 destroys the piece at its lifetime; the stump stays with the corpse).
+// * The live Gob scale (+0x1e0) is applied exactly as MESHCOLL01 composes it.
+// * The SABERBODY13M SPRAY (saberspray13m) is drawn here too, independent of the cut switches.
+// Color-pass samples use the latched Gob transform and final DISM04 Part locals.
 // Only the current submitted pose can feed the overlay. DISM04 owns cut and piece retirement.
+
+
+
+
 #include "sabervfx_cut_policy_SABERVFX03_v002.h"
 #include "sabervfx_cut_geometry_SABERVFX03_v002.h"
 #include "ragdism10_generated_geometry_v001.h"
@@ -32,7 +32,7 @@
 namespace sabervfx03b {
 using namespace kja_sabervfx03b2;
 Pool pool{};
-// SABERVFX4: requested defaults ON; successful-cut/hash/identity gates retained.
+// Requested defaults ON; successful-cut/hash/identity gates retained.
 sabervfx01::Setting cut_glow{true,1},cut_smoke{true,1},cut_face{true,1};
 float cut_life=life_default_s,onset_s=onset_default_s;
 bool sampling_fault=false,cut_cooling=true;
@@ -67,7 +67,7 @@ void skip(const char* why,const char* asset,uint32_t entry){
     if(!strcmp(now,skip_last))return;memcpy(skip_last,now,sizeof now); // log on change of reason/asset only
     log("SABERVFX03 cut_skip v002 reason=%s asset=%s entry=%u geometry=%u",why,asset?asset:"-",entry,geometry_count);
 }
-// DISMALL355: cut faces of the generated parts, read once from patches/kja_dismember_caps.txt ("cap <resref> <mdl sha> <mdx sha> points edges faces").
+// Cut faces of the generated parts, read once from patches/kja_dismember_caps.txt ("cap <resref> <mdl sha> <mdx sha> points edges faces").
 struct Caps355 {
     std::vector<std::string*> text;std::vector<Point*> points;std::vector<Edge*> edges;std::vector<Face*> faces;std::vector<Asset> assets;std::map<std::string,size_t> by;
     const char* keep(const std::string& s){text.push_back(new std::string(s));return text.back()->c_str();}
@@ -101,11 +101,11 @@ const Asset* geometry_of(const kja_dism4::Asset& a){
 bool faces_ready(const kja_dism4::Profile& p){
     const auto* stump=geometry_of(p.subtree?p.patch:p.body);
     const auto* piece=geometry_of(p.part);
-    return p.part.name.rfind("kja_d2",0)==0||(stump&&stump->face_count&&piece&&piece->face_count); // DISMALL355: a generated part never waits for its glow
+    return p.part.name.rfind("kja_d2",0)==0||(stump&&stump->face_count&&piece&&piece->face_count); // A generated part never waits for its glow
 }
 struct NodePose {char name[65]{};kja_pose::T pose{};double scale=1;};
 struct Tree {NodePose nodes[256]{};unsigned count=0;};
-// The live PartTRS chain used by DISM04 attach/resolve_query, with fixed scratch and explicit depth/node bounds. v002: the root
+// The live PartTRS chain used by DISM04 attach/resolve_query, with fixed scratch and explicit depth/node bounds. The root
 // carries the Gob scale exactly as MESHCOLL01 (root translation * gs, cumulative scale gs * part scales).
 bool tree(uintptr_t g,uintptr_t part,int parent,unsigned depth,Tree& out,double gob_scale){
     using kja_dism4_native::at;
@@ -127,7 +127,7 @@ bool tree(uintptr_t g,uintptr_t part,int parent,unsigned depth,Tree& out,double 
     return true;
 }
 // Called only inside read_frame's SEH boundary, on the qualified game thread.
-// v003: gone=true only when the side can never be read again (identity or static asset bounds); other failures are transient.
+// Gone=true only when the side can never be read again (identity or static asset bounds); other failures are transient.
 bool read_frame_impl(Binding& binding,Frame& result,bool& gone,const kja_vec3& p,const float* q){
     using kja_dism4_native::at;gone=true;
     const auto* a=binding.asset;const auto g=binding.gob;
@@ -144,7 +144,7 @@ bool read_frame_impl(Binding& binding,Frame& result,bool& gone,const kja_vec3& p
         kja_pose::V point{};double weight=0;
         for(unsigned j=0;j<pt.count;++j){const auto& inf=pt.influence[j];const NodePose* bone=nullptr;
             if(binding.cached){const unsigned k=binding.node[i][j];if(k<poses.count&&!strcmp(poses.nodes[k].name,inf.bone))bone=&poses.nodes[k];}
-            if(!bone)for(unsigned n=0;n<poses.count;++n)if(!strcmp(poses.nodes[n].name,inf.bone)){bone=&poses.nodes[n];binding.node[i][j]=uint8_t(n);break;} // v003: stale cache -> name search
+            if(!bone)for(unsigned n=0;n<poses.count;++n)if(!strcmp(poses.nodes[n].name,inf.bone)){bone=&poses.nodes[n];binding.node[i][j]=uint8_t(n);break;} // Stale cache -> name search
             if(!bone||!std::isfinite(inf.weight)||inf.weight<=0)return false;
             const auto local=kja_pose::V{inf.local.x*bone->scale,inf.local.y*bone->scale,inf.local.z*bone->scale};
             point=point+(kja_pose::rotate(bone->pose,local)+bone->pose.p)*inf.weight;weight+=inf.weight;
@@ -173,8 +173,8 @@ Binding bind(uint32_t id,const kja_dism4::Asset& a,uint32_t entry){
     const auto g=kja_dism4_native::visual_gob(id);if(!g){skip("identity",a.name.c_str(),entry);return {};}
     Binding b{};b.gob=g;b.model=kja_dism4_native::at<uintptr_t>(g,0x84);b.root=kja_dism4_native::at<uintptr_t>(g,0x98);b.asset=data;b.object=id;return b;
 }
-// v003 (S1): exactly the DISM13M K2_throw cut (CB01 v002 after_throw_kill: hit_sequence = throw_sequence, even, from 0x40000000,
 // wrapping below 0x7ffffff0; cut.sequence = hit_sequence + 1; attacker = the player; kind = dismember; qpc = now at creation).
+
 uint32_t throw_colour(const kja_cut_event& c){
     const auto& st=combat_stream.state;
     if(!throw_colour_on||st.player_id==KJA_ITEM_NONE||c.attacker!=st.player_id||c.target==st.player_id||c.kind!=KJA_CB_DISMEMBER||
@@ -188,7 +188,7 @@ uint32_t throw_colour(const kja_cut_event& c){
 }
 uint32_t colour(uint32_t session,const kja_cut_event& c){
     const auto* r=combat_stream.cut_gate.receipt(session,c);
-    if(!r)return throw_colour(c); // v003: only when NO receipt exists; a receipt that does not match stays refused below
+    if(!r)return throw_colour(c); // Only when NO receipt exists; a receipt that does not match stays refused below
     if(!r->lethal||r->target!=c.target||r->generation!=c.target_generation||r->attacker!=c.attacker||r->qpc!=c.qpc)return 0xffffffffu;
     const auto weapon=combat_stream.cut_weapon[c.hit_sequence%KJA_CB_EVENTS];
     if(weapon!=KJA_W_SABER&&weapon!=KJA_W_SHORT&&weapon!=KJA_W_STAFF)return 0xffffffffu;
@@ -273,7 +273,7 @@ void tint(uint32_t colour,float age,float alpha){
     const float r=1,g=.95f*(1-warm)+.24f*warm,b=.68f*(1-warm)+.015f*warm;
     glColor4f(r*(1-early)+blade[0]*early,g*(1-early)+blade[1]*early,b*(1-early)+blade[2]*early,alpha);
 }
-// One layer of a cap's authored triangles. tile < 4 = atlas tile (textured route); per-vertex alpha jitter only when untextured.
+// One layer of a cap's authored triangles. Tile < 4 = atlas tile (textured route); per-vertex alpha jitter only when untextured.
 void triangles(const Slot& slot,unsigned side,const Plane& basis,unsigned tile,float r,float g,float b,float alpha,bool textured,float age,V bias){
     const auto& f=slot.drawn[side];const auto* a=slot.binding[side].asset;float s0=0,t0=0,s1=1,t1=1;
     if(textured)kja_saberbody13m::tile_rect(tile,s0,t0,s1,t1);
@@ -377,7 +377,7 @@ void draw(const kja_fpmuzzle::Camera& camera,uint64_t){
     glBlendFunc(GL_SRC_ALPHA,GL_ONE);
 }
 void configure(const wchar_t* ini){
-    // Source-only: live pixels remain the director's gate; defaults requested ON.
+    // Defaults requested ON.
     cut_glow=sabervfx01::setting(ini,L"sabervfx_cut_glow",L"sabervfx_cut_glow_gain");
     cut_smoke=sabervfx01::setting(ini,L"sabervfx_cut_smoke",L"sabervfx_cut_smoke_gain");
     cut_face=sabervfx01::setting(ini,L"sabervfx_cut_face",L"sabervfx_cut_face_gain");

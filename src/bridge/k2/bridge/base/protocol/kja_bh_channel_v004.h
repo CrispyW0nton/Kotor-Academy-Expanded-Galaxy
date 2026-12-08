@@ -1,5 +1,5 @@
-/* Cooperative in-source exchange for the two KJA modules. Fixed-width Windows ABI.
-   This feature never locates or modifies another process's memory. */
+// Cooperative in-source exchange for the two KJA modules. Fixed-width Windows ABI.
+// This feature never locates or modifies another process's memory.
 #pragma once
 #include <windows.h>
 #include <stdio.h>

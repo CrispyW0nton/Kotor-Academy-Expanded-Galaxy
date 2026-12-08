@@ -71,7 +71,7 @@ void droidclose53_verdict(const kja_cb_verdict& v) {
     if(!rolled)droidclose53_gate(index,"combat_no_roll");
 }
 
-// DROIDTAC53. The existing native contact and save own the outcome.
+// The existing native contact and save own the outcome.
 kja_droid_close::Identity droidtac53_stun_identity[KJA_NPC_SLOTS]{};
 bool droidtac53_close_lease(const kja_droid_close::State& state) const {
     const auto& key=droidtac53_stun_identity[&state-regular_droid_close];
@@ -180,7 +180,7 @@ bool regular_droid_target(uint32_t actor, uint32_t target, uint32_t& generation,
     return std::isfinite(range);
 }
 
-// DROIDCLOSE53 v003 (Dec 3 2026, hotfix53/patch_v024): the native body radius, the circle that keeps two bodies apart in the
+// The native body radius, the circle that keeps two bodies apart in the
 // game and in the JA seat. 0 when it cannot be read.
 static float droidclose53_body_radius(uint32_t id) {
     __try {
@@ -199,13 +199,13 @@ float regular_droid_reach(uint32_t actor, uint32_t target,bool close53=false) {
                                         capability.cfg.contact_margin_m);
     float reach = std::max(close53?1.60f:0.f,kja_droid_close::contact_reach(floor));
     if (close53) {
-        // Self-test Dec 3 23:02: "peer_gate reason=contact_range dist=170cm reach=160cm" with a mining droid touching the
         // player: a 1.60 m reach never landed.
-        // DROIDCLOSE53 v004 (hotfix53/patch_v025): v003 added the two radii (0.90 + about 0.30 + 0.25 = 1.45 m), stayed under
         // the 1.60 m floor and changed nothing (23:53 "enter id=.. dist=168cm" twice, no strike). The JA seat keeps two bodies
         // apart as boxes: corner to corner the centres stand (a + b) * 1.414 apart = the measured 1.68-1.70 m. The reach
         // covers that corner distance + 0.20 m, capped at 2.55 m (the close entry is 2.70 m). One line per droid, widened
         // or not, so the numbers are in every log.
+
+
         const float a = droidclose53_body_radius(actor), b = droidclose53_body_radius(target);
         if (a > 0.f && b > 0.f) reach = std::max(reach, std::min(2.55f, (a + b) * 1.4143f + .20f));
         bool told = false;
@@ -219,7 +219,7 @@ float regular_droid_reach(uint32_t actor, uint32_t target,bool close53=false) {
     return reach;
 }
 
-// DROIDCLOSE53 v003: names the first check of regular_droid_target that refuses. Log only: the same checks, the same order.
+// Names the first check of regular_droid_target that refuses. Log only: the same checks, the same order.
 const char* droidclose53_target_why(uint32_t actor, uint32_t target) {
     nat::Facts source{}, victim{};
     if (target == KJA_ITEM_NONE) return "no_target";
@@ -275,7 +275,7 @@ bool regular_droid_bash_pose(int index, uintptr_t gob, uint32_t target, uint32_t
     uint32_t generation = 0;
     float range = 0;
     if (!regular_droid_target(g.object_id, target, generation, range)) {
-        droidclose53_target_gate(index,target,0.f); // DROIDCLOSE53 v003: the refusing check by name
+        droidclose53_target_gate(index,target,0.f); // The refusing check by name
         return false;
     }
     auto* state = regular_droid_record(g.object_id, g.generation, true);
@@ -380,7 +380,7 @@ bool regular_droid_try_stun(int index, uintptr_t creature, const nat::Facts& fac
         facts.head != HEAD_EMPTY || slot[index].cast.active) return false;
     const uint64_t now = ms();
     const auto key = state->identity;
-    // DROIDABIL53: a native shock lease may have come from the ordinary device scan.
+    // A native shock lease may have come from the ordinary device scan.
     const bool tactical=droidtac53_peer(slot[index]);
     if(!devices08.live || devices08.pending.active)
         return close53?droidclose53_no_ray(index,*state,now,tactical):false;
@@ -468,7 +468,7 @@ void regular_droid_offer(int index, kja_npcmodes::Actor& out_actor, uint64_t sta
                         state->cooldown=now+8000;
                     }
                 }
-            } else droidclose53_target_gate(index,target,range); // DROIDCLOSE53 v003: the refusing check, or enter_range + distance
+            } else droidclose53_target_gate(index,target,range); // The refusing check, or enter_range + distance
         }
         if(!enter)note.entered=false;
         if(breaking && !note.broke && log) {

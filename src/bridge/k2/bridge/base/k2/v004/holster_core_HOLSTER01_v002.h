@@ -1,6 +1,6 @@
 #pragma once
 // Kotor Academy holsters: where each put-away weapon hangs, when it hangs there, and who owns the hanging copy.
-// Places were staged by hand on the game's own bodies (holster_staging, November 2026); this file only looks them up.
+// Places were staged by hand on the game's own bodies; this file only looks them up.
 #include <cstdint>
 #include <cstring>
 #include <cmath>
@@ -8,7 +8,7 @@
 
 namespace kja_holster01 {
 
-// ------------------------------------------------------------------ small rigid-transform kit (rotations are w,x,y,z like K2 Parts)
+// small rigid-transform kit (rotations are w,x,y,z like K2 Parts)
 struct V {double x=0,y=0,z=0;};
 struct Q {double w=1,x=0,y=0,z=0;};
 struct TRS {V p;Q q;};
@@ -34,7 +34,7 @@ inline Q turn(const V& axis,double degrees){const double half=degrees*0.00872664
 // A place reflected through the body's middle plane (x): the left-hand twin of a right-hand place.
 inline TRS mirror_x(const TRS& t){TRS m=t;m.p.x=-t.p.x;m.q.y=-t.q.y;m.q.z=-t.q.z;return m;}
 
-// ------------------------------------------------------------------ weapon classes and the five carrying places
+// weapon classes and the five carrying places
 enum class Stow : uint8_t {none=0,hip,thigh,back,staff,back_gun};
 inline const char* stow_name(Stow s){
     static const char* const text[]={"none","Hip","Thigh","Back","Staff","BackGun"};
@@ -56,7 +56,7 @@ inline Stow stow_of(uint32_t weapon_class,uint32_t base_item,const Classify& c){
     if(base_item==base_stun_baton)return Stow::hip;
     struct Row {uint32_t cls;Stow place;};
     static constexpr Row table[]={
-        {c_saber,Stow::hip},{c_short,Stow::hip},{c_staff,Stow::hip},       // every lightsaber travels with the belt rules (its row decides the spot)
+        {c_saber,Stow::hip},{c_short,Stow::hip},{c_staff,Stow::hip}, // every lightsaber travels with the belt rules (its row decides the spot)
         {c_pistol,Stow::thigh},
         {c_melee,Stow::back},{c_melee_staff,Stow::staff},
         {c_rifle,Stow::back_gun},{c_sniper,Stow::back_gun},{c_repeater,Stow::back_gun},{c_heavy,Stow::back_gun}};
@@ -66,7 +66,7 @@ inline Stow stow_of(uint32_t weapon_class,uint32_t base_item,const Classify& c){
 inline bool saber_class(uint32_t c){return c>=c_saber&&c<=c_short;}
 inline bool gun_class(uint32_t c){return c>=c_pistol&&c<=c_heavy;}
 
-// ------------------------------------------------------------------ sockets
+// sockets
 struct Place6 {double x=0,y=0,z=0,rx=0,ry=0,rz=0;}; // metres, and degrees about the node's x, y, z in that order
 inline TRS place_trs(const Place6& p){
     return {{p.x,p.y,p.z},unit(mul(turn({1,0,0},p.rx),mul(turn({0,1,0},p.ry),turn({0,0,1},p.rz))))};
@@ -138,7 +138,7 @@ inline Socket resolve(const Config& cfg,Stow s,unsigned side,const char* body,co
     out.ok=out.hook!=nullptr;return out;
 }
 
-// ------------------------------------------------------------------ in the hand, on the body, or nowhere
+// in the hand, on the body, or nowhere
 enum class Where : uint8_t {hand=0,body,nowhere};
 inline const char* where_name(Where w){static const char* const text[]={"hand","body","nowhere"};return text[unsigned(w)<3?unsigned(w):0];}
 struct Frame {
@@ -194,8 +194,8 @@ inline bool release_before_cut(uint32_t target,uint32_t owner_right,uint32_t own
     return target&&(target==player||target==owner_right||target==owner_left);
 }
 
-// ---------------------------------------------------------------------------------------------------------------- registry
-// Only children returned by our own factory call enter this registry; at most one per hand. v002: IO::ours(child) re-checks the
+// registry
+// Only children returned by our own factory call enter this registry; at most one per hand. IO::ours(child) re-checks the
 // identity the IO recorded at create (root Part + model, plus the factory name tag when the Gob carries it) and IO::drop(child)
 // forgets it, so a record whose address was reused by an engine Gob (after a load) is forgotten, never disposed. Saved body pointers are
 // identity tokens: every native call on a record is preceded by IO::listed(body, child), which re-reads the CURRENT body's

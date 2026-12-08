@@ -6,8 +6,12 @@
 
 namespace kja_throwfix02 {
 constexpr LONG magic = 0x544a4136;
-struct Point { float x, y, z; };
-struct Target { uint32_t id, generation; };
+struct Point {
+    float x, y, z;
+};
+struct Target {
+    uint32_t id, generation;
+};
 struct Contact {
     uint64_t qpc;
     Point point, old_root, old_tip, root, tip;
@@ -26,7 +30,7 @@ struct Echo {
     uint64_t contacts;
     Contact hits[kja_throwfix06::contacts];
 };
-template<class T> struct alignas(8) Slot {
+template <class T> struct alignas(8) Slot {
     volatile LONG seq;
     LONG pad;
     T value;
@@ -38,10 +42,10 @@ struct Shared {
     Slot<Grant> grant;
     Slot<Echo> echo;
 };
-static_assert(sizeof(Contact) == 72 && sizeof(Grant) == 576 &&
-              sizeof(Echo) == 4664 && sizeof(Shared) == 5272, "x86/x64 wire layout");
+static_assert(sizeof(Contact) == 72 && sizeof(Grant) == 576 && sizeof(Echo) == 4664 && sizeof(Shared) == 5272,
+              "x86/x64 wire layout");
 
-template<class T> bool read(Slot<T>& slot, T& result) {
+template <class T> bool read(Slot<T>& slot, T& result) {
     const LONG first = InterlockedCompareExchange(&slot.seq, 0, 0);
     if (first & 1) return false;
     MemoryBarrier();
@@ -50,7 +54,7 @@ template<class T> bool read(Slot<T>& slot, T& result) {
     return first == InterlockedCompareExchange(&slot.seq, 0, 0);
 }
 
-template<class T> void publish(Slot<T>& slot, const T& value) {
+template <class T> void publish(Slot<T>& slot, const T& value) {
     InterlockedIncrement(&slot.seq);
     MemoryBarrier();
     std::memcpy(&slot.value, &value, sizeof(T));
@@ -80,14 +84,12 @@ struct Link {
         if (n >= sizeof(suffix)) return false;
         for (DWORD i = 0; i < n; ++i) {
             const char c = suffix[i];
-            if (!(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') &&
-                !(c >= '0' && c <= '9') && c != '_') return false;
+            if (!(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && !(c >= '0' && c <= '9') && c != '_') return false;
         }
         char name[96]{};
         std::snprintf(name, sizeof(name), "Local\\KotorJABridge.ThrowFix06.v1%s%s", n ? "." : "", suffix);
         if (owner) {
-            handle = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
-                                        DWORD(sizeof(Shared)), name);
+            handle = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, DWORD(sizeof(Shared)), name);
             if (handle && GetLastError() == ERROR_ALREADY_EXISTS) {
                 close();
                 return false;
@@ -137,16 +139,18 @@ struct SaberImageLink {
         close();
         if (!host) return false;
         char key[96]{};
-        std::snprintf(key, sizeof(key), "Local\\KJA.SaberThrow02.v1.%016llx",
-                      static_cast<unsigned long long>(host));
+        std::snprintf(key, sizeof(key), "Local\\KJA.SaberThrow02.v1.%016llx", static_cast<unsigned long long>(host));
         // The receiving endpoint owns no writer. A restarted peer can recover an odd sequence.
-        handle = writer ? CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
-                                             0, sizeof(Slot<SaberImage>), key)
-                        : OpenFileMappingA(FILE_MAP_READ, FALSE, key);
+        handle =
+            writer ? CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Slot<SaberImage>), key)
+                   : OpenFileMappingA(FILE_MAP_READ, FALSE, key);
         if (!handle) return false;
-        slot = static_cast<Slot<SaberImage>*>(MapViewOfFile(handle,
-            writer ? FILE_MAP_ALL_ACCESS : FILE_MAP_READ, 0, 0, sizeof(Slot<SaberImage>)));
-        if (!slot) { close(); return false; }
+        slot = static_cast<Slot<SaberImage>*>(
+            MapViewOfFile(handle, writer ? FILE_MAP_ALL_ACCESS : FILE_MAP_READ, 0, 0, sizeof(Slot<SaberImage>)));
+        if (!slot) {
+            close();
+            return false;
+        }
         identity = host;
         if (writer && (slot->seq & 1)) InterlockedIncrement(&slot->seq);
         return true;
@@ -163,9 +167,8 @@ struct SaberImageLink {
     }
 };
 inline bool matching_image(const SaberImage& image, const Grant& grant, uint64_t now) {
-    return image.active == 1 && image.host && image.host == grant.host &&
-           image.token && image.token == grant.token && image.player == grant.player &&
-           image.area == grant.area && image.item == grant.item && image.entity &&
+    return image.active == 1 && image.host && image.host == grant.host && image.token && image.token == grant.token &&
+           image.player == grant.player && image.area == grant.area && image.item == grant.item && image.entity &&
            image.stamp && image.stamp <= now && now - image.stamp <= 120 && now < grant.expires;
 }
 

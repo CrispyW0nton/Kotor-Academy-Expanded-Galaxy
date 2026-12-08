@@ -3,13 +3,11 @@
 
 namespace kja_intro {
 inline bool dialogue(unsigned reason) {
-    return reason == KJA_SCRIPT_SERVER_DIALOGUE || reason == KJA_SCRIPT_CLIENT_DIALOGUE ||
-           reason == KJA_SCRIPT_STUNT;
+    return reason == KJA_SCRIPT_SERVER_DIALOGUE || reason == KJA_SCRIPT_CLIENT_DIALOGUE || reason == KJA_SCRIPT_STUNT;
 }
 
 inline bool lead_in(unsigned reason) {
-    return reason == KJA_SCRIPT_MOVIE || reason == KJA_SCRIPT_CUTSCENE ||
-           reason == KJA_SCRIPT_APPROACH;
+    return reason == KJA_SCRIPT_MOVIE || reason == KJA_SCRIPT_CUTSCENE || reason == KJA_SCRIPT_APPROACH;
 }
 
 inline bool scene(unsigned reason) {

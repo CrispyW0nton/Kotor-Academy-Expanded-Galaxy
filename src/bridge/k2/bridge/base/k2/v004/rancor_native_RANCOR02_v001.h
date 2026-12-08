@@ -39,7 +39,7 @@ inline const char* resolve(int i,const char* name){
  }
  const int a=alias(name);if(a<0||clip_length_raw(gob_for(layer.s[i].id),name)>0)return name;
  const char* fb=clips[a].fallback;
- // PT1CREATURE01: installed release gesture when the throw retarget is absent.
+ // Installed release gesture when the throw retarget is absent.
  // Existing owned cursor/release edge still drives the damage-free impulse.
  if(a==7&&clip_length_raw(gob_for(layer.s[i].id),"kjr_hold_drop")>0)fb="kjr_hold_drop";
  if(!fallback_logged[i][a]){fallback_logged[i][a]=true;if(logf)logf("RANCOR02 clip_fallback id=%08x wanted=%s fallback=%s present=%d",layer.s[i].id,name,fb,int(clip_length_raw(gob_for(layer.s[i].id),fb)>0));}
@@ -181,9 +181,9 @@ inline bool play(State state,const char* clip,float duration){
  owner.state=state;owner.duration=duration;owner.last_phase=-1;owner.hit=false;owner.jaw=state==Bite||state==Eat;owner.clip_token=run_token(owner.attacker,lease[i]);
  return owner.clip_token!=0;
 }
-// CLAUDEFIX12Q (Claude 2026-11-11): the hand anchor moves metres in ONE frame when the hold / bite / eat / throw clip starts (measured: scoop hand
-// (42.90,42.05,3.88) -> hold hand (44.42,40.62,6.43), 3.3 m). The 1 m check in pin() then released every accepted grab in its second frame
-// (release reason=node_or_pin_lost, 9 of 9). host.feet is now the CARRIED point: it follows the live anchor at 12 m/s, at most 0.25 m per frame
+// The hand anchor moves metres in ONE frame when the hold / bite / eat / throw clip starts (measured: scoop hand
+// (42.90,42.05,3.88) -> hold hand (44.42,40.62,6.43), 3.3 m). The 1 m check in pin then released every accepted grab in its second frame
+// (release reason=node_or_pin_lost, 9 of 9). Host.feet is now the CARRIED point: it follows the live anchor at 12 m/s, at most 0.25 m per frame
 // (the check allows 1 m and the JA side answers one to three frames late). rancor_hold_carry=0 restores the published behaviour.
 inline bool carry12q_on=true,carry12q_far=false;inline double carry12q_ms=0;inline uint32_t carry12q_serial=0;inline const char* pin12q_why="-";inline float pin12q_d=0;
 inline void carry12q(const kja_vec3& from){

@@ -1,22 +1,22 @@
-// INT04 (c009 round 15 items 6-10, Claude 2026-10-06): the holstered-interaction frame driver. Replaces the CALL of
-// kja_int03::frame() in the bridge (the INT03 headers stay included and unchanged; this driver reuses their candidate
+// INT04: the holstered-interaction frame driver. Replaces the CALL of
+// kja_int03::frame in the bridge (the INT03 headers stay included and unchanged; this driver reuses their candidate
 // gathering, aim pick, focus edge, queue walk, refusal logging, counters and pause-adoption window).
 //
-// What INT04 changes against INT03's frame():
-//  - the click runs the action chosen on the wheel (actions_native_INT04_v001.h: Open/Use/Talk, Security, security
-//    tools, Bash (plasma torch on the 101PER Damaged Door), Use Lightsaber, item use, mines) through K2's own target-menu
-//    path. When the choice is the native default (entry 0) and the INT04 lists are unreadable, it falls back to INT03's
-//    DefaultAction exactly as c008. A disabled native entry is refused with K2's own reason ("INT04 refuse");
-//  - the hold ends when the queue that was seen drains (2 empty frames, >= 120 ms), after 500 ms when nothing ever queued,
-//    on a 3 s stall (no feet/queue/round progress: the arena hold that never drained) or the INT03 10 s timeout; stall and
-//    timeout clear the queue through 0x51cb10 (never handoff_off);
-//  - the bridge turns `held()` into an Authority LEASE (K2 owns with JA following, no script block) instead of
-//    KJA_SCRIPT_APPROACH, unless [kja] interact_lease=0 (then the c008 APPROACH path is used unchanged);
-//  - a Bash dispatch arms the target-scoped attack waiver (attack_gate_INT04_v001.h) for the hold's duration.
-// Review fixes (2026-10-06): D7 the waiver is armed BEFORE ExecuteTargetAction (the server may queue the attack inside
+// What INT04 changes against INT03's frame.
+// the click runs the action chosen on the wheel (actions_native_INT04_v001.h: Open/Use/Talk, Security, security
+// tools, Bash (plasma torch on the 101PER Damaged Door), Use Lightsaber, item use, mines) through K2's own target-menu
+// path. When the choice is the native default (entry 0) and the INT04 lists are unreadable, it falls back to INT03's
+// DefaultAction exactly as c008. A disabled native entry is refused with K2's own reason ("INT04 refuse").
+// the hold ends when the queue that was seen drains (2 empty frames, >= 120 ms), after 500 ms when nothing ever queued.
+// on a 3 s stall (no feet/queue/round progress: the arena hold that never drained) or the INT03 10 s timeout; stall and
+// timeout clear the queue through 0x51cb10 (never handoff_off).
+// the bridge turns `held` into an Authority LEASE (K2 owns with JA following, no script block) instead of
+// KJA_SCRIPT_APPROACH, unless [kja] interact_lease=0 (then the c008 APPROACH path is used unchanged).
+// a Bash dispatch arms the target-scoped attack waiver (attack_gate_INT04_v001.h) for the hold's duration.
 // that call) and disarmed ("refused") when the dispatch fails; D8 the interaction target used by the retreat's away
 // heading expires target_grace_ms after its hold ends (end_hold clears it at once).
 // Game thread only; every native entry is SEH guarded; no engine pointer is kept across frames.
+
 #pragma once
 #ifdef KJA_INTERACT_FLOW_INT04
 #error "interact_flow_INT04_v001.h included twice through different paths"
@@ -25,9 +25,10 @@
 #include "interact_native_INT03_v001.h"
 #include "actions_native_INT04_v001.h"
 #include "interact_lease_core_INT04_v001.h"
-#include "interact01_native_INTERACT01_v001.h" // INTERACT01 (c010 r19): R key, placeable rescue, labels/trace
+#include "interact01_native_INTERACT01_v001.h" // (c010 r19): R key, placeable rescue, labels/trace
 
 namespace kja_int04_flow {
+inline char drawn_key[16]="R"; // The bound interact key (drawn "E: Use" prompt)
 inline uint32_t (*shown_target)()=nullptr; // INTERACT01 log glue: the prompt's target (bridge: kja_target02::shown.id)
 inline uint32_t kja_target02_shown_or_none(){return shown_target?shown_target():kja_int03::none;}
 using kja_int03::Kind;using kja_int03::Refuse;using kja_int03::Source;using kja_int03::Candidate;using kja_int03::Native;
@@ -35,15 +36,15 @@ using kja_int03::field;
 constexpr uint32_t none=kja_int03::none;
 struct Config {
     bool key_bound=true; // bridge publishes whether an Action-context interact key exists; not an INI option
-    bool selector=true;         // [kja] interact_selector: INT04 action dispatch (0 = INT03 DefaultAction only)
-    bool lease=true;            // [kja] interact_lease: the bridge leases the body instead of KJA_SCRIPT_APPROACH
-    uint32_t rebuild_ms=250;    // the action ring is re-read at most this often (plus selection edges and wheel steps)
+    bool selector=true; // [kja] interact_selector: INT04 action dispatch (0 = INT03 DefaultAction only)
+    bool lease=true; // [kja] interact_lease: the bridge leases the body instead of KJA_SCRIPT_APPROACH
+    uint32_t rebuild_ms=250; // the action ring is re-read at most this often (plus selection edges and wheel steps)
     uint32_t bash_window_ms=8000;
     uint32_t target_grace_ms=2000; // D8: the retreat steps away from the last target only this long after its hold ended
     kja_int04::HoldConfig hold; // settle 500 (INT03), drained 120 ms / 2 frames, stall 3000, timeout = INT03 timeout
 };
 inline Config cfg;
-// MINES01 v001: per-class hold rules (a mine action holds K2's queue on its 4.5 s timing bar). nullptr = cfg.hold.
+// Per-class hold rules (a mine action holds K2's queue on its 4.5 s timing bar). Nullptr = cfg.hold.
 inline const kja_int04::HoldConfig* (*hold_for)(kja_int04::Cls,const kja_int04::HoldConfig&)=nullptr;
 struct Shown {uint32_t id=none;Kind kind=Kind::none;bool hostile=false,in_reach=false;};
 struct State {
@@ -53,7 +54,7 @@ struct State {
     float target_pos[3]{NAN,NAN,NAN};bool have_target=false;uint64_t target_until=0; // D8
     kja_int04::Cls cls=kja_int04::Cls::other;
     Shown offered;bool armed_mine=false;uint32_t offer_actor=none,offer_area=none;
-    kja_int03::ClickEdge key_edge; // INTERACT01: R press edge (Action context only)
+    kja_int03::ClickEdge key_edge; // R press edge (Action context only)
 };
 inline State state;
 inline bool held(){return state.hold.held;}
@@ -67,7 +68,7 @@ inline void begin(uint8_t origin,const Native& n,uint32_t target,uint32_t op,uin
 }
 inline void remember_target(const Candidate& t){for(int k=0;k<3;++k)state.target_pos[k]=t.pos[k];state.have_target=true;}
 
-// ---- the action ring for the prompt's target (in reach, holstered, not hostile) ----
+// the action ring for the prompt's target (in reach, holstered, not hostile) ----
 inline void select_inner04(const Native& n,const Shown& s,uint64_t now){
     const bool want=s.id!=none&&(s.in_reach||(kja_int04::cfg.mines&&s.kind==Kind::mine))&&!s.hostile&&s.kind!=Kind::none;
     if(!want){clear_ring();return;}
@@ -78,7 +79,7 @@ inline void select_inner04(const Native& n,const Shown& s,uint64_t now){
         kja_int04::update(n.ci,n.player,s.id,s.kind,s.hostile,true);
     }
 }
-// ---- one click ----
+// one click ----
 inline void (*observe_dispatch)(const Native&, uint32_t, Kind, uintptr_t, uint64_t)=nullptr;
 inline void issued_line(const kja_int03::Frame& f,const Native& n,const Candidate& t,Source src,const char* label,const char* cls,uintptr_t cb,bool focused){
     if (observe_dispatch) observe_dispatch(n, t.id, t.kind, cb, f.now);
@@ -89,7 +90,7 @@ inline void issued_line(const kja_int03::Frame& f,const Native& n,const Candidat
     INT04_LOG("INT04 issue target=%08x action=%s cls=%s lease=%d",t.id,label,cls,int(cfg.lease));
     INT03_LOG("INPUT01 Interact issued target=%08x count=%u",t.id,kja_int03::state.issued);
 }
-// INTERACT01: key=true is the R interact key. Holstered it is exactly the click; with a weapon drawn (decision: never an
+// Key=true is the R interact key. Holstered it is exactly the click; with a weapon drawn (decision: never an
 // attack) hostiles are skipped in the pick, a (hostile-only) Q/E pick is ignored and K2's native default (entry 0) runs.
 inline void click_inner04(const kja_int03::Frame& f,const Native& n,bool key=false){
     using namespace kja_int03;
@@ -131,7 +132,7 @@ inline void click_inner04(const kja_int03::Frame& f,const Native& n,bool key=fal
         &&t.kind==Kind::mine&&kja_int04::cfg.mines&&kja_int04::ring.target==t.id;
     if(drawn_key&&!chosen_mine)kja_int04::ring=kja_int04::Ring{}; // only the freshly matched mine keeps its R choice
     if(kja_int04::ring.target!=t.id){kja_int04::update(n.ci,n.player,t.id,t.kind,t.hostile,true);
-        // MINEPLACE53: a lock's unprompted default is Security, then a carried mine, and only then the native Bash.
+        // A lock's unprompted default is Security, then a carried mine, and only then the native Bash.
         kja_int04::ring.sel=(t.kind==Kind::door||t.kind==Kind::placeable)&&kja_int04::ring.target==t.id?kja_int04::lock_default(kja_int04::ring):0;
         if(kja_int04::ring.sel>0)INT04_LOG("MINEPLACE53 default target=%08x sel=%d cls=%s drawn=%d",t.id,kja_int04::ring.sel,
             kja_int04::cls_name(kja_int04::ring.c[kja_int04::ring.sel].cls),int(f.drawn));
@@ -160,8 +161,8 @@ inline void click_inner04(const kja_int03::Frame& f,const Native& n,bool key=fal
         kja_int03::kind_name(t.kind),chosen.label[0]?chosen.label:"-",kja_int04::cls_name(chosen.cls),
         r==kja_int04::Result::disabled?kja_int04::reason_text(chosen.reason):"-",f.fp?"fp":"3p");
 }
-// ---- the hold ----
-// INTERACT01 v003: the trace + rescue step runs under its own SEH guard (a fault there is INTERACT01's, see live_fault_seen),
+// the hold ----
+// The trace + rescue step runs under its own SEH guard (a fault there is INTERACT01's, see live_fault_seen).
 // so it can no longer reach hold_safe04's fault("hold") -> kja_int03::fault.
 inline void live_hold_safe04(const Native& n,const kja_int03::Queue& q,uint64_t now,uint64_t progress_at,uint64_t elapsed_ms,
                              bool scene,bool fight){
@@ -174,17 +175,17 @@ inline void hold_inner04(const kja_int03::Frame& f,const Native* n){
     const Queue q=same?queue(*n):Queue{};
     kja_int04::HoldSample s;s.same_actor=same;s.queue_valid=!same||q.valid;s.op=q.valid?q.op:0;s.scene=f.scene;
     s.rolls=kja_int04::bash.rolls;
-    s.keep=kja_interact01::keep_open(f.now); // INTERACT01: a container rescue settles inside the hold
+    s.keep=kja_interact01::keep_open(f.now); // A container rescue settles inside the hold
     if(same)for(unsigned k=0;k<3;++k)s.feet[k]=field<float>(n->player,0x94+4*k);
     const uint8_t origin=state.hold.origin;const uint32_t target=state.hold.target,op=state.hold.op;
-    const kja_int04::HoldConfig* hc=hold_for?hold_for(state.cls,cfg.hold):nullptr; // MINES01 v001
+    const kja_int04::HoldConfig* hc=hold_for?hold_for(state.cls,cfg.hold):nullptr;
     const kja_int04::HoldConfig& hold_cfg=hc?*hc:cfg.hold;
     const kja_int04::HoldEnd e=state.hold.step(f.now,s,hold_cfg);
     const unsigned long long ms=state.hold.ended_ms;
-    // INTERACT01: trace + the placeable rescue while the hold still runs (K2's own use stalled within arm's reach).
+    // Trace + the placeable rescue while the hold still runs (K2's own use stalled within arm's reach).
     if(e==kja_int04::HoldEnd::holding&&same&&kja_interact01::cfg.enabled)
         live_hold_safe04(*n,q,f.now,state.hold.progress_at,state.hold.elapsed(f.now),f.scene,f.fight);
-    // INTERACT01 (interact01=1): hex op labels and the whole-queue list instead of "other"; v013 text otherwise.
+    // (interact01=1): hex op labels and the whole-queue list instead of "other".
     const bool labels=kja_interact01::cfg.enabled;char lop[48],lhead[48],lops[64];
     const char* op_s=labels?kja_interact01::op_label(op,true,lop,sizeof lop):op_name(op);
     const char* head_s=labels?kja_interact01::op_label(q.op,q.valid,lhead,sizeof lhead):op_name(q.op);
@@ -213,18 +214,18 @@ inline bool adopt_inner04(const kja_int03::Frame& f,const Native& n){
     const Queue q=queue(n);
     if(!adopt(true,state.hold.held,f.requested,f.player_valid,q))return false;
     const uint64_t after=f.now>=kja_int03::state.window.opened?f.now-kja_int03::state.window.opened:0;
-    begin(uint8_t(Origin::adopt),n,none,q.op,f.now);state.cls=kja_int04::Cls::other;++state.adopted;++kja_int03::state.adopted;kja_int03::state.window.close(); // C009B-FIX: reset cls (no stale cut from a prior hold)
+    begin(uint8_t(Origin::adopt),n,none,q.op,f.now);state.cls=kja_int04::Cls::other;++state.adopted;++kja_int03::state.adopted;kja_int03::state.window.close(); // Reset cls (no stale cut from a prior hold)
     state.have_target=false;
     INT03_LOG("INT03 adopt op=%s(0x%x) after_pause_ms=%llu player=%08x",op_name(q.op),unsigned(q.op),after,n.pid);
     return true;
 }
 inline void hold_safe04(const kja_int03::Frame& f,const Native* n){__try{hold_inner04(f,n);}__except(EXCEPTION_EXECUTE_HANDLER){fault("hold");}}
 inline void click_safe04(const kja_int03::Frame& f,const Native& n){__try{click_inner04(f,n);}__except(EXCEPTION_EXECUTE_HANDLER){fault("click");}}
-// INTERACT01 v003: a fault in the R key path ends this hold and clears the ring like fault(), but is counted by INTERACT01
+// A fault in the R key path ends this hold and clears the ring like fault, but is counted by INTERACT01
 // (after max_faults only R is off). It never calls kja_int03::fault, which turns off all holstered interaction.
 inline void interact01_key_fault(){end_hold();clear_ring();kja_interact01::feature_fault(kja_interact01::Feature::key,"key");}
 inline void key_safe04(const kja_int03::Frame& f,const Native& n){__try{click_inner04(f,n,true);}__except(EXCEPTION_EXECUTE_HANDLER){interact01_key_fault();}}
-// INTERACT01: the drawn "R: <verb>" prompt target (non-hostile, in reach, visible), at most every 100 ms.
+// The drawn "R: <verb>" prompt target (non-hostile, in reach, visible), at most every 100 ms.
 inline void drawn_inner04(const kja_int03::Frame& f,const Native& n){
     using namespace kja_int03;auto& d=kja_interact01::drawn;d.next=f.now+100;
     List& L=click_list;gather(n,kja_int03::cfg.range_m,L);
@@ -233,7 +234,7 @@ inline void drawn_inner04(const kja_int03::Frame& f,const Native& n){
     if(p.index<0){d.id=none;clear_ring();return;}
     const Candidate& c=L.c[p.index];
     if(d.id!=c.id)++kja_interact01::stats.drawn_prompts;
-    d.id=c.id;d.kind=c.kind;d.at=f.now;_snprintf_s(d.text,sizeof d.text,_TRUNCATE,"R: %s",verb_name(verb(c.kind,false)));
+    d.id=c.id;d.kind=c.kind;d.at=f.now;_snprintf_s(d.text,sizeof d.text,_TRUNCATE,"%s: %s",drawn_key,verb_name(verb(c.kind,false)));
     if(cfg.selector&&kja_int04::cfg.mines&&c.kind==Kind::mine&&!f.fight&&p.source==Source::aim){
         // Explicit aimed, detected mine only; never redirect an armed combat target.
         focus_edge(n,L.obj[p.index],c.id);
@@ -250,7 +251,7 @@ inline void drawn_safe04(const kja_int03::Frame& f,const Native& n){__try{drawn_
 inline void select_safe04(const Native& n,const Shown& s,uint64_t now){__try{select_inner04(n,s,now);}__except(EXCEPTION_EXECUTE_HANDLER){fault("select");}}
 inline void adopt_safe04(const kja_int03::Frame& f,const Native& n){__try{adopt_inner04(f,n);}__except(EXCEPTION_EXECUTE_HANDLER){fault("adopt");}}
 
-// Per bridge frame, in place of kja_int03::frame(). Returns true while the interaction hold runs (the bridge leases the
+// Per bridge frame, in place of kja_int03::frame. Returns true while the interaction hold runs (the bridge leases the
 // body, or with interact_lease=0 reports KJA_SCRIPT_APPROACH as c008 did).
 inline bool frame(const kja_int03::Frame& f,const Shown& shown){
     auto& S=kja_int03::state;
@@ -292,12 +293,12 @@ inline bool frame(const kja_int03::Frame& f,const Shown& shown){
         if(state.hold.held)kja_int03::refuse(Refuse::busy,f,state.hold.target,Kind::none,Source::none,0,0,-1,-1);
         else kja_int03::refuse(Refuse::context,f,none,Kind::none,Source::none,0,0,-1,-1);
     }
-    // INTERACT01: R through the same INT04 path (the bridge owns R only in the Action context, where Live is active).
+    // R through the same INT04 path (the bridge owns R only in the Action context, where Live is active).
     if(kja_interact01::cfg.enabled){
         const bool kfire=state.key_edge.step(f.key,f.active);
         if(kfire&&!fire){
             kja_interact01::KeyInput ki;ki.press=true;ki.live=f.active;ki.drawn=f.drawn;ki.fight=f.fight;ki.hold=state.hold.held;
-            ki.requested=f.requested;ki.key_off=kja_interact01::ffaults.key_off; // v003
+            ki.requested=f.requested;ki.key_off=kja_interact01::ffaults.key_off;
             const auto route=kja_interact01::route_key(ki,kja_interact01::cfg);++kja_interact01::stats.keys;
             if(route==kja_interact01::KeyRoute::interact){
                 kja_int03::ClickInput in;in.drawn=false;in.toggling=f.toggling;in.blocked=f.blocked;in.busy=state.hold.held;in.faulted=S.faulted;

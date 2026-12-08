@@ -1,5 +1,5 @@
 #pragma once
-// FP19B: body-arm saber presentation only. No pose, weapon or gameplay edits.
+// Body-arm saber presentation only. No pose, weapon or gameplay edits.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

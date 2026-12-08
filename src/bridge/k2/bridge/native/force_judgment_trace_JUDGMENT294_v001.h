@@ -15,14 +15,14 @@ struct Power {
 };
 inline Power power(uint32_t row) {
     switch (row) {
-    case 308: return {9140, "kj_judge146", "fd_shock_dur"};
-    case 309: return {9141, "kj_judge146", "fd_lightn_dur"};
-    case 330: return {9160, "m_imp_fpaligned", "fd_storm_dur"};
-    case 320: return {2061, "kjfd_cast", "v_fstorm_dur"};
-    case 43: return {2066, "m_imp_fpaligned", "v_fshock_dur"};
-    case 35: return {2037, "m_imp_fpaligned", "v_lightns_dur"};
-    case 25: return {2061, "m_imp_fpaligned", "v_fstorm_dur"};
-    default: return {};
+        case 308: return {9140, "kj_judge146", "fd_shock_dur"};
+        case 309: return {9141, "kj_judge146", "fd_lightn_dur"};
+        case 330: return {9160, "m_imp_fpaligned", "fd_storm_dur"};
+        case 320: return {2061, "kjfd_cast", "v_fstorm_dur"};
+        case 43: return {2066, "m_imp_fpaligned", "v_fshock_dur"};
+        case 35: return {2037, "m_imp_fpaligned", "v_lightns_dur"};
+        case 25: return {2061, "m_imp_fpaligned", "v_fstorm_dur"};
+        default: return {};
     }
 }
 
@@ -63,10 +63,10 @@ struct CastWindow {
         old[old_count++] = object;
         return true;
     }
-    bool accepts(uint64_t now, uint32_t current_area, Identity current_body,
-                 uintptr_t current_scene, uintptr_t parent) const {
-        return active(now) && !ambiguous && area == current_area && body &&
-               body == current_body && parent == body.gob && scene && scene == current_scene;
+    bool accepts(uint64_t now, uint32_t current_area, Identity current_body, uintptr_t current_scene,
+                 uintptr_t parent) const {
+        return active(now) && !ambiguous && area == current_area && body && body == current_body &&
+               parent == body.gob && scene && scene == current_scene;
     }
     bool first_frames(Identity object, uint32_t frame) {
         if (!object || ambiguous) return false;
@@ -77,8 +77,8 @@ struct CastWindow {
         for (unsigned i = 0; i < draw_count; ++i) {
             auto& previous = seen[i];
             if (previous.object.gob != object.gob) continue;
-            if (!(previous.object == object) || previous.frame == frame ||
-                previous.samples == frames_per_beam) return false;
+            if (!(previous.object == object) || previous.frame == frame || previous.samples == frames_per_beam)
+                return false;
             previous.frame = frame;
             ++previous.samples;
             ++beam_frames;

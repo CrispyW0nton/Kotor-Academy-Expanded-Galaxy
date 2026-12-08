@@ -2,8 +2,8 @@
 
 namespace sboption01 {
 
-// A host snapshots this value at admission and sends it only to the
-// campaign-owned child. Bit 1 keeps the preference when bit 0 is off.
+// A host snapshots this value at admission and sends it only to the campaign-owned child. Bit 1 keeps the preference
+// when bit 0 is off.
 struct Options {
     bool battles = false;
     bool random = false;
@@ -13,8 +13,7 @@ struct Options {
     constexpr char wire() const { return char('0' + int(battles) + 2 * int(random)); }
 };
 
-inline Options from_wire(const char* value)
-{
+inline Options from_wire(const char* value) {
     if (!value || value[0] < '0' || value[0] > '3' || value[1] != '\0') return {};
     const int flags = value[0] - '0';
     return {(flags & 1) != 0, (flags & 2) != 0};

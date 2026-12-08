@@ -1,4 +1,4 @@
-// REDFLASH01 v002. Performance-bounded warning commands, independent of the host renderer.
+// Performance-bounded warning commands, independent of the host renderer.
 #pragma once
 #include "kja_redflash_REDFLASH01_v001.h"
 
@@ -16,8 +16,13 @@ constexpr Vec Warm{1.0f, 0.10f, 0.06f};
 constexpr Vec Cream{1.0f, 0.85f, 0.64f};
 constexpr Vec Ink{0.16f, 0.013f, 0.018f};
 
-struct CameraPoint { float right = 0, up = 0, forward = 0; };
-struct ScreenEdge { bool show = false; float x = 0, y = 0, bearing = 0; };
+struct CameraPoint {
+    float right = 0, up = 0, forward = 0;
+};
+struct ScreenEdge {
+    bool show = false;
+    float x = 0, y = 0, bearing = 0;
+};
 
 inline ScreenEdge arrow(CameraPoint p) {
     if (!std::isfinite(p.right) || !std::isfinite(p.up) || !std::isfinite(p.forward)) return {};
@@ -38,8 +43,8 @@ struct WarningDraw {
     Vec outline[GroundEdges + 1]{};
 };
 
-// about 24 paired cos/sin calls at the locked warning pose. Cache the footprint
-// by key on the adapter. For Authored, supply the exact row's matching footprint.
+// about 24 paired cos/sin calls at the locked warning pose. Cache the footprint by key on the adapter. For Authored,
+// supply the exact row's matching footprint.
 inline unsigned ground_outline(const Shape& s, Vec (&points)[GroundEdges + 1]) {
     if (!shape_ok(s) || s.kind == ShapeKind::Authored) return 0;
     const float bearing = std::atan2(s.b.y - s.a.y, s.b.x - s.a.x);
@@ -47,8 +52,8 @@ inline unsigned ground_outline(const Shape& s, Vec (&points)[GroundEdges + 1]) {
     for (unsigned i = 0; i < GroundEdges; ++i) {
         const bool second = i >= half;
         const float angle = s.kind == ShapeKind::Disc
-            ? 2 * Pi * float(i) / float(GroundEdges)
-            : bearing + Pi * (float(i % half) / float(half - 1) - 0.5f + (second ? 1.0f : 0.0f));
+                                ? 2 * Pi * float(i) / float(GroundEdges)
+                                : bearing + Pi * (float(i % half) / float(half - 1) - 0.5f + (second ? 1.0f : 0.0f));
         const Vec base = s.kind == ShapeKind::Disc || second ? s.a : s.b;
         points[i] = {base.x + s.radius * std::cos(angle), base.y + s.radius * std::sin(angle), s.bottom};
     }
@@ -77,24 +82,30 @@ inline WarningDraw layout(const Warning& tell, Vec center, Vec limb, CameraPoint
 enum class Sound : std::uint8_t { None, NormalStart, LargeStart, NormalPeak, LargePeak, Hit, Evade };
 inline const char* sample(Sound sound) {
     switch (sound) {
-    case Sound::NormalStart: return "sound/kja/redflash/a_normal_start.wav";
-    case Sound::LargeStart: return "sound/kja/redflash/a_large_start.wav";
-    case Sound::NormalPeak: return "sound/kja/redflash/a_normal_peak.wav";
-    case Sound::LargePeak: return "sound/kja/redflash/a_large_peak.wav";
-    case Sound::Hit: return "sound/kja/redflash/hit.wav";
-    case Sound::Evade: return "sound/kja/redflash/evade.wav";
-    default: return nullptr;
+        case Sound::NormalStart: return "sound/kja/redflash/a_normal_start.wav";
+        case Sound::LargeStart: return "sound/kja/redflash/a_large_start.wav";
+        case Sound::NormalPeak: return "sound/kja/redflash/a_normal_peak.wav";
+        case Sound::LargePeak: return "sound/kja/redflash/a_large_peak.wav";
+        case Sound::Hit: return "sound/kja/redflash/hit.wav";
+        case Sound::Evade: return "sound/kja/redflash/evade.wav";
+        default: return nullptr;
     }
 }
 
-// Called after Warning, then every draw snapshot. A late first update coalesces
-// start and accent into the accent. Loss of warning invalidates the latch.
+// Called after Warning, then every draw snapshot. A late first update coalesces start and accent into the accent. Loss
+// of warning invalidates the latch.
 struct Audio {
     Key key{};
     bool started = false, accented = false;
     Sound step(const Warning& tell) {
-        if (!tell.move) { *this = Audio{}; return Sound::None; }
-        if (!(key == tell.move->key)) { *this = Audio{}; key = tell.move->key; }
+        if (!tell.move) {
+            *this = Audio{};
+            return Sound::None;
+        }
+        if (!(key == tell.move->key)) {
+            *this = Audio{};
+            key = tell.move->key;
+        }
         const bool large = tell.move->family == Family::Large || tell.move->family == Family::Droid;
         if (tell.final_flash && !accented) {
             started = accented = true;

@@ -1,6 +1,6 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
-#include "own_sites355.h" // OWNSITES355
+#include "own_sites355.h"
 
 #include "sblive02_qualification_v001.h"
 #include <windows.h>
@@ -29,14 +29,12 @@ inline bool tracing = false;
 using HeldAction = void (*)(uintptr_t, uintptr_t, const uintptr_t*);
 inline HeldAction heldAction = nullptr;
 
-inline bool canLog()
-{
+inline bool canLog() {
     return tracing && reporter && GetCurrentThreadId() == ownerThread && serial < traceLimit;
 }
 
 // Only offer ASCII resource names to the logger. No save names, paths or pointers.
-inline bool resref(uintptr_t engineString, char (&name)[17])
-{
+inline bool resref(uintptr_t engineString, char (&name)[17]) {
     if (!engineString) return false;
     const auto data = *reinterpret_cast<const char* const*>(engineString);
     if (!data) return false;
@@ -44,27 +42,26 @@ inline bool resref(uintptr_t engineString, char (&name)[17])
         const char c = data[i];
         if (!c) return i != 0;
         if (i == 16) return false;
-        if (c >= 'A' && c <= 'Z') name[i] = static_cast<char>(c - 'A' + 'a');
-        else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_') name[i] = c;
-        else return false;
+        if (c >= 'A' && c <= 'Z')
+            name[i] = static_cast<char>(c - 'A' + 'a');
+        else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')
+            name[i] = c;
+        else
+            return false;
     }
     return false;
 }
 
-inline bool trackedScript(const char* name)
-{
-    constexpr const char* list[] = {
-        "k_sup_galaxymap", "k_ren_taris03", "k_ren_turret", "k_pebo_hawkhit", "k_ren_starland",
-        "a_next_scene", "a_003playpermov", "a_leave_107per", "a_load005ebo",
-        "a_to_421dxn", "a_to851", "a_settelosescape"
-    };
+inline bool trackedScript(const char* name) {
+    constexpr const char* list[] = {"k_sup_galaxymap", "k_ren_taris03", "k_ren_turret",    "k_pebo_hawkhit",
+                                    "k_ren_starland",  "a_next_scene",  "a_003playpermov", "a_leave_107per",
+                                    "a_load005ebo",    "a_to_421dxn",   "a_to851",         "a_settelosescape"};
     for (const char* tracked : list)
         if (std::strcmp(name, tracked) == 0) return true;
     return false;
 }
 
-inline void __cdecl beforeVm(uintptr_t vm, uintptr_t callerFrame, const uintptr_t* args)
-{
+inline void __cdecl beforeVm(uintptr_t vm, uintptr_t callerFrame, const uintptr_t* args) {
     const bool observing = canLog();
     const auto action = GetCurrentThreadId() == ownerThread ? heldAction : nullptr;
     if (!observing && !action) return;
@@ -72,37 +69,37 @@ inline void __cdecl beforeVm(uintptr_t vm, uintptr_t callerFrame, const uintptr_
     _fxsave(fp);
     if (action) action(vm, callerFrame, args);
     if (observing) __try {
-        char name[17]{};
-        if (resref(args[1], name) && trackedScript(name)) {
-            const auto caller = args[0];
-            if (caller == galaxyCall + sizeof(galaxyBefore) && args[2] == 0x7f000000 &&
-                args[3] == 0 && std::strcmp(name, "k_sup_galaxymap") == 0) {
-                const auto map = *reinterpret_cast<const uintptr_t*>(callerFrame - 0x80);
-                const int current = *reinterpret_cast<const int*>(map + 0x28d4);
-                const int selected = *reinterpret_cast<const int*>(callerFrame - 0x38);
-                reporter("SBLIVE02 map host=%s seq=%u caller=008981fe script=%s from=%d to=%d object=%08x mode=%u",
-                         campaign, ++serial, name, current, selected,
-                         static_cast<unsigned>(args[2]), static_cast<unsigned>(args[3]));
-            } else if (caller == dialogueCall + sizeof(dialogueBefore)) {
-                const auto param = *reinterpret_cast<const int*>(vm);
-                reporter("SBLIVE02 dialogue host=%s seq=%u caller=006c80df script=%s object=%08x param1=%d",
-                         campaign, ++serial, name, static_cast<unsigned>(args[2]), param);
-            } else {
-                reporter("SBLIVE02 script host=%s seq=%u return=%08x script=%s object=%08x mode=%u",
-                         campaign, ++serial, static_cast<unsigned>(caller), name,
-                         static_cast<unsigned>(args[2]), static_cast<unsigned>(args[3]));
+            char name[17]{};
+            if (resref(args[1], name) && trackedScript(name)) {
+                const auto caller = args[0];
+                if (caller == galaxyCall + sizeof(galaxyBefore) && args[2] == 0x7f000000 && args[3] == 0 &&
+                    std::strcmp(name, "k_sup_galaxymap") == 0) {
+                    const auto map = *reinterpret_cast<const uintptr_t*>(callerFrame - 0x80);
+                    const int current = *reinterpret_cast<const int*>(map + 0x28d4);
+                    const int selected = *reinterpret_cast<const int*>(callerFrame - 0x38);
+                    reporter("SBLIVE02 map host=%s seq=%u caller=008981fe script=%s from=%d to=%d object=%08x mode=%u",
+                             campaign, ++serial, name, current, selected, static_cast<unsigned>(args[2]),
+                             static_cast<unsigned>(args[3]));
+                } else if (caller == dialogueCall + sizeof(dialogueBefore)) {
+                    const auto param = *reinterpret_cast<const int*>(vm);
+                    reporter("SBLIVE02 dialogue host=%s seq=%u caller=006c80df script=%s object=%08x param1=%d",
+                             campaign, ++serial, name, static_cast<unsigned>(args[2]), param);
+                } else {
+                    reporter("SBLIVE02 script host=%s seq=%u return=%08x script=%s object=%08x mode=%u", campaign,
+                             ++serial, static_cast<unsigned>(caller), name, static_cast<unsigned>(args[2]),
+                             static_cast<unsigned>(args[3]));
+                }
             }
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            tracing = false;
         }
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        tracing = false;
-    }
     _fxrstor(fp);
 }
 
-// Same saved-register convention as VERT02. Restore the native entry stack,
-// execute the whole stolen instructions and tail-jump to the untouched body.
-inline __declspec(naked) void vmEntry()
-{
+// Same saved-register convention as VERT02. Restore the native entry stack, execute the whole stolen instructions and
+// tail-jump to the untouched body.
+inline __declspec(naked) void vmEntry() {
+    // clang-format off
     __asm {
         pushfd
         pushad
@@ -118,22 +115,20 @@ inline __declspec(naked) void vmEntry()
         popfd
         jmp dword ptr [resume]
     }
+    // clang-format on
 }
 
-inline bool matchesBytes(uintptr_t address, const unsigned char* bytes, size_t size)
-{
+inline bool matchesBytes(uintptr_t address, const unsigned char* bytes, size_t size) {
     return std::memcmp(reinterpret_cast<const void*>(address), bytes, size) == 0;
 }
 
-inline void emitJump(unsigned char* code, uintptr_t source, uintptr_t target)
-{
+inline void emitJump(unsigned char* code, uintptr_t source, uintptr_t target) {
     code[0] = 0xe9;
     const auto displacement = static_cast<std::uint32_t>(target - (source + 5));
     std::memcpy(code + 1, &displacement, sizeof(displacement));
 }
 
-inline bool install()
-{
+inline bool install() {
     if (GetModuleHandleW(nullptr) != reinterpret_cast<HMODULE>(0x00400000) ||
         !matchesBytes(galaxyCall, galaxyBefore, sizeof(galaxyBefore)) ||
         !matchesBytes(dialogueCall, dialogueBefore, sizeof(dialogueBefore)) ||
@@ -142,8 +137,8 @@ inline bool install()
 
     constexpr size_t length = sizeof(vmBefore);
     constexpr size_t gatewaySize = length + 5;
-    auto* gateway = static_cast<unsigned char*>(
-        VirtualAlloc(nullptr, gatewaySize, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+    auto* gateway =
+        static_cast<unsigned char*>(VirtualAlloc(nullptr, gatewaySize, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
     if (!gateway) return false;
     std::memcpy(gateway, vmBefore, length);
     emitJump(gateway + length, reinterpret_cast<uintptr_t>(gateway + length), vmSite + length);
@@ -178,8 +173,7 @@ inline bool install()
     return flushed && protectedAgain;
 }
 
-inline void observeSaveLoad(unsigned site, const std::uint32_t* args)
-{
+inline void observeSaveLoad(unsigned site, const std::uint32_t* args) {
     if (!canLog()) return;
     __try {
         if (site == 0)
@@ -194,31 +188,27 @@ inline void observeSaveLoad(unsigned site, const std::uint32_t* args)
 }
 
 inline void configure(const wchar_t* ini, const char* measuredSha, DWORD thread, bool k1, Log log,
-                      HeldAction action = nullptr)
-{
-    if (!log || GetCurrentThreadId() != thread || !measuredSha || std::strcmp(measuredSha, exactSha) != 0)
-        return;
+                      HeldAction action = nullptr) {
+    if (!log || GetCurrentThreadId() != thread || !measuredSha || std::strcmp(measuredSha, exactSha) != 0) return;
     reporter = log;
     ownerThread = thread;
     campaign = k1 ? "k1" : "k2";
     qualification.hold = GetPrivateProfileIntW(L"kja", L"sblive02_hold", 1, ini) != 0;
-    constexpr const wchar_t* keys[] = {
-        L"sblive02_travel_k1", L"sblive02_travel_k2", L"sblive02_taris", L"sblive02_peragus",
-        L"sblive02_dxun", L"sblive02_starforge_light", L"sblive02_starforge_dark", L"sblive02_telos"
-    };
+    constexpr const wchar_t* keys[] = {L"sblive02_travel_k1",      L"sblive02_travel_k2", L"sblive02_taris",
+                                       L"sblive02_peragus",        L"sblive02_dxun",      L"sblive02_starforge_light",
+                                       L"sblive02_starforge_dark", L"sblive02_telos"};
     static_assert(sizeof(keys) / sizeof(keys[0]) == static_cast<unsigned>(Beat::count));
     for (unsigned i = 0; i < static_cast<unsigned>(Beat::count); ++i) {
         const auto beat = static_cast<Beat>(i);
         if (beat == Beat::starForgeLight || beat == Beat::starForgeDark) continue;
-        if (GetPrivateProfileIntW(L"kja", keys[i], 0, ini) == 1)
-            qualification.flags |= bit(static_cast<Beat>(i));
+        if (GetPrivateProfileIntW(L"kja", keys[i], 0, ini) == 1) qualification.flags |= bit(static_cast<Beat>(i));
     }
     const bool requested = GetPrivateProfileIntW(L"kja", L"sblive02_trace", 0, ini) == 1;
     const bool installed = (requested || action) && install();
     tracing = requested && installed;
     heldAction = installed ? action : nullptr;
-    log("SBLIVE02 trace host=%s requested=%d installed=%d hold=%d flags=%02x",
-        campaign, int(requested), int(tracing), int(qualification.hold), qualification.flags);
+    log("SBLIVE02 trace host=%s requested=%d installed=%d hold=%d flags=%02x", campaign, int(requested), int(tracing),
+        int(qualification.hold), qualification.flags);
 }
 
 } // namespace sblive02

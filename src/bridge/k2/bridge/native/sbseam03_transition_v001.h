@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 
 #include <cstdint>
@@ -19,26 +19,21 @@ struct Edge {
     std::string_view movies; // Ordered native queue, or "none"; captured before retirement.
 };
 
-constexpr Beat beat(const Edge& e)
-{
+constexpr Beat beat(const Edge& e) {
     if (e.host == Host::k1 && e.from == "stunt_07" && e.to == "m12ab") return Beat::taris;
     if (e.host == Host::k2 && e.from == "003ebo" && e.to == "201tel") return Beat::peragus;
     return Beat::none;
 }
 
-constexpr bool eligible(const Edge& e, bool option, bool armed, std::string_view waypoint,
-                        std::string_view movies)
-{
+constexpr bool eligible(const Edge& e, bool option, bool armed, std::string_view waypoint, std::string_view movies) {
     return option && armed && beat(e) != Beat::none && !waypoint.empty() && !movies.empty() &&
-        (waypoint == "none" ? e.waypoint.empty() : waypoint == e.waypoint) && movies == e.movies;
+           (waypoint == "none" ? e.waypoint.empty() : waypoint == e.waypoint) && movies == e.movies;
 }
 
-// The key is ephemeral IPC identity. The engine still owns the live transition
-// and its normal save slots. Every attempt gets a new visit and launch ticket.
+// The key is ephemeral IPC identity. The engine still owns the live transition and its normal save slots.
 class Interlude {
 public:
-    Action offer(bool admitted, std::uint64_t transition)
-    {
+    Action offer(bool admitted, std::uint64_t transition) {
         if (phase_ != Phase::fresh) return Action::ignored;
         if (!admitted || !transition) {
             phase_ = Phase::closed;
@@ -50,10 +45,8 @@ public:
         return Action::wait;
     }
 
-    Action result(std::uint64_t transition, std::uint64_t visit, Outcome outcome)
-    {
-        if (phase_ != Phase::running || transition != transition_ || visit != visit_)
-            return Action::ignored;
+    Action result(std::uint64_t transition, std::uint64_t visit, Outcome outcome) {
+        if (phase_ != Phase::running || transition != transition_ || visit != visit_) return Action::ignored;
         if (outcome == Outcome::pending) return Action::wait;
         if (outcome == Outcome::failed) {
             phase_ = Phase::retry;
@@ -63,8 +56,7 @@ public:
         return outcome == Outcome::victory ? Action::continueOnce : Action::abandon;
     }
 
-    Action restart(bool retry)
-    {
+    Action restart(bool retry) {
         if (phase_ != Phase::retry) return Action::ignored;
         if (!retry || visit_ == UINT64_MAX) {
             phase_ = Phase::closed;

@@ -41,8 +41,8 @@ struct Follow {
 
 enum class Ambient { native, ready, calm };
 
-constexpr Ambient ambient(bool alive, bool armed, bool keep_drawn, bool scene,
-                          bool hostile, bool combat, bool scripted, bool incoming) {
+constexpr Ambient ambient(bool alive, bool armed, bool keep_drawn, bool scene, bool hostile, bool combat, bool scripted,
+                          bool incoming) {
     if (!alive || !armed || keep_drawn || scene) return Ambient::native;
     if (hostile || combat || incoming) return Ambient::ready;
     return scripted ? Ambient::native : Ambient::calm;

@@ -3,11 +3,11 @@
 #include <cmath>
 #include <cstdint>
 
-// DUELFX01 portable policy ONLY. No native adapter, transport, camera, damage,
+// DUELFX01 portable policy ONLY. No native adapter, transport, camera, damage.
 // input or automatic-defence changes. A default-on setting does not qualify an
 // asset pair. The caller must supply measured contact_fit and both lease gates.
 namespace kja_duelfx {
-enum class Shape : unsigned { none=0, single=2, two_handed=3, dual=4, unarmed=10 }; // DUELHAND355: unarmed = K2 animation class 10
+enum class Shape : unsigned { none=0, single=2, two_handed=3, dual=4, unarmed=10 }; // Unarmed = K2 animation class 10
 // Numeric classes are from kja_equipment_v001.h, not JA saber style enums.
 inline bool one(unsigned w) { return w==1 || w==3 || w==4; }
 inline bool staff(unsigned w) { return w==2 || w==5; }
@@ -130,8 +130,8 @@ public:
     }
 };
 struct Clips { const char* attack=nullptr;const char* parry=nullptr; };
-// K2CLIPS13N: weighted pick of the exchange row V=1..5 from "w1 w2 w3 w4 w5" (0..100 each; missing, short or all-zero text
-// = 3 2 3 3 2), never `last` again while another row has weight. Presentation only: no roll, damage, timing or input.
+// Weighted pick of the exchange row V=1..5 from "w1 w2 w3 w4 w5" (0..100 each; missing, short or all-zero text
+// 3 2 3 3 2), never `last` again while another row has weight. Presentation only: no roll, damage, timing or input.
 inline unsigned pick_variant(const char* weights,unsigned last,uint32_t random_bits) {
     unsigned w[5]={3,2,3,3,2},parsed[5]{},n=0;
     if(weights) {
@@ -152,9 +152,9 @@ inline unsigned pick_variant(const char* weights,unsigned last,uint32_t random_b
     return 1u;
 }
 inline Clips clips(Shape s,unsigned variant) {
-    // K2CLIPS13N: every K2 stock exchange row of the shape (cNaV attack / cNpV parry, V=1..5; S_Female02 > S_Female01 > S_Male02 >
-    // S_Male01 chain, all 1.466670 s, measured in LANES13N/K2CLIPS13N). Rows 1 and 3 resolve to the exact 13m strings.
-    if(s==Shape::unarmed) { // DUELHAND355: S_Male02 c10aV + S_Male01 c10pV, 1.466670 s, one clock
+    // Every K2 stock exchange row of the shape (cNaV attack / cNpV parry, V=1..5; S_Female02 > S_Female01 > S_Male02 >
+    // S_Male01 chain, all 1.466670 s. Rows 1 and 3 resolve to the exact 13m strings.
+    if(s==Shape::unarmed) { // S_Male02 c10aV + S_Male01 c10pV, 1.466670 s, one clock
         static const char* const ha[5]={"c10a1","c10a2","c10a3","c10a4","c10a5"};
         static const char* const hp[5]={"c10p1","c10p2","c10p3","c10p4","c10p5"};
         return variant>=1&&variant<=5?Clips{ha[variant-1],hp[variant-1]}:Clips{};
@@ -201,7 +201,7 @@ struct Timeline {
         return source[4];
     }
 };
-// Native adapter contract: prepare is read-only and validates both actors,
+// Native adapter contract: prepare is read-only and validates both actors.
 // run-generation ownership, gates, clip pins and spatial fit. Neither body may
 // render DUELFX until both starts have produced and progressed an owned run.
 // rollback must release ONLY runs created by this transaction (RUNOWN01/02).

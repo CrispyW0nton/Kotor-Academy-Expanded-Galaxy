@@ -1,5 +1,5 @@
-// Optional campaign icon cache generated from the player's effective resources.
-// A missing or invalid cache leaves readable rows and selectable controls.
+// Optional campaign icon cache generated from the player's effective resources. A missing or invalid cache leaves
+// readable rows and selectable controls.
 namespace featui01 {
 constexpr int icon_side = 1024, icon_grid = 32, icon_cells = icon_grid * icon_grid;
 constexpr size_t icon_header = 8, icon_name = 17;
@@ -26,7 +26,8 @@ inline void prepare_icons() {
     icon_context = context;
     std::string data;
     if (!console02_read(console02_data_path(L"data\\kja_levelpick_icons_v001.bin"), data, icon_bytes) ||
-        data.size() != icon_bytes || data.compare(0, icon_header, "KJALP188")) return;
+        data.size() != icon_bytes || data.compare(0, icon_header, "KJALP188"))
+        return;
     GLint limit = 0;
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &limit);
     if (limit < icon_side) return;
@@ -70,10 +71,14 @@ inline bool draw_icon(const char* name, float x, float y, float side) {
     glBindTexture(GL_TEXTURE_2D, icon_texture);
     glColor4f(1, 1, 1, 1);
     glBegin(GL_QUADS);
-    glTexCoord2f(u + pad, v + span); glVertex2f(x, y);
-    glTexCoord2f(u + span, v + span); glVertex2f(x + side, y);
-    glTexCoord2f(u + span, v + pad); glVertex2f(x + side, y + side);
-    glTexCoord2f(u + pad, v + pad); glVertex2f(x, y + side);
+    glTexCoord2f(u + pad, v + span);
+    glVertex2f(x, y);
+    glTexCoord2f(u + span, v + span);
+    glVertex2f(x + side, y);
+    glTexCoord2f(u + span, v + pad);
+    glVertex2f(x + side, y + side);
+    glTexCoord2f(u + pad, v + pad);
+    glVertex2f(x, y + side);
     glEnd();
     glBindTexture(GL_TEXTURE_2D, 0);
     glDisable(GL_TEXTURE_2D);

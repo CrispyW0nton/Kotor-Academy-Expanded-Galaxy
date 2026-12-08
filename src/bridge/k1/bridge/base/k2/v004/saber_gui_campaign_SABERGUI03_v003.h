@@ -1,27 +1,27 @@
 #pragma once
-// SABERGUI03 v003 native campaign designer (Claude 2026-10-08, telos_blockers lane b1_saber_design, PATH_v001 G01; v002 = review
-// repair, v003 = real write probe). Included at the end of saber_gui_native_SABERGUI02_v001.h (same namespace, same panel class,
+// Included at the end of saber_gui_native_SABERGUI02_v001.h (same namespace, same panel class.
 // same predicates); model in saber_gui_campaign_core_SABERGUI03_v003.h; offline suite tests_saber_gui_SABERGUI03_v003.cpp.
 //
-// What it adds, DEFAULT OFF ([kja] saber01_gui_campaign=0 installs nothing; needs saber01_gui=1 and SABERGUI02 installed):
-//  * the workbench's first screen (CSWGuiUpgradeSelection, layout upgradesel_p, built by ShowUpgradeScreen; every placed route
-//    workbench is plc_workb_rep -> workbnch.dlg reply "[Use the workbench to upgrade items.]" k_workbench_t3, see
-//    re/workbench_scan_v002.json) gets one cloned button "Lightsaber" in the right 150/304 of BTN_UPGRADEITEMS. It opens screen A
-//    (kjasbr_cg_p, the chargen designer) in campaign mode: no chargen creature, seeded from the stored design.
-//  * v003 write probe: the entry is shown only after distinct sentinels written into KJA_SBR_APPLIED and KJA_SBR_HILT2 through
-//    the stock SetGlobalNumber / SetGlobalString handlers read back through GetGlobalNumber / GetGlobalString, and the originals
-//    were restored and read back, in this session (the route had never run live; any step that does not round-trip keeps the
-//    workbench native and points at the save tool). v002 wrote back the values it had read, which an ignored write also passed.
-//  * OK arms a one-shot write; at the first KjaFrame where the world exists, no GUI/dialogue/pause/Classic round is active and
-//    the VM is idle (the TESTKIT01 gate SABERGUI02 uses), the design is written with readback: marker 1, SABERGUI02 global_plan
-//    (KJA_SBR_* + 003EBO_PC_*), marker 2. Refused (nothing written) once the saber was returned (KJA_SBR_EARLY >= 2), during the
-//    Atris reveal (KJA_ATS2_PHASE != 0) or, since v002, once the Atris scene has begun at all (KJA_ATS2_EPOCH != 0).
-//  * a save load before the write drops it; nothing is granted; no XP/feat/story global is touched.
-// Three exact-byte sites, all or none (pinned from swkotor2.exe 306f3cf9...ae51 with capstone, see tools/re_selection_v001.py):
-//  su1 0x008C6A85 E8 16 8B B4 FF  CSWGuiUpgradeSelection ctor: call CSWGuiPanel::StopLoadFromLayout 0x0040F5A0
-//  su2 0x008C7092 E8 C9 77 B4 FF  ~CSWGuiUpgradeSelection:      call CSWGuiPanel::~CSWGuiPanel 0x0040E860
-//  su3 0x009A8700 90 EC 40 00     CSWGuiUpgradeSelection vtable 0x009A86CC +0x34 Draw = CSWGuiPanel::Draw 0x0040EC90
+// What it adds, DEFAULT OFF ([kja] saber01_gui_campaign=0 installs nothing; needs saber01_gui=1 and SABERGUI02 installed).
+// * the workbench's first screen (CSWGuiUpgradeSelection, layout upgradesel_p, built by ShowUpgradeScreen; every placed route
+// workbench is plc_workb_rep -> workbnch.dlg reply "[Use the workbench to upgrade items.]" k_workbench_t3, see
+// re/workbench_scan_v002.json) gets one cloned button "Lightsaber" in the right 150/304 of BTN_UPGRADEITEMS. It opens screen A
+// (kjasbr_cg_p, the chargen designer) in campaign mode: no chargen creature, seeded from the stored design.
+// the stock SetGlobalNumber / SetGlobalString handlers read back through GetGlobalNumber / GetGlobalString, and the originals
+// were restored and read back, in this session (the route had never run live; any step that does not round-trip keeps the
+// workbench native and points at the save tool).
+// * OK arms a one-shot write; at the first KjaFrame where the world exists, no GUI/dialogue/pause/Classic round is active and
+// the VM is idle (the TESTKIT01 gate SABERGUI02 uses), the design is written with readback: marker 1, SABERGUI02 global_plan
+// (KJA_SBR_* + 003EBO_PC_*), marker 2. Refused (nothing written) once the saber was returned (KJA_SBR_EARLY >= 2), during the
+// * a save load before the write drops it; nothing is granted; no XP/feat/story global is touched.
+// Three exact-byte sites, all or none (pinned from swkotor2.exe 306f3cf9...ae51 with capstone, see tools/re_selection_v001.py).
+// su1 0x008C6A85 E8 16 8B B4 FF CSWGuiUpgradeSelection ctor: call CSWGuiPanel::StopLoadFromLayout 0x0040F5A0
+// su2 0x008C7092 E8 C9 77 B4 FF ~CSWGuiUpgradeSelection: call CSWGuiPanel::~CSWGuiPanel 0x0040E860
+// su3 0x009A8700 90 EC 40 00 CSWGuiUpgradeSelection vtable 0x009A86CC +0x34 Draw = CSWGuiPanel::Draw 0x0040EC90
 // Members [C decomp 0x008C6650]: BTN_UPGRADEITEMS +0x2F8, BTN_BACK +0x4C8, BTN_CREATEITEMS +0x698 (CSWGuiButton, 0x1D0 each).
+
+
+
 #include "saber_gui_native_SABERGUI02_v001.h"
 #include "saber_gui_campaign_core_SABERGUI03_v003.h"
 
@@ -44,12 +44,12 @@ inline CampaignCache g_cmp;
 struct SelClone {uintptr_t panel=0,button=0;Rect4 items_rect{},design_rect{},upgrade_rect{};int shown=-1,rebuild_shown=-1;};
 inline SelClone g_sel;
 
-// ------------------------------------------------------------------------------------------------ the workbench entry
+// the workbench entry
 inline void __fastcall design_click(uintptr_t p,uintptr_t,uintptr_t c);
 inline bool clone_design_raw(uintptr_t p){
     const auto items=p+sel::upgrade_items;if(!member(p,items)||!member(p,p+sel::back))return false;
     const Rect4 ri=rect_of(items);Rect4 rd{},ru{};
-    if(!selection_split(ri,rd,ru))return false;                                   // GUI mod narrowed it: refuse, native screen
+    if(!selection_split(ri,rd,ru))return false; // GUI mod narrowed it: refuse, native screen
     const int n=at<int>(p,panel::control_count);if(n<8||n>60)return false;uintptr_t made=0;
     __try{made=make_control(1);if(!bind(p,made,"BTN_UPGRADEITEMS",0))RaiseException(0xe0534707,0,0,nullptr);
         at<int>(made,ctl::id)=n;place(made,rd);for(unsigned off:{0x5cu,0x60u,0x64u,0x68u,0x6cu})at<int>(made,off)=-1;
@@ -85,10 +85,10 @@ inline void __fastcall sel_destroy(uintptr_t p,uintptr_t){
 }
 inline void sel_tick(uintptr_t p){
     if(k1sb::enabled){k1sb::owner_draw(p);return;}
-    if(g_sel.panel!=p||!g_sel.button||g_panel)return;                             // our screen open: leave the owner as it is
+    if(g_sel.panel!=p||!g_sel.button||g_panel)return; // our screen open: leave the owner as it is
     const bool rebuild=g_rebuild_route.ready();
     const bool show=!faulted&&(rebuild||campaign_entry_visible(g_cmp.verdict,g_cmp.probe));
-    if(g_sel.shown==(show?1:0)&&g_sel.rebuild_shown==int(rebuild))return;             // only on change
+    if(g_sel.shown==(show?1:0)&&g_sel.rebuild_shown==int(rebuild))return; // only on change
     set_text(g_sel.button+ctl::button_text,rebuild?"New lightsaber":"Lightsaber");
     g_sel.rebuild_shown=int(rebuild);
     set_visible(g_sel.button,show);if(show)set_enabled(g_sel.button,true);
@@ -104,11 +104,11 @@ inline void __fastcall sel_draw(uintptr_t p,uintptr_t,float dt){
     reinterpret_cast<void(__thiscall*)(uintptr_t,float)>(va(addr::base_draw))(p,dt);
 }
 
-// ------------------------------------------------------------------------------------------------ screen A, campaign mode
-// open() with Mode::chargen reads the chargen creature at owner+0x68 (on CSWGuiUpgradeSelection that is LBL_TITLE), so the
-// campaign screen is built here: identical construction and preview setup (keep in step with open(); SGROLL03 changes the
+// screen A, campaign mode
+// open with Mode::chargen reads the chargen creature at owner+0x68 (on CSWGuiUpgradeSelection that is LBL_TITLE), so the
+// campaign screen is built here: identical construction and preview setup (keep in step with open; SGROLL03 changes the
 // turn setup line there), no creature, the stored design as the seed, the owner hidden like the workbench Customize.
-// MEASURED live: open() built this same layout three times in the v012/v013 playtests ("SABERGUI01 open chargen layout=kjasbr_cg_p").
+
 inline bool open_campaign(uintptr_t owner,bool rebuild=false){
     if(g_panel||!owner){note("SABERGUI03 open refused (a panel is already open)");return false;}
     const char* layout=cfg.layout_cg;
@@ -162,7 +162,7 @@ inline void __fastcall design_click(uintptr_t p,uintptr_t,uintptr_t c){
     __except(EXCEPTION_EXECUTE_HANDLER){fault("campaign open");}
 }
 
-// ------------------------------------------------------------------------------------------------ globals at the frame boundary
+// globals at the frame boundary
 inline bool read_stored(const tn::Vm& v,StoredDesign& s){
     s=StoredDesign{};int reads=0;
     for(size_t i=0;i<stored_number_names().size();++i){int x=-1;if(!vm_get_number(v,stored_number_names()[i],x))return false;
@@ -170,8 +170,8 @@ inline bool read_stored(const tn::Vm& v,StoredDesign& s){
     char a[33]{},b[33]{};if(!vm_get_string(v,"KJA_SBR_HILT1",a)||!vm_get_string(v,"KJA_SBR_HILT2",b))return false;
     s.hilt1=a;s.hilt2=b;s.valid=true;return reads==int(stored_number_names().size());
 }
-// v003 write probe (model and steps: run_write_probe in the core header), once per process, through the stock handlers on the
 // idle VM. Never runs after the Atris scene began (probe_wanted). Logs one line per probe global and a verdict line.
+
 struct VmProbeIo {
     const tn::Vm* vm=nullptr;
     bool get_number(const char* n,int& out){return vm_get_number(*vm,n,out);}
@@ -270,7 +270,7 @@ inline void campaign_frame(kja_testkit::Refusal why,const tn::Vm& vm,const char*
     if(!campaign_wants_vm()||!thread||GetCurrentThreadId()!=thread||why!=kja_testkit::Refusal::ok)return;
     if(rebuild_provider_frame(vm,controlled_pc,protagonist))return;
     if(g_cmp_apply.pending()){const Design d=g_cmp_apply.design();apply_campaign(vm,d,module);g_cmp_apply.globals_finished();
-        g_cmp.refresh=true;return;}                                               // re-read next frame
+        g_cmp.refresh=true;return;} // re-read next frame
     if(g_cmp.refresh){
         StoredDesign s;const bool ok=read_stored(vm,s);g_cmp.refresh=false;++g_cmp.reads;
         g_cmp.stored=ok?s:StoredDesign{};g_cmp.verdict=campaign_verdict(g_cmp.stored);
@@ -281,7 +281,7 @@ inline void campaign_frame(kja_testkit::Refusal why,const tn::Vm& vm,const char*
     if(probe_wanted(g_cmp.stored,g_cmp.probe))run_probe(vm,module);
 }
 
-// ------------------------------------------------------------------------------------------------ install (three sites, all or none)
+// install (three sites, all or none)
 inline bool install_campaign(){
     if(campaign_installed)return true;
     if(!installed||faulted||!thread||GetCurrentThreadId()!=thread){note("SABERGUI03 not installed: SABERGUI02 is not installed on this thread");return false;}

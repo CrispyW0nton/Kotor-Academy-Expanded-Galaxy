@@ -1,12 +1,35 @@
-// FP02 inventory: director tier override; FP01 evidence retained. Source hashes in research/fp01_v001/provenance_FP01_v001.json.
-// Classification policy is explicit; loaded K2 rows/costs/known powers remain truth.
+// FP01 evidence retained. Source hashes in research/fp01_v001/provenance_FP01_v001.json. Classification policy is
+// explicit; loaded K2 rows/costs/known powers remain truth.
 #pragma once
 #include <stdint.h>
 namespace kja_force {
-enum Route { Excluded, K2Only, Passive, Push, Pull, Lightning, Grip, Speed, Heal, Drain, Jump, Protect, Absorb, Rage, Sight };
-struct Spell { uint32_t id; const char* label; Route route; uint32_t rank;
-    int32_t base_fp; uint32_t require_mask, forbid_mask; bool disabled, self_target;
-    const char* impactscript; };
+enum Route {
+    Excluded,
+    K2Only,
+    Passive,
+    Push,
+    Pull,
+    Lightning,
+    Grip,
+    Speed,
+    Heal,
+    Drain,
+    Jump,
+    Protect,
+    Absorb,
+    Rage,
+    Sight
+};
+struct Spell {
+    uint32_t id;
+    const char* label;
+    Route route;
+    uint32_t rank;
+    int32_t base_fp;
+    uint32_t require_mask, forbid_mask;
+    bool disabled, self_target;
+    const char* impactscript;
+};
 static const Spell spells[] = {
     {0u, "FORCE_POWER_MASTER_ALTER_XXX", K2Only, 0u, 0, 0x0u, 0x0u, true, false, "m_imp_fpaligned"},
     {1u, "FORCE_POWER_MASTER_CONTROL_XXX", Passive, 0u, 0, 0x0u, 0x0u, true, false, ""},
@@ -256,7 +279,8 @@ static const Spell spells[] = {
     {245u, "DROID_ITEM_CARBONITE_PROJECTOR_4", Excluded, 0u, 0, 0x0u, 0x0u, false, false, "k_sup_droid"},
     {246u, "ITEM_ABILITY_GRENADE_LAUNCHED_FRAGMENTATION", Excluded, 0u, 0, 0x0u, 0x0u, false, false, "k_sup_grenade"},
     {247u, "ITEM_ABILITY_GRENADE_LAUNCHED_STUN", Excluded, 0u, 0, 0x0u, 0x0u, false, false, "k_sup_grenade"},
-    {248u, "ITEM_ABILITY_GRENADE_LAUNCHED_THERMAL_DETONATOR", Excluded, 0u, 0, 0x0u, 0x0u, false, false, "k_sup_grenade"},
+    {248u, "ITEM_ABILITY_GRENADE_LAUNCHED_THERMAL_DETONATOR", Excluded, 0u, 0, 0x0u, 0x0u, false, false,
+     "k_sup_grenade"},
     {249u, "ITEM_ABILITY_GRENADE_LAUNCHED_POISON", Excluded, 0u, 0, 0x0u, 0x0u, false, false, "k_sup_grenade"},
     {250u, "ITEM_ABILITY_GRENADE_LAUNCHED_SONIC", Excluded, 0u, 0, 0x0u, 0x0u, false, false, "k_sup_grenade"},
     {251u, "ITEM_ABILITY_GRENADE_LAUNCHED_ADHESIVE", Excluded, 0u, 0, 0x0u, 0x0u, false, false, "k_sup_grenade"},
@@ -309,6 +333,8 @@ static const Spell spells[] = {
     {298u, "KPM_XARIA_CIRCLE_RENEWAL", K2Only, 0u, 40, 0x0u, 0x0u, false, false, "kxar_p_ihl3"},
     {299u, "BASILISK_SHOULDER_SALVO", Excluded, 0u, 0, 0x0u, 0x0u, false, false, "bo_tb_impact"},
 };
-static const uint32_t spell_count = sizeof(spells)/sizeof(spells[0]);
-inline const Spell* lookup(uint32_t id) { return id<spell_count ? &spells[id] : nullptr; }
+static const uint32_t spell_count = sizeof(spells) / sizeof(spells[0]);
+inline const Spell* lookup(uint32_t id) {
+    return id < spell_count ? &spells[id] : nullptr;
+}
 } // namespace kja_force

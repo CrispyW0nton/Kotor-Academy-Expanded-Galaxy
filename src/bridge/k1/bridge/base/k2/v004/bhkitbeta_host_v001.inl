@@ -180,7 +180,7 @@ uint32_t betaMask(kja_enemy::Runtime& rt, unsigned slot) {
     if (gear.left == bhwire::Flame) worn |= flame;
     if (gear.right == bhwire::Rocket) worn |= rocket;
     if (gear.right == bhwire::Bolt) worn |= bolt;
-    // director Nov 29: no grapnels
+
     const auto equipped = worn;
     return equipped | ((equipped & hook) && gear.left == 2 ? leftHook : 0u);
 }
@@ -339,7 +339,7 @@ void betaFrame(kja_enemy::Runtime& rt, unsigned i, bool controls, uint64_t stamp
                     !blast.cast && trackrocket243::currentIdentity(rt,blast.source) &&
                     (nat::is_enemy(blast.source.id,key.id)||nat::is_enemy(key.id,blast.source.id))) :
                 blast.deflection==trackrocket243::Deflection::None && blast.source==blast.shooter;
-            // Consume the original paid ticket before any save, native effect, or callback.
+
             lease.paid=false;
             lease.rocketPermit.retire();
             lease.redirectCue=0;

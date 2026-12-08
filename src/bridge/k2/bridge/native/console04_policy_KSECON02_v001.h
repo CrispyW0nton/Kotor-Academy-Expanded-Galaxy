@@ -21,8 +21,7 @@ inline Flags flags(const std::vector<std::string>& words) {
 inline bool safe_key(const std::string& key, size_t limit) {
     if (key.empty() || key.size() > limit) return false;
     for (const unsigned char ch : key)
-        if (!((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_'))
-            return false;
+        if (!((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_')) return false;
     return true;
 }
 

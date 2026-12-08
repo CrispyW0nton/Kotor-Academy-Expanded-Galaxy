@@ -1,6 +1,6 @@
 #pragma once
 #include "../../protocol/kja_enemy_bosses_ENEMYAI08B_v002.h"
-// Included after ECHANI01 by the compiled x86 native root. Existing exact-image,
+// Included after ECHANI01 by the compiled x86 native root. Existing exact-image.
 // SEH-wrapped reads/release are reused; no native address or detour is introduced.
 namespace kja_e08b_native {
 inline kja_e08b::Config cfg;

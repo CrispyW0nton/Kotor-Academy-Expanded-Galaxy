@@ -23,10 +23,10 @@ inline Lane preferredLane(float range, bool alternate) {
 
 inline const char* laneName(Lane lane) {
     switch (lane) {
-    case Lane::advance: return "advance";
-    case Lane::retreat: return "retreat";
-    case Lane::left: return "left";
-    case Lane::right: return "right";
+        case Lane::advance: return "advance";
+        case Lane::retreat: return "retreat";
+        case Lane::left: return "left";
+        case Lane::right: return "right";
     }
     return "unknown";
 }
@@ -48,5 +48,7 @@ inline bool bashWindow(bool enabled, bool standing, bool visible, bool busy, boo
     return enabled && standing && visible && !busy && !hurt;
 }
 
-inline bool stunRange(float rangeM) { return rangeM >= 1.75f && rangeM <= 4.5f; }
+inline bool stunRange(float rangeM) {
+    return rangeM >= 1.75f && rangeM <= 4.5f;
+}
 }

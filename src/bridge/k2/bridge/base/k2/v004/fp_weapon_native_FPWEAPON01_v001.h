@@ -18,7 +18,7 @@ namespace kja_fpweapon_native {
 static_assert(sizeof(void*)==4,"Retail KOTOR II x86 only");
 template<class T>inline T& at(uintptr_t p,size_t o=0){return *reinterpret_cast<T*>(p+o);}
 inline uintptr_t slot(uintptr_t p,size_t o){return at<uintptr_t>(at<uintptr_t>(p),o);}
-// FPBRINGUP01 v001 (Claude 2026-11-09): source lines that refused or quarantined this layer, newest first.
+// Source lines that refused or quarantined this layer, newest first.
 // Logged by the bridge when the viewmodel faults, so each native refusal names itself in one run.
 struct Diag{unsigned first,last,count,recent[6];};
 inline Diag& diag(){static Diag d{};return d;}
@@ -52,7 +52,7 @@ inline Capture context(const kja_fpweapon::Snapshot& s){return {s.poll,s.load,s.
 inline bool still_current(const kja_fpweapon::Snapshot& s){kja_fpweapon::Snapshot now{};return capture(context(s),now)&&now.same_content(s);}
 
 // Only the wrapper below binds this API to its own arms scene/accessor. The list
-// checks establish that native mutations have not reordered/replaced our entries;
+// checks establish that native mutations have not reordered/replaced our entries.
 // no list entry is used to discover a world/GUI arms Gob.
 class NativePairApi {
  const kja_fpintake::Row* intake_=nullptr;
@@ -133,7 +133,7 @@ public:
  bool healthy(){if(!thread_ok()||uncertain_)return !mark(__LINE__);__try{if(!scene_ok())return !mark(__LINE__);for(unsigned i=0;i<count_;++i)if(!loaded_[i]||!loaded_[i]->witness.healthy()){uncertain_=mark(__LINE__);return !mark(__LINE__);}return true;}__except(EXCEPTION_EXECUTE_HANDLER){uncertain_=mark(__LINE__);return !mark(__LINE__);}}
 };
 
-// Host instantiates with its real NativeOps including owned_arms_gob(). Host must
+// Host instantiates with its real NativeOps including owned_arms_gob. Host must
 // hash-admit the arms and effective weapon MDL/MDX/textures before using revision.
 // This class never reads/writes a world weapon Gob, world visibility or gameplay.
 template<class ArmsOps>class EquippedOps {
@@ -210,7 +210,7 @@ public:
   if(!api_.healthy()){uncertain_=mark(__LINE__);return !mark(__LINE__);}return arms_.render_admitted();
  }
  // All motion/clip selection occurs before this simulation-frame evaluation.
- // Inspect/heat presentation selects its owned clip here, before prepare;
+ // Inspect/heat presentation selects its owned clip here, before prepare.
  // it must not call Animate or advance the HUD render delta a second time.
  bool prepare_pose(const kja_fpweapon::Frame& f,uint64_t frame,uint64_t pass){
   if(!frame||!pass||!pose_||!ready(f)||!pose_->api.viewport(f.arms.width,f.arms.height))return !mark(__LINE__);
@@ -221,7 +221,7 @@ public:
   if(motion_frame_!=frame){
    auto input=f.action;input.available=input.available&&f.visible();input.armed=f.drawn;input.paused=f.arms.paused;
    const bool pistol=kja_fpweapon::single_pistol_study(f.equipment);
-   // Authored heat clips exist for review; native pistols have no HEAT01 gameplay.
+   // Native pistols have no HEAT01 gameplay.
    // A stale/foreign heavy status cannot make a pistol overheat.
    if(!f.intake)kja_fpweapon::qualify_handling(f.equipment,input);
    const auto binding=kja_fpweapon::authored_binding(f);

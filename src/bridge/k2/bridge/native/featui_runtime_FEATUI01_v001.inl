@@ -1,5 +1,5 @@
-// The window and GL paths use this pane's snapshot. Only the game-thread
-// DEVCON safe point can inspect a live actor or dispatch the grant.
+// The window and GL paths use this pane's snapshot. Only the game-thread DEVCON safe point can inspect a live actor or
+// dispatch the grant.
 #include "featui_native_FEATUI01_v001.inl"
 
 namespace featui01 {
@@ -46,12 +46,14 @@ struct Guard {
     ~Guard() { ReleaseSRWLockExclusive(&pane_lock); }
 };
 
-inline bool active() { return InterlockedCompareExchange(&opened, 0, 0) != 0; }
+inline bool active() {
+    return InterlockedCompareExchange(&opened, 0, 0) != 0;
+}
 
 inline void close_locked(const char* reason) {
     if (!InterlockedExchange(&opened, 0)) return;
-    log("FEATUI01 close actor=%08x staged=%u pending=%d reason=%s",
-        pane.target, unsigned(pane.selected.size()), int(pane.apply_requested), reason);
+    log("FEATUI01 close actor=%08x staged=%u pending=%d reason=%s", pane.target, unsigned(pane.selected.size()),
+        int(pane.apply_requested), reason);
     pane = {};
 }
 
@@ -78,10 +80,15 @@ inline void keep_visible() {
 }
 
 constexpr const char* groups[] = {"All", "Combat", "Armour", "Weapon", "Force", "Class", "Bounty hunter"};
-// POWERPICK50: Force powers have their own groups (the feat groups put every power under "Force").
+// Force powers have their own groups (the feat groups put every power under "Force").
 constexpr const char* power_groups[] = {"All", "Can learn now", "Learned", "Locked"};
-inline int group_count() { return pane.powers ? int(std::size(power_groups)) : int(std::size(groups)); }
-inline const char* group_name() { return pane.powers ? power_groups[pane.group % int(std::size(power_groups))] : groups[pane.group % int(std::size(groups))]; }
+inline int group_count() {
+    return pane.powers ? int(std::size(power_groups)) : int(std::size(groups));
+}
+inline const char* group_name() {
+    return pane.powers ? power_groups[pane.group % int(std::size(power_groups))]
+                       : groups[pane.group % int(std::size(groups))];
+}
 inline std::string display_requirement(uint16_t id);
 inline int row_group(int id, const std::string& name) {
     if (pane.powers) return pane.rows[id].owned ? 2 : display_requirement(static_cast<uint16_t>(id)).empty() ? 1 : 3;
@@ -101,8 +108,9 @@ inline void refilter() {
     pane.filtered.clear();
     for (int id = 0; id < static_cast<int>(pane.rows.size()); ++id) {
         const auto& row = pane.rows[id];
-        if (row.visible && (!pane.group || pane.group == row_group(id, row.name)) && kja_devcon::lower(row.name + " " + std::to_string(id)).find(query) !=
-            std::string::npos) pane.filtered.push_back(id);
+        if (row.visible && (!pane.group || pane.group == row_group(id, row.name)) &&
+            kja_devcon::lower(row.name + " " + std::to_string(id)).find(query) != std::string::npos)
+            pane.filtered.push_back(id);
     }
     if (std::find(pane.filtered.begin(), pane.filtered.end(), pane.highlighted) == pane.filtered.end())
         highlight(pane.filtered.empty() ? -1 : pane.filtered.front());
@@ -115,12 +123,14 @@ inline std::string row_name(uint16_t id) {
     return std::string(pane.powers ? "power #" : "feat #") + std::to_string(id);
 }
 
-inline const char* choice_name() { return pane.powers ? "power" : "feat"; }
+inline const char* choice_name() {
+    return pane.powers ? "power" : "feat";
+}
 
 inline std::string class_name(int slot) {
     const auto id = pane.actor.classes[slot];
     return size_t(id) < std::size(kja_console04::class_names) ? kja_console04::class_names[id]
-                                                           : "Class #" + std::to_string(id);
+                                                              : "Class #" + std::to_string(id);
 }
 
 inline std::string class_line(int slot) {
@@ -145,26 +155,23 @@ inline std::string actor_requirement(const native::Actor& a, const native::Rule&
         if (a.ability[n] < r.ability[n])
             return "Requires " + std::string(abilities[n]) + " " + std::to_string(r.ability[n]) + ".";
     if (!r.skill_met) {
-        const char* skills[] = {"Computer Use", "Demolitions", "Stealth", "Awareness",
-                                "Persuade", "Repair", "Security", "Treat Injury"};
-        return "Requires access to " + (r.skill < std::size(skills) ?
-            std::string(skills[r.skill]) : "skill #" + std::to_string(r.skill)) + ".";
+        const char* skills[] = {"Computer Use", "Demolitions", "Stealth",  "Awareness",
+                                "Persuade",     "Repair",      "Security", "Treat Injury"};
+        return "Requires access to " +
+               (r.skill < std::size(skills) ? std::string(skills[r.skill]) : "skill #" + std::to_string(r.skill)) + ".";
     }
-    if (!r.engine_nonfeat_met && r.spell)
-        return "Requires Force spell access level " + std::to_string(r.spell) + ".";
+    if (!r.engine_nonfeat_met && r.spell) return "Requires Force spell access level " + std::to_string(r.spell) + ".";
     if (!r.engine_nonfeat_met) return "The host's progression rules block this feat.";
     return {};
 }
 
-template<class HasFeat>
-std::string feat_requirement(const native::Rule& r, HasFeat has) {
+template <class HasFeat> std::string feat_requirement(const native::Rule& r, HasFeat has) {
     if (pane.powers) {
         for (const int id : r.power_required) {
             if (id == -1) continue;
             if (id < 0 || id >= pane.actor.row_count)
                 return "This power has an invalid prerequisite in the loaded rules.";
-            if (!has(static_cast<uint16_t>(id)))
-                return "Requires " + row_name(static_cast<uint16_t>(id)) + ".";
+            if (!has(static_cast<uint16_t>(id))) return "Requires " + row_name(static_cast<uint16_t>(id)) + ".";
         }
         return {};
     }
@@ -229,16 +236,13 @@ inline void request_apply() {
 }
 
 inline bool own_scope(const Console04Context& c, const native::Actor& a) {
-    return pane.epoch == console04_scope_epoch && console01_same(c.p, pane.world) &&
-        c.target == pane.target && c.identity == pane.identity &&
-        console01_native::identity(c.p.actor) == pane.leader_identity &&
-        a.rules == pane.actor.rules && a.stats == pane.actor.stats &&
-        a.class_rules == pane.actor.class_rules && a.row_count == pane.actor.row_count &&
-        a.level == pane.actor.level && a.bao_dur == pane.actor.bao_dur &&
-        a.kreia == pane.actor.kreia && a.spells == pane.actor.spells &&
-        a.class_count == pane.actor.class_count &&
-        !memcmp(a.classes, pane.actor.classes, sizeof(a.classes)) &&
-        !memcmp(a.class_levels, pane.actor.class_levels, sizeof(a.class_levels));
+    return pane.epoch == console04_scope_epoch && console01_same(c.p, pane.world) && c.target == pane.target &&
+           c.identity == pane.identity && console01_native::identity(c.p.actor) == pane.leader_identity &&
+           a.rules == pane.actor.rules && a.stats == pane.actor.stats && a.class_rules == pane.actor.class_rules &&
+           a.row_count == pane.actor.row_count && a.level == pane.actor.level && a.bao_dur == pane.actor.bao_dur &&
+           a.kreia == pane.actor.kreia && a.spells == pane.actor.spells && a.class_count == pane.actor.class_count &&
+           !memcmp(a.classes, pane.actor.classes, sizeof(a.classes)) &&
+           !memcmp(a.class_levels, pane.actor.class_levels, sizeof(a.class_levels));
 }
 
 inline void start_scan(std::string status) {
@@ -257,7 +261,8 @@ inline bool begin(const std::string& command) {
     const auto parsed = kja_devcon::parse(command);
     if (!parsed.error.empty() || parsed.words.empty() || parsed.words.size() > 2) return false;
     if (parsed.words.size() == 2 && kja_devcon::lower(parsed.words[1]) != "pick" &&
-        kja_devcon::lower(parsed.words[1]) != "list") return false;
+        kja_devcon::lower(parsed.words[1]) != "list")
+        return false;
     const auto kind = kja_devcon::lower(parsed.words[0]);
     const bool powers = kind == "powers";
     if (!powers && kind != "feats") return false;
@@ -267,8 +272,7 @@ inline bool begin(const std::string& command) {
     std::string reason;
     if (!InterlockedCompareExchange(&devcon_open, 0, 0) || !foreground()) return true;
     if (!console04_open(c, reason) || !native::actor(c, a, powers)) {
-        devcon_print("FEATUI01 refused: " + (reason.empty() ?
-            std::string(console04_native::failure) : reason));
+        devcon_print("FEATUI01 refused: " + (reason.empty() ? std::string(console04_native::failure) : reason));
         return true;
     }
     std::string actor_name;
@@ -284,19 +288,25 @@ inline bool begin(const std::string& command) {
     pane.target = c.target;
     pane.identity = c.identity;
     pane.leader_identity = console01_native::identity(c.p.actor);
-    if (!pane.leader_identity) { pane = {}; return true; }
+    if (!pane.leader_identity) {
+        pane = {};
+        return true;
+    }
     pane.epoch = console04_scope_epoch;
     pane.actor = a;
     pane.powers = powers;
     pane.actor_name = actor_name.empty() ? "Party character" : std::move(actor_name);
     pane.writable = console04_developer() && native::ready_to_write(c, powers);
     if (!pane.writable)
-        pane.write_refusal = console04_developer() ? console04_native::failure : "Developer permission is required to apply choices.";
+        pane.write_refusal =
+            console04_developer() ? console04_native::failure : "Developer permission is required to apply choices.";
     start_scan({});
     InterlockedExchange(&opened, 1);
     log("LEVELPICK188 open kind=%s actor=%08x controlled=%08x area=%08x module=%s class=%d level=%d writable=%d",
         choice_name(), c.target, c.p.actor, c.p.area, c.p.module, a.class_id, a.level, int(pane.writable));
-    if (powers) log("POWERPICK50 open v001 rows=%d casting=%d/%d", a.row_count, int(a.casting[0]), int(a.class_count > 1 && a.casting[1]));
+    if (powers)
+        log("POWERPICK50 open v001 rows=%d casting=%d/%d", a.row_count, int(a.casting[0]),
+            int(a.class_count > 1 && a.casting[1]));
     return true;
 }
 
@@ -325,17 +335,22 @@ inline bool scan(Console04Context& c, const native::Actor& a) {
         if (!learned(c, a, id, count)) return false;
         row.owned = count != 0;
         row.visible = true;
-        if (!native::text(row.rule.name, buffer)) { if(console04_native::faulted)return false; buffer[0]=0; }
+        if (!native::text(row.rule.name, buffer)) {
+            if (console04_native::faulted) return false;
+            buffer[0] = 0;
+        }
         row.name = buffer[0] ? buffer : row_name(id);
         if (!row.visible) continue;
-        if (!native::text(row.rule.description, buffer)) { if(console04_native::faulted)return false; buffer[0]=0; }
+        if (!native::text(row.rule.description, buffer)) {
+            if (console04_native::faulted) return false;
+            buffer[0] = 0;
+        }
         row.description = buffer[0] ? buffer : "No description in this host's talk table.";
     }
     if (pane.next_row == a.row_count) {
         pane.ready = true;
         refilter();
-        log("FEATUI01 ready actor=%08x visible=%u loaded=%d", c.target,
-            unsigned(pane.filtered.size()), a.row_count);
+        log("FEATUI01 ready actor=%08x visible=%u loaded=%d", c.target, unsigned(pane.filtered.size()), a.row_count);
     }
     return true;
 }
@@ -347,13 +362,12 @@ inline std::string validate_choice(Console04Context& c, const native::Actor& a, 
     int owned = 0;
     if (id >= pane.rows.size() || !pane.rows[id].visible || contains(earlier, id))
         return "Invalid or repeated selection.";
-    if (!read_rule(a, id, live, defined) || !learned(c, a, id, owned))
-        return console04_native::failure;
+    if (!read_rule(a, id, live, defined) || !learned(c, a, id, owned)) return console04_native::failure;
     const auto& seen = pane.rows[id].rule;
-    if (!defined || live.name != seen.name || live.description != seen.description ||
-        live.offered != seen.offered || live.character_excluded != seen.character_excluded ||
-        live.level != seen.level || live.bab != seen.bab || live.power_slot != seen.power_slot ||
-        live.power_level != seen.power_level || memcmp(live.power_required, seen.power_required, sizeof(live.power_required)) ||
+    if (!defined || live.name != seen.name || live.description != seen.description || live.offered != seen.offered ||
+        live.character_excluded != seen.character_excluded || live.level != seen.level || live.bab != seen.bab ||
+        live.power_slot != seen.power_slot || live.power_level != seen.power_level ||
+        memcmp(live.power_required, seen.power_required, sizeof(live.power_required)) ||
         live.class_level != seen.class_level || live.skill != seen.skill || live.spell != seen.spell ||
         memcmp(live.ability, seen.ability, sizeof(live.ability)) ||
         memcmp(live.required, seen.required, sizeof(live.required)) ||
@@ -363,8 +377,8 @@ inline std::string validate_choice(Console04Context& c, const native::Actor& a, 
     const auto why = actor_requirement(a, live);
     if (!why.empty()) return why;
 
-    // For the user-facing reason, query the learned list again. The full
-    // native choice predicate then verifies the ordered batch and restrictions.
+    // For the user-facing reason, query the learned list again. The full native choice predicate then verifies the
+    // ordered batch and restrictions.
     bool read_ok = true;
     const auto missing = feat_requirement(live, [&](uint16_t req) {
         if (contains(earlier, req)) return true;
@@ -405,13 +419,12 @@ inline bool grant(Console04Context& c, const native::Actor& a, uint16_t id) {
 
 inline bool restore(Console04Context& c, const native::Actor& a, uint16_t id) {
     int prior = 0;
-    if (!pane.powers)
-        return learned(c, a, id, prior) && (!prior || (ksecon02::learn_feat(c, id, 0, prior) && !prior));
+    if (!pane.powers) return learned(c, a, id, prior) && (!prior || (ksecon02::learn_feat(c, id, 0, prior) && !prior));
     const int slot = pane.rows[id].rule.power_slot;
     std::array<int, 2> counts{};
     if (!native::power_counts(c, a, id, counts) || counts[1 - slot] != 0) return false;
     return !counts[slot] || (ksecon02_native::spell(c, slot, id, prior, 0) && !prior &&
-           native::power_counts(c, a, id, counts) && counts[0] == 0 && counts[1] == 0);
+                             native::power_counts(c, a, id, counts) && counts[0] == 0 && counts[1] == 0);
 }
 
 inline void apply(Console04Context& c, const native::Actor& a) {
@@ -426,8 +439,8 @@ inline void apply(Console04Context& c, const native::Actor& a) {
         return;
     }
 
-    // Complete the preflight before the first native write. A picked
-    // prerequisite is visible to later choices in the same batch.
+    // Complete the preflight before the first native write. A picked prerequisite is visible to later choices in the
+    // same batch.
     std::vector<uint16_t> earlier;
     earlier.reserve(pane.selected.size());
     for (auto id : pane.selected) {
@@ -449,8 +462,8 @@ inline void apply(Console04Context& c, const native::Actor& a) {
     for (auto id : earlier) {
         attempted.push_back(id);
         if (grant(c, a, id)) {
-            log("LEVELPICK188 grant kind=%s actor=%08x row=%u class_slot=%d old=0 learned=1",
-                choice_name(), c.target, unsigned(id), pane.powers ? pane.rows[id].rule.power_slot + 1 : 0);
+            log("LEVELPICK188 grant kind=%s actor=%08x row=%u class_slot=%d old=0 learned=1", choice_name(), c.target,
+                unsigned(id), pane.powers ? pane.rows[id].rule.power_slot + 1 : 0);
             continue;
         }
         bool restored = true;
@@ -459,21 +472,22 @@ inline void apply(Console04Context& c, const native::Actor& a) {
             log("FEATUI01 rollback actor=%08x row=%u restored=%d", c.target, unsigned(*it), int(ok));
             restored &= ok;
         }
-        log("FEATUI01 apply %s actor=%08x attempted=%u row=%u",
-            restored ? "restored" : "unconfirmed", c.target, unsigned(attempted.size()), unsigned(id));
+        log("FEATUI01 apply %s actor=%08x attempted=%u row=%u", restored ? "restored" : "unconfirmed", c.target,
+            unsigned(attempted.size()), unsigned(id));
         if (!restored) {
-            // This pane should be closed before more work. If the existing
-            // native owner quarantined the VM, preserve that quarantine.
+            // This pane should be closed before more work. If the existing native owner quarantined the VM, preserve
+            // that quarantine.
             close_locked("unconfirmed_native_result");
-            devcon_print("FEATUI01 grant could not be verified or fully restored. Reload the prior save before another grant.");
+            devcon_print(
+                "FEATUI01 grant could not be verified or fully restored. Reload the prior save before another grant.");
             return;
         }
         start_scan("Apply stopped. All attempted choices were restored.");
         return;
     }
     log("LEVELPICK188 apply verified kind=%s actor=%08x count=%u", choice_name(), c.target, unsigned(earlier.size()));
-    start_scan("Applied " + std::to_string(earlier.size()) +
-        " " + choice_name() + (earlier.size() == 1 ? "." : "s.") + " Save normally to keep them.");
+    start_scan("Applied " + std::to_string(earlier.size()) + " " + choice_name() + (earlier.size() == 1 ? "." : "s.") +
+               " Save normally to keep them.");
 }
 
 inline void tick() {
@@ -481,9 +495,9 @@ inline void tick() {
     Guard lock;
     if (!active()) return;
     devcon_native::Position now{};
-    if (!InterlockedCompareExchange(&devcon_open, 0, 0) || !foreground() ||
-        pane.epoch != console04_scope_epoch || !console04_active() ||
-        !devcon_native::idle() || !devcon_native::position(now) || !console01_same(now, pane.world) ||
+    if (!InterlockedCompareExchange(&devcon_open, 0, 0) || !foreground() || pane.epoch != console04_scope_epoch ||
+        !console04_active() || !devcon_native::idle() || !devcon_native::position(now) ||
+        !console01_same(now, pane.world) ||
         (console04_selection.explicit_target ? console04_selection.id : now.actor) != pane.target ||
         console01_native::identity(pane.target) != pane.identity ||
         console01_native::identity(now.actor) != pane.leader_identity) {
@@ -501,48 +515,87 @@ inline void tick() {
         return;
     }
     if (pane.next_character) {
-        pane.next_character=false;
+        pane.next_character = false;
         std::vector<uint32_t> party;
-        if (!console04_party_objects(c,party) || party.empty()) { pane.message="Cannot read active party.";return; }
-        auto it=std::find(party.begin(),party.end(),c.target);
-        uint32_t target=it==party.end() || ++it==party.end()?party.front():*it;
-        if(target==c.target){pane.message="Only this character is available.";return;}
-        auto original=console04_selection;
-        console04_selection={true,c.p,target,console01_native::identity(target)};
-        Console04Context other{}; native::Actor actor{}; std::string name;
-        if(!console04_open(other,reason)||!native::actor(other,actor,pane.powers)||
-           !other.text(253,{console04_native::o(target)},name)){
-            console04_selection=original; pane.message="Cannot select party member: "+reason+" "+console04_native::failure;return;
+        if (!console04_party_objects(c, party) || party.empty()) {
+            pane.message = "Cannot read active party.";
+            return;
         }
-        pane.target=target;pane.identity=other.identity;pane.actor=actor;pane.actor_name=name;
-        pane.writable=console04_developer()&&native::ready_to_write(other,pane.powers);
-        pane.write_refusal=pane.writable?"":console04_native::failure;
-        pane.edit_row=-1;pane.apply_requested=false;start_scan("Selected "+name);return;
+        auto it = std::find(party.begin(), party.end(), c.target);
+        uint32_t target = it == party.end() || ++it == party.end() ? party.front() : *it;
+        if (target == c.target) {
+            pane.message = "Only this character is available.";
+            return;
+        }
+        auto original = console04_selection;
+        console04_selection = {true, c.p, target, console01_native::identity(target)};
+        Console04Context other{};
+        native::Actor actor{};
+        std::string name;
+        if (!console04_open(other, reason) || !native::actor(other, actor, pane.powers) ||
+            !other.text(253, {console04_native::o(target)}, name)) {
+            console04_selection = original;
+            pane.message = "Cannot select party member: " + reason + " " + console04_native::failure;
+            return;
+        }
+        pane.target = target;
+        pane.identity = other.identity;
+        pane.actor = actor;
+        pane.actor_name = name;
+        pane.writable = console04_developer() && native::ready_to_write(other, pane.powers);
+        pane.write_refusal = pane.writable ? "" : console04_native::failure;
+        pane.edit_row = -1;
+        pane.apply_requested = false;
+        start_scan("Selected " + name);
+        return;
     }
-    if (pane.edit_row>=0) {
-        const int id=pane.edit_row; pane.edit_row=-1;
-        if(!pane.ready||!console04_developer()||id>=a.row_count||!pane.rows[id].visible){
-            pane.message="Selection or developer permission changed.";return;
+    if (pane.edit_row >= 0) {
+        const int id = pane.edit_row;
+        pane.edit_row = -1;
+        if (!pane.ready || !console04_developer() || id >= a.row_count || !pane.rows[id].visible) {
+            pane.message = "Selection or developer permission changed.";
+            return;
         }
-        const int want=pane.add_row?1:0;int before=0;
-        if(!learned(c,a,static_cast<uint16_t>(id),before)){pane.message=console04_native::failure;return;}
-        if(before==want){start_scan(want?"Already learned.":"Already absent.");return;}
-        const std::string verb=want?"add":"remove";
-        std::vector<std::string> args{pane.powers?"powers":"feats",verb,std::to_string(id)};
-        if(pane.powers){
-            std::array<int,2> copies{};
-            if(!native::power_counts(c,a,static_cast<uint16_t>(id),copies)){pane.message=console04_native::failure;return;}
-            if(!want&&copies[0]&&copies[1]){pane.message="Both classes own this power. Use powers remove with a class slot.";return;}
-            const int slot=want?pane.rows[id].rule.power_slot:(copies[0]?0:1);
-            if(slot<0||slot>=a.class_count){pane.message="No eligible Force class on this character.";return;}
-            args.push_back("class");args.push_back(std::to_string(slot+1));
+        const int want = pane.add_row ? 1 : 0;
+        int before = 0;
+        if (!learned(c, a, static_cast<uint16_t>(id), before)) {
+            pane.message = console04_native::failure;
+            return;
+        }
+        if (before == want) {
+            start_scan(want ? "Already learned." : "Already absent.");
+            return;
+        }
+        const std::string verb = want ? "add" : "remove";
+        std::vector<std::string> args{pane.powers ? "powers" : "feats", verb, std::to_string(id)};
+        if (pane.powers) {
+            std::array<int, 2> copies{};
+            if (!native::power_counts(c, a, static_cast<uint16_t>(id), copies)) {
+                pane.message = console04_native::failure;
+                return;
+            }
+            if (!want && copies[0] && copies[1]) {
+                pane.message = "Both classes own this power. Use powers remove with a class slot.";
+                return;
+            }
+            const int slot = want ? pane.rows[id].rule.power_slot : (copies[0] ? 0 : 1);
+            if (slot < 0 || slot >= a.class_count) {
+                pane.message = "No eligible Force class on this character.";
+                return;
+            }
+            args.push_back("class");
+            args.push_back(std::to_string(slot + 1));
         }
         args.push_back("force");
-        if(pane.powers)ksecon02::powers(c,args);else ksecon02::feats(c,args);
+        if (pane.powers)
+            ksecon02::powers(c, args);
+        else
+            ksecon02::feats(c, args);
         AcquireSRWLockShared(&console04_ui_lock);
-        std::string answer=console04_ui_last;
+        std::string answer = console04_ui_last;
         ReleaseSRWLockShared(&console04_ui_lock);
-        start_scan(answer);return;
+        start_scan(answer);
+        return;
     }
     if (pane.apply_requested) {
         apply(c, a);

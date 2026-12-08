@@ -4,9 +4,17 @@ namespace vm = kja_testkit_native;
 namespace native = console04_native;
 
 enum class Owner {
-    remove_feat, remove_power, current_hp,
-    get_components, set_components, get_chemicals, set_chemicals,
-    party_table, played_seconds, debug_used, feat_definition
+    remove_feat,
+    remove_power,
+    current_hp,
+    get_components,
+    set_components,
+    get_chemicals,
+    set_chemicals,
+    party_table,
+    played_seconds,
+    debug_used,
+    feat_definition
 };
 
 struct OwnerPin {
@@ -36,8 +44,7 @@ inline uintptr_t pinned(Owner owner) {
 
 inline bool admitted(const Console04Context& c) {
     native::failure[0] = 0;
-    if (!native::scope(c.p) || !c.identity || !native::code() ||
-        console01_native::identity(c.target) != c.identity) {
+    if (!native::scope(c.p) || !c.identity || !native::code() || console01_native::identity(c.target) != c.identity) {
         native::fail("target, game-thread scope, or bridge code pin changed");
         return false;
     }
@@ -62,26 +69,23 @@ inline bool owner_unavailable() {
 inline bool removal_ready(const Console04Context& c, bool feat) {
     __try {
         if (!admitted(c)) return false;
-        if (!pinned(feat ? Owner::remove_feat : Owner::remove_power))
-            return owner_unavailable();
+        if (!pinned(feat ? Owner::remove_feat : Owner::remove_power)) return owner_unavailable();
         return vm::at<uintptr_t>(c.identity, 0x1198) != 0 || owner_unavailable();
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return owner_fault();
     }
 }
 
-// These owners have C++ instance arguments. They do not use the NWScript
-// argument stack, command mode or OBJECT_SELF. Only the inherited VM adapter
-// stages and restores those fields when calling a script handler.
-inline bool feat_definition(const Console04Context& c, int id, int name_ref, int desc_ref,
-                            bool passive_only) {
+// These owners have C++ instance arguments. They do not use the NWScript argument stack, command mode or OBJECT_SELF.
+// Only the inherited VM adapter stages and restores those fields when calling a script handler.
+inline bool feat_definition(const Console04Context& c, int id, int name_ref, int desc_ref, bool passive_only) {
     __try {
         if (!admitted(c)) return false;
         const auto fn = pinned(Owner::feat_definition);
         const auto rules = vm::at<uintptr_t>(0xa1b4d0, 0);
         if (!fn || !rules) return owner_unavailable();
-        const auto row = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t, uint16_t)>(fn)(
-            rules, static_cast<uint16_t>(id));
+        const auto row =
+            reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t, uint16_t)>(fn)(rules, static_cast<uint16_t>(id));
         if (!row || vm::at<int>(row, 8) != name_ref || vm::at<int>(row, 0xc) != desc_ref ||
             (passive_only && vm::at<uint8_t>(row, 0x33) != 0)) {
             native::fail("loaded feat row does not match the admitted definition or has uses to preserve");
@@ -115,11 +119,10 @@ inline bool remove_acquired(const Console04Context& c, bool feat, int id) {
         const auto stats = vm::at<uintptr_t>(c.identity, 0x1198);
         if (!fn || !stats) return owner_unavailable();
         if (feat) {
-            reinterpret_cast<void(__thiscall*)(uintptr_t, uint16_t)>(fn)(
-                stats, static_cast<uint16_t>(id));
+            reinterpret_cast<void(__thiscall*)(uintptr_t, uint16_t)>(fn)(stats, static_cast<uint16_t>(id));
         } else {
-            // Native level restoration invokes this owner with a class position.
-            // class_slot restricts this command to position zero.
+            // Native level restoration invokes this owner with a class position. class_slot restricts this command to
+            // position zero.
             if (vm::at<uint8_t>(stats, 0x8d) != 1) return owner_unavailable();
             if (vm::at<int>(c.identity, 0x1110) == id) {
                 native::fail("that form is active; switch forms before removing it");
@@ -138,8 +141,8 @@ inline bool current_hp(const Console04Context& c, int visible, int* value) {
         if (!admitted(c)) return false;
         const auto fn = pinned(Owner::current_hp);
         if (!fn) return owner_unavailable();
-        // An effective HP value different from the base owner can include
-        // temporary HP. There is no receipt here for the temporary layer.
+        // An effective HP value different from the base owner can include temporary HP. There is no receipt here for
+        // the temporary layer.
         if (visible < 1 || vm::at<int>(c.identity, 0xe0) != visible) {
             native::fail("current HP has a temporary or defeated state");
             return false;
@@ -151,14 +154,12 @@ inline bool current_hp(const Console04Context& c, int visible, int* value) {
     }
 }
 
-inline bool materials(const Console04Context& c, bool chemicals, int& result, const int* value,
-                      int* bank = nullptr) {
+inline bool materials(const Console04Context& c, bool chemicals, int& result, const int* value, int* bank = nullptr) {
     __try {
         if (!admitted(c)) return false;
         const auto getter = pinned(chemicals ? Owner::get_chemicals : Owner::get_components);
         const auto setter = value ? pinned(chemicals ? Owner::set_chemicals : Owner::set_components) : 0;
-        if (!getter || (value && !setter) || !pinned(Owner::party_table))
-            return owner_unavailable();
+        if (!getter || (value && !setter) || !pinned(Owner::party_table)) return owner_unavailable();
         if (bank) *bank = vm::at<int>(c.identity, 0x11ac) != 0;
         if (value) reinterpret_cast<void(__thiscall*)(uintptr_t, int)>(setter)(c.identity, *value);
         result = reinterpret_cast<int(__thiscall*)(uintptr_t)>(getter)(c.identity);
@@ -178,10 +179,9 @@ inline bool world_value(const Console04Context& c, bool cheat, uint32_t& result)
         const auto party = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t)>(get_party)(server);
         if (!party) return owner_unavailable();
         if (cheat) {
-            // 534600/53af20 serialize the byte at server internals +1f2f0
-            // (party table +23c), combined with the process indicator.
-            result = vm::at<uint8_t>(party, 0x23c) |
-                     (uint32_t(reinterpret_cast<uint8_t(__cdecl*)()>(fn)() != 0) << 1);
+            // 534600/53af20 serialize the byte at server internals +1f2f0 (party table +23c), combined with the process
+            // indicator.
+            result = vm::at<uint8_t>(party, 0x23c) | (uint32_t(reinterpret_cast<uint8_t(__cdecl*)()>(fn)() != 0) << 1);
         } else {
             result = reinterpret_cast<uint32_t(__thiscall*)(uintptr_t)>(fn)(party);
         }

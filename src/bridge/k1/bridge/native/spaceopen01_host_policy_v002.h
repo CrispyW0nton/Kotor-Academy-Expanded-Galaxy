@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include "spaceopen01_worlds_v001.h"
 #include "space_options_SBOPTION01_v001.h"
@@ -40,13 +40,11 @@ struct Plan {
     bool launch = false;
 };
 
-inline Plan plan(const Trip& trip)
-{
+inline Plan plan(const Trip& trip) {
     Plan result;
-    if (!travelenc01::encountersEnabled || !trip.options.kja_space_encounters_enabled() || !trip.exactProducer || !trip.ordinaryApprovedRoute ||
-        trip.storyLocked || !trip.visit || trip.partyLevel < 1 || trip.partyLevel > 50 ||
-        trip.cooldown < 0 || trip.misses < 0 || trip.misses > travelenc01::maxMisses ||
-        trip.mode != Mode::encounters ||
+    if (!travelenc01::encountersEnabled || !trip.options.kja_space_encounters_enabled() || !trip.exactProducer ||
+        !trip.ordinaryApprovedRoute || trip.storyLocked || !trip.visit || trip.partyLevel < 1 || trip.partyLevel > 50 ||
+        trip.cooldown < 0 || trip.misses < 0 || trip.misses > travelenc01::maxMisses || trip.mode != Mode::encounters ||
         (trip.campaign != Campaign::k1 && trip.campaign != Campaign::k2))
         return result;
     result.origin = world(trip.origin, trip.campaign);
@@ -55,15 +53,17 @@ inline Plan plan(const Trip& trip)
         std::strcmp(result.origin->id, "neutral") == 0 || std::strcmp(result.destination->id, "neutral") == 0)
         return {};
     // This candidate core always suppresses these as a safety net alongside the exact native branch gate.
-    for (const auto* restricted : {"endar", "taris", "hawk", "leviathan", "lehon", "starforge", "malachor", "peragus"}) {
-        if (std::strcmp(result.origin->id, restricted) == 0 ||
-            std::strcmp(result.destination->id, restricted) == 0) return {};
+    for (const auto* restricted :
+         {"endar", "taris", "hawk", "leviathan", "lehon", "starforge", "malachor", "peragus"}) {
+        if (std::strcmp(result.origin->id, restricted) == 0 || std::strcmp(result.destination->id, restricted) == 0)
+            return {};
     }
     if (trip.campaign == Campaign::k2) {
         if (!trip.k2BountyActive) return {};
         for (const auto* protectedWorld : {"dxun", "onderon"}) {
             if (std::strcmp(result.origin->id, protectedWorld) == 0 ||
-                std::strcmp(result.destination->id, protectedWorld) == 0) return {};
+                std::strcmp(result.destination->id, protectedWorld) == 0)
+                return {};
         }
     }
     if (trip.campaign == Campaign::k1 && !trip.atK1EligibleRoll) return {};
@@ -97,8 +97,7 @@ struct Outcome {
     int nextMisses = 0;
 };
 
-inline Outcome resolve(const Trip& trip, const Plan& accepted, Result result, int credited)
-{
+inline Outcome resolve(const Trip& trip, const Plan& accepted, Result result, int credited) {
     Outcome outcome{Result::aborted, Continuation::original, 0, trip.cooldown, trip.misses};
     if (result == Result::aborted || !accepted.launch || credited < 0 || credited > accepted.contact.count ||
         (result == Result::arrived && credited != accepted.contact.count) ||
@@ -112,17 +111,17 @@ inline Outcome resolve(const Trip& trip, const Plan& accepted, Result result, in
     else if (result == Result::destroyed)
         outcome.continuation = Continuation::reloadCheckpoint;
     if (travelenc01::rewardsEnabled && result == Result::arrived) {
-        if (trip.campaign == Campaign::k1) outcome.xp = accepted.hunter ? travelenc01::k1BossClearXP : 0;
-        else outcome.xp = accepted.hunter ? travelenc01::k2BossClearXP : credited * travelenc01::k2ClearXPPerFighter;
+        if (trip.campaign == Campaign::k1)
+            outcome.xp = accepted.hunter ? travelenc01::k1BossClearXP : 0;
+        else
+            outcome.xp = accepted.hunter ? travelenc01::k2BossClearXP : credited * travelenc01::k2ClearXPPerFighter;
     }
     return outcome;
 }
 
 // A quiet choice still needs a durable visit so duplicate callbacks cannot advance the counter.
-inline Outcome quiet(const Trip& trip, const Plan& accepted)
-{
-    return {Result::arrived,
-            trip.campaign == Campaign::k1 ? Continuation::k1Quiet : Continuation::original,
-            0, accepted.nextCooldown, accepted.nextMisses};
+inline Outcome quiet(const Trip& trip, const Plan& accepted) {
+    return {Result::arrived, trip.campaign == Campaign::k1 ? Continuation::k1Quiet : Continuation::original, 0,
+            accepted.nextCooldown, accepted.nextMisses};
 }
 } // namespace so01::host

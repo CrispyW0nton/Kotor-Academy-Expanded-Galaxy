@@ -1,33 +1,33 @@
 #pragma once
-// FPV05 (c007 F4): first-person presentation settings and the two-sided arm
+// (c007 F4): first-person presentation settings and the two-sided arm
 // draw state. Header-only, no native addresses, no GL calls: the bridge glue in
 // first_person_native_FPV05_v001.inl supplies the GL adapter. Additive to
 // first_person_presentation_FPV03_v001.h (kja_fpv03::projection is unchanged).
 #include <cstdint>
 #include <cmath>
 namespace kja_fpv05 {
-// Director decision V1 (2026-10-06): 90 degrees horizontal, A/B 95/85 between
 // runs through [kja] first_person_hfov. 0 keeps JA's incoming angle (cg_fov).
-// Other values clamp to kja_fpv03::projection's reviewed 80..105 range.
+
+
 constexpr int default_hfov = 90;
 struct Config {
     float hfov = float(default_hfov);
-    int hfov_key = -1;    // [kja] first_person_hfov as read (-1 = absent)
-    int legacy_key = -1;  // [kja] first_person_fov (candidate006, 95): reported, never applied
+    int hfov_key = -1; // [kja] first_person_hfov as read (-1 = absent)
+    int legacy_key = -1; // [kja] first_person_fov: reported, never applied
     bool two_sided = true; // [kja] first_person_two_sided_arms (only inside the FPV02 arms path)
 };
 inline Config config;
-// FPWEAP01/FPV09 (Claude 2026-10-09): `max` = [kja] first_person_hfov_max (default 105 = the v015 clamp exactly).
+// `max` = [kja] first_person_hfov_max.
 inline float hfov_setting(int key, int max = 105) {
     if (key < 0) return float(default_hfov);
     if (key == 0) return 0.f;
     return float(key < 80 ? 80 : (key > max ? max : key));
 }
-// GL_CULL_FACE off for ONE native draw pass while FPV02 has the torso masked:
+// GL_CULL_FACE off for ONE native draw pass while FPV02 has the torso masked.
 // the open shoulder/sleeve loops of LArm/RArm then show their inner faces
 // instead of the floor behind them. The state seen at begin is restored at the
 // SAME call frame's end, or on release when a pass never reached its end hook.
-// GL is a duck-typed adapter: current(), culling(), set_culling(bool).
+// GL is a duck-typed adapter: current, culling, set_culling(bool).
 struct TwoSided {
     uintptr_t frame = 0; bool restore = false;
     unsigned begins = 0, restores = 0, refusals = 0;

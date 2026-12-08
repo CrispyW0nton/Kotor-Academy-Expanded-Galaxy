@@ -75,7 +75,7 @@ bool slam270b_render(int i, uintptr_t gob, uint32_t frame, bool blocked) {
     if (afterFloor && lease.time(GetTickCount64()) - lease.track.floorSeconds > 3.f)
         return fail("post_contact_timeout");
     if (!afterFloor && (!clearanceStamp || GetTickCount() - clearanceStamp > kja_slam270b_wire::clearanceLifeMs)) {
-        if (body.slot < 0 || body.waitingForClearance) return false;  // allow the first paired clearance sample to arrive
+        if (body.slot < 0 || body.waitingForClearance) return false; // allow the first paired clearance sample to arrive
         return fail("clearance_expired");
     }
 

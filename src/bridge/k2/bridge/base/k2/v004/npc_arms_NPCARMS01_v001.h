@@ -3,7 +3,7 @@
 #include "droid_native_DROID01_v001.h"
 #include "blaster02_native_DUALBLAST03_v001.h"
 #include "../../protocol/kja_npc_ENEMY01_v002.h"
-// NPCARMS01: scalar lease only. All native arguments are re-resolved by render/release.
+// Scalar lease only. All native arguments are re-resolved by render/release.
 // The adapter seam lets offline tests exercise the SAME state machine with no retail calls.
 namespace kja_npc_arms {
 inline int family(const kja_npc_grant& g,bool single){

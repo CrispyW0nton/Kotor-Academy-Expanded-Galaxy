@@ -11,17 +11,17 @@ using Logger = void (*)(const char*, ...);
 inline Logger log = nullptr;
 inline Body (*lookup)(uint32_t) = nullptr;
 
-inline Body resolve(uint32_t id) { return lookup ? lookup(id) : Body{}; }
+inline Body resolve(uint32_t id) {
+    return lookup ? lookup(id) : Body{};
+}
 inline bool same_actor(const Body& a, const Body& b) {
-    return a.actor && a.actor == b.actor && a.id == b.id &&
-           a.generation == b.generation && a.area == b.area;
+    return a.actor && a.actor == b.actor && a.id == b.id && a.generation == b.generation && a.area == b.area;
 }
 inline bool same_client(const Body& a, const Body& b) {
     return same_actor(a, b) && a.client && a.client == b.client;
 }
 inline bool same_body(const Body& a, const Body& b) {
-    return same_client(a, b) && a.gob && a.gob == b.gob &&
-           a.root && a.root == b.root && a.model && a.model == b.model;
+    return same_client(a, b) && a.gob && a.gob == b.gob && a.root && a.root == b.root && a.model && a.model == b.model;
 }
 inline bool current(const Body& expected) {
     return same_body(expected, resolve(expected.id));
@@ -41,14 +41,26 @@ struct FrameScope {
     Trace previousTrace = trace;
     Body previousBody = contact;
     bool previousContact = inContact;
-    FrameScope() { trace = {}; contact = {}; inContact = false; }
-    ~FrameScope() { trace = previousTrace; contact = previousBody; inContact = previousContact; }
+    FrameScope() {
+        trace = {};
+        contact = {};
+        inContact = false;
+    }
+    ~FrameScope() {
+        trace = previousTrace;
+        contact = previousBody;
+        inContact = previousContact;
+    }
 };
 struct ContactScope {
     Trace previousTrace = trace;
     Body previousBody = contact;
     bool nested = inContact;
-    ContactScope() { trace = {}; contact = {}; inContact = true; }
+    ContactScope() {
+        trace = {};
+        contact = {};
+        inContact = true;
+    }
     ~ContactScope() {
         // Shared frame-tail milestones belong to the last confirmed top-level kill.
         if (nested || !trace.confirmed) trace = previousTrace;
@@ -66,8 +78,8 @@ inline bool reserveLine() {
 }
 inline void mark(const char* step) {
     if (reserveLine())
-        log("K2KILL364 step=%s target=%08x gen=%u seq=%u line=%u",
-            step, trace.id, trace.generation, trace.sequence, trace.lines);
+        log("K2KILL364 step=%s target=%08x gen=%u seq=%u line=%u", step, trace.id, trace.generation, trace.sequence,
+            trace.lines);
 }
 inline void confirmed(uint32_t id, uint32_t generation, uint32_t sequence) {
     if (!inContact || trace.confirmed) return;
@@ -76,12 +88,15 @@ inline void confirmed(uint32_t id, uint32_t generation, uint32_t sequence) {
 }
 inline void refused(const char* step, const Body& body, const char* reason) {
     if (inContact && trace.id == body.id && reserveLine())
-        log("K2KILL364 refuse step=%s target=%08x gen=%u seq=%u line=%u cause=%s",
-            step, trace.id, trace.generation, trace.sequence, trace.lines, reason);
+        log("K2KILL364 refuse step=%s target=%08x gen=%u seq=%u line=%u cause=%s", step, trace.id, trace.generation,
+            trace.sequence, trace.lines, reason);
 }
-template<class F> bool on_body(const Body& expected, const char* step, F operation) {
+template <class F> bool on_body(const Body& expected, const char* step, F operation) {
     __try {
-        if (current(expected)) { operation(); return true; }
+        if (current(expected)) {
+            operation();
+            return true;
+        }
         refused(step, expected, "body_changed");
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         refused(step, expected, "native_fault");

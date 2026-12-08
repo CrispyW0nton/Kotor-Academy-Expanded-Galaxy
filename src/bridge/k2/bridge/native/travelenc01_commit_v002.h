@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 
 namespace travelenc01 {
@@ -6,9 +6,7 @@ namespace travelenc01 {
 struct Key {
     unsigned long long checkpoint = 0;
     unsigned long long visit = 0;
-    bool operator==(const Key& other) const {
-        return checkpoint == other.checkpoint && visit == other.visit;
-    }
+    bool operator==(const Key& other) const { return checkpoint == other.checkpoint && visit == other.visit; }
 };
 
 enum class Route { original, k1RandomReturn, k1RandomLoss, k1Quiet, reloadCheckpoint, storySuccess };
@@ -34,14 +32,13 @@ struct Boundary {
     Status (*read)(void*, const Key&, Record&) = nullptr;
     // Durable compare-and-swap from parked to selected for the exact checkpoint/visit.
     bool (*select)(void*, const Key&, Effect) = nullptr;
-    // Reconcile selected effects with the game's save and pending action before applying.
-    // Mark committed only when the exact result is durable. Restore the complete checkpoint
-    // before retrying an ambiguous mutation. A deferred return must block another trip.
+    // Reconcile selected effects with the game's save and pending action before applying. Mark committed only when the
+    // exact result is durable. Restore the complete checkpoint before retrying an ambiguous mutation. A deferred return
+    // must block another trip.
     Commit (*reconcile)(void*, const Record&) = nullptr;
 };
 
-inline Commit finish(Boundary binding, const Key& key, Effect result)
-{
+inline Commit finish(Boundary binding, const Key& key, Effect result) {
     if (!key.checkpoint || !key.visit || !binding.read || !binding.select || !binding.reconcile)
         return Commit::deferred;
     Record record;

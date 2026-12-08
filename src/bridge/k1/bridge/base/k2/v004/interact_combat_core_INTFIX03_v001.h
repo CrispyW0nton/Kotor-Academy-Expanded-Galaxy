@@ -16,13 +16,13 @@ enum class Threat { unknown, clear, hostile };
 enum class Decision { release, already_clear, hostile, unknown, combat_action, native_hold, replaced };
 inline const char* decision_name(Decision d) {
     switch (d) {
-    case Decision::release: return "release";
-    case Decision::already_clear: return "already_clear";
-    case Decision::hostile: return "live_hostile";
-    case Decision::unknown: return "unverified";
-    case Decision::combat_action: return "queued_or_active_combat";
-    case Decision::native_hold: return "native_hold";
-    case Decision::replaced: return "combat_state_replaced";
+        case Decision::release: return "release";
+        case Decision::already_clear: return "already_clear";
+        case Decision::hostile: return "live_hostile";
+        case Decision::unknown: return "unverified";
+        case Decision::combat_action: return "queued_or_active_combat";
+        case Decision::native_hold: return "native_hold";
+        case Decision::replaced: return "combat_state_replaced";
     }
     return "unverified";
 }
@@ -52,8 +52,7 @@ struct Flourish {
     bool active = false, bridge = false, seen_anim = false;
 
     bool begin(const Scope& id, const Combat& before, const Combat& after, uint64_t now, bool body_route) {
-        if (active || !before.valid || before.raw || !after.valid || after.raw != 1 || after.mode != 2)
-            return false;
+        if (active || !before.valid || before.raw || !after.valid || after.raw != 1 || after.mode != 2) return false;
         *this = {id, Decision::release, after.timer, now, true, body_route, false};
         remember(before);
         return true;
@@ -62,21 +61,23 @@ struct Flourish {
     void remember(const Combat& c) {
         if (c.threat == Threat::hostile) keep = Decision::hostile;
         if (keep != Decision::release) return;
-        if (!c.valid || c.threat != Threat::clear) keep = Decision::unknown;
-        else if (!c.queue_safe) keep = Decision::combat_action;
-        else if (c.native_hold) keep = Decision::native_hold;
+        if (!c.valid || c.threat != Threat::clear)
+            keep = Decision::unknown;
+        else if (!c.queue_safe)
+            keep = Decision::combat_action;
+        else if (c.native_hold)
+            keep = Decision::native_hold;
     }
 
     void observe(const Combat& c) {
         remember(c);
-        if (keep == Decision::release && c.raw && (c.mode != 2 || c.timer > timer))
-            keep = Decision::replaced;
+        if (keep == Decision::release && c.raw && (c.mode != 2 || c.timer > timer)) keep = Decision::replaced;
         timer = c.timer;
     }
 };
 
-// Only confirmed non-combat queue operations can coexist with the reset. In
-// particular, an unknown opcode or a later action group retains native ownership.
+// Only confirmed non-combat queue operations can coexist with the reset. In particular, an unknown opcode or a later
+// action group retains native ownership.
 inline bool quiet_action(uint32_t op) {
     return op == 0x01 || op == 0x11 || op == 0x13 || op == 0x14 || op == 0x1e || op == 0x28;
 }
@@ -102,8 +103,10 @@ struct Retry {
         }
         saw_use = saw_use || same_use;
         if (approach && !stale_approach) {
-            if (saw_use && stale_combat) stale_approach = true;
-            else *this = {};
+            if (saw_use && stale_combat)
+                stale_approach = true;
+            else
+                *this = {};
         }
     }
     uint32_t take(const Scope& id, uint64_t now, bool marker_cleared) {
@@ -113,7 +116,7 @@ struct Retry {
     }
 };
 
-// Dispatch is synchronous. INT04 and its INT03 fallback read this serial around
-// the native callback so a veto cannot start an interaction hold.
+// Dispatch is synchronous. INT04 and its INT03 fallback read this serial around the native callback so a veto cannot
+// start an interaction hold.
 inline uint32_t use_veto_serial = 0;
 }

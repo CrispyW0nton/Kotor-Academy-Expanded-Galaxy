@@ -19,48 +19,63 @@ struct Vec {
 };
 
 inline double dot(Vec a, Vec b) {
-    return double(a.x)*b.x + double(a.y)*b.y + double(a.z)*b.z;
+    return double(a.x) * b.x + double(a.y) * b.y + double(a.z) * b.z;
 }
 
 inline bool inCone(Vec origin, Vec forward, Vec point, float range) {
-    const Vec delta{point.x-origin.x, point.y-origin.y, point.z-origin.z};
+    const Vec delta{point.x - origin.x, point.y - origin.y, point.z - origin.z};
     const double dist2 = dot(delta, delta);
     const double axis2 = dot(forward, forward);
     const double projection = dot(delta, forward);
-    return std::isfinite(range) && range > 0 && std::isfinite(dist2) &&
-           std::isfinite(axis2) && axis2 > 0 && dist2 > 0 && dist2 <= double(range)*range &&
-           projection > 0 && projection*projection >=
-               halfAngleCos*halfAngleCos*axis2*dist2;
+    return std::isfinite(range) && range > 0 && std::isfinite(dist2) && std::isfinite(axis2) && axis2 > 0 &&
+           dist2 > 0 && dist2 <= double(range) * range && projection > 0 &&
+           projection * projection >= halfAngleCos * halfAngleCos * axis2 * dist2;
 }
 
 enum class State { Idle, Wind, Spray, Stop };
 enum class Stop : std::uint32_t {
-    None, Release, WrongItem, Unequip, Load, Death, Knockdown, Grip,
-    Menu, Dialogue, Focus, Empty, Untrained, Classic, Refused, Timeout,
-    Authority, Pose, Transport
+    None,
+    Release,
+    WrongItem,
+    Unequip,
+    Load,
+    Death,
+    Knockdown,
+    Grip,
+    Menu,
+    Dialogue,
+    Focus,
+    Empty,
+    Untrained,
+    Classic,
+    Refused,
+    Timeout,
+    Authority,
+    Pose,
+    Transport
 };
 
 inline const char* reason(Stop stop) {
     switch (stop) {
-    case Stop::None: return "none";
-    case Stop::Release: return "release";
-    case Stop::WrongItem: return "wrong_item";
-    case Stop::Unequip: return "unequip";
-    case Stop::Load: return "load";
-    case Stop::Death: return "death";
-    case Stop::Knockdown: return "knockdown";
-    case Stop::Grip: return "grip";
-    case Stop::Menu: return "menu";
-    case Stop::Dialogue: return "dialogue";
-    case Stop::Focus: return "focus_loss";
-    case Stop::Empty: return "empty";
-    case Stop::Untrained: return "untrained";
-    case Stop::Classic: return "classic";
-    case Stop::Refused: return "refused";
-    case Stop::Timeout: return "payment_timeout";
-    case Stop::Authority: return "authority";
-    case Stop::Pose: return "pose";
-    case Stop::Transport: return "transport";
+        case Stop::None: return "none";
+        case Stop::Release: return "release";
+        case Stop::WrongItem: return "wrong_item";
+        case Stop::Unequip: return "unequip";
+        case Stop::Load: return "load";
+        case Stop::Death: return "death";
+        case Stop::Knockdown: return "knockdown";
+        case Stop::Grip: return "grip";
+        case Stop::Menu: return "menu";
+        case Stop::Dialogue: return "dialogue";
+        case Stop::Focus: return "focus_loss";
+        case Stop::Empty: return "empty";
+        case Stop::Untrained: return "untrained";
+        case Stop::Classic: return "classic";
+        case Stop::Refused: return "refused";
+        case Stop::Timeout: return "payment_timeout";
+        case Stop::Authority: return "authority";
+        case Stop::Pose: return "pose";
+        case Stop::Transport: return "transport";
     }
     return "invalid";
 }
@@ -73,8 +88,8 @@ struct Event {
     Stop stop = Stop::None;
 };
 
-// Call once per accepted command, and cancel on any authority/epoch boundary.
-// A payment token is unique within the adapter's identity. Zero means pending.
+// Call once per accepted command, and cancel on any authority/epoch boundary. A payment token is unique within the
+// adapter's identity. Zero means pending.
 struct Channel {
     State state = State::Idle;
     Stop stopped = Stop::None;
@@ -91,8 +106,7 @@ struct Channel {
         return event;
     }
 
-    Event step(std::uint32_t now, bool pressed, bool held, Stop gate,
-               std::uint32_t receipt = 0, bool last = false,
+    Event step(std::uint32_t now, bool pressed, bool held, Stop gate, std::uint32_t receipt = 0, bool last = false,
                bool sustained = true, Stop refusal = Stop::None) {
         if (state == State::Stop) {
             if (!pressed) return {};
@@ -110,14 +124,13 @@ struct Channel {
             return event;
         }
         if (gate != Stop::None) return cancel(gate);
-        if (now-lastClock > 0x7fffffffu) return cancel(Stop::Load);
+        if (now - lastClock > 0x7fffffffu) return cancel(Stop::Load);
         lastClock = now;
         if (state == State::Wind) {
-            if (!held && (charge || (!firstTap && now-askedAt >= tickMs)))
-                return cancel(Stop::Release);
+            if (!held && (charge || (!firstTap && now - askedAt >= tickMs))) return cancel(Stop::Release);
             if (!held) firstTap = true;
             if (refusal != Stop::None) return cancel(refusal);
-            if (now-askedAt >= paymentTimeoutMs) return cancel(Stop::Timeout);
+            if (now - askedAt >= paymentTimeoutMs) return cancel(Stop::Timeout);
             if (!receipt || receipt == charge) return {};
             const bool opening = charge == 0;
             state = State::Spray;
@@ -127,9 +140,9 @@ struct Channel {
             lastCharge = last;
             return {false, opening, true};
         }
-        if (firstTap) return now-paidAt >= tapMs ? cancel(Stop::Release) : Event{};
+        if (firstTap) return now - paidAt >= tapMs ? cancel(Stop::Release) : Event{};
         if (!held) return cancel(Stop::Release);
-        const auto elapsed = now-paidAt;
+        const auto elapsed = now - paidAt;
         if (elapsed >= chargeMs) {
             if (lastCharge) return cancel(Stop::Empty);
             if (!sustained) return cancel(Stop::Release);
@@ -142,10 +155,9 @@ struct Channel {
         const unsigned index = elapsed / tickMs;
         if (index < nextTick) return {};
         // A late frame can sample only the current cone. Never replay missed ticks.
-        nextTick = index+1;
+        nextTick = index + 1;
         return {false, false, true, index};
     }
-
 };
 
 struct Victim {
@@ -163,10 +175,9 @@ struct Victims {
         for (auto& entry : entries) entry = {};
     }
 
-    Victim* claim(std::uint32_t token, std::uint32_t id,
-                  std::uint32_t generation, unsigned tick) {
-        if (!token || token != charge || !id || id == 0x7f000000u ||
-            !generation || tick >= ticksPerCharge) return nullptr;
+    Victim* claim(std::uint32_t token, std::uint32_t id, std::uint32_t generation, unsigned tick) {
+        if (!token || token != charge || !id || id == 0x7f000000u || !generation || tick >= ticksPerCharge)
+            return nullptr;
         Victim* free = nullptr;
         for (auto& victim : entries) {
             if (!victim.id) {
@@ -178,14 +189,13 @@ struct Victims {
                 return &victim;
             }
         }
-        if (free) *free = {id,generation,1u << tick};
+        if (free) *free = {id, generation, 1u << tick};
         return free;
     }
 };
 
 constexpr unsigned damageAt(unsigned total, unsigned tick) {
-    return tick < ticksPerCharge
-        ? total*(tick+1)/ticksPerCharge - total*tick/ticksPerCharge : 0;
+    return tick < ticksPerCharge ? total * (tick + 1) / ticksPerCharge - total * tick / ticksPerCharge : 0;
 }
 
 } // namespace flamelive273

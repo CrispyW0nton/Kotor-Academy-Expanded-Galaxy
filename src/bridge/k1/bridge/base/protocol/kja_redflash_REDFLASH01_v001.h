@@ -1,4 +1,4 @@
-// REDFLASH01 v001. Single-threaded JKA combat policy. No renderer, VM, or wire dependency.
+// Single-threaded JKA combat policy. No renderer, VM, or wire dependency.
 #pragma once
 #include <cmath>
 #include <cstdint>
@@ -25,11 +25,15 @@ constexpr Tick KnockMs[] = {2000, 2500, 2000, 2500, 2000, 2000, 2500};
 static_assert(sizeof(MaxHpPercent) / sizeof(*MaxHpPercent) == unsigned(Family::Count));
 static_assert(sizeof(KnockMs) / sizeof(*KnockMs) == unsigned(Family::Count));
 
-struct Vec { float x = 0, y = 0, z = 0; };
+struct Vec {
+    float x = 0, y = 0, z = 0;
+};
 inline bool finite(Vec v) {
     return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
 }
-inline float clamp(float x, float low, float high) { return x < low ? low : x > high ? high : x; }
+inline float clamp(float x, float low, float high) {
+    return x < low ? low : x > high ? high : x;
+}
 
 struct Actor {
     std::uint32_t id = 0, generation = 0;
@@ -45,8 +49,8 @@ struct Key {
                attacker.id != target.id;
     }
     bool operator==(const Key& b) const {
-        return epoch == b.epoch && owner == b.owner && clip == b.clip && move == b.move &&
-               serial == b.serial && attacker == b.attacker && target == b.target;
+        return epoch == b.epoch && owner == b.owner && clip == b.clip && move == b.move && serial == b.serial &&
+               attacker == b.attacker && target == b.target;
     }
 };
 
@@ -56,27 +60,28 @@ struct Shape {
     Vec a{}, b{};
     float radius = 0, bottom = 0, top = 0; // Closed footprint and absolute Z band.
 };
-struct Body { Vec feet{}; float radius = 0, height = 0; };
+struct Body {
+    Vec feet{};
+    float radius = 0, height = 0;
+};
 inline bool shape_ok(const Shape& s) {
-    return unsigned(s.kind) <= unsigned(ShapeKind::Authored) && finite(s.a) && finite(s.b) &&
-           std::isfinite(s.radius) && s.radius > 0 && std::isfinite(s.bottom) &&
-           std::isfinite(s.top) && s.top > s.bottom;
+    return unsigned(s.kind) <= unsigned(ShapeKind::Authored) && finite(s.a) && finite(s.b) && std::isfinite(s.radius) &&
+           s.radius > 0 && std::isfinite(s.bottom) && std::isfinite(s.top) && s.top > s.bottom;
 }
 inline bool body_ok(const Body& b) {
-    return finite(b.feet) && std::isfinite(b.height) && std::isfinite(b.radius) &&
-           b.height > 0 && b.radius > 0;
+    return finite(b.feet) && std::isfinite(b.height) && std::isfinite(b.radius) && b.height > 0 && b.radius > 0;
 }
 inline Vec nearest(const Shape& s, Vec p) {
     if (s.kind == ShapeKind::Disc) return s.a;
     const float dx = s.b.x - s.a.x, dy = s.b.y - s.a.y;
     const float side2 = dx * dx + dy * dy;
-    const float t = side2 > 0
-        ? clamp(((p.x - s.a.x) * dx + (p.y - s.a.y) * dy) / side2, 0.0f, 1.0f) : 0.0f;
+    const float t = side2 > 0 ? clamp(((p.x - s.a.x) * dx + (p.y - s.a.y) * dy) / side2, 0.0f, 1.0f) : 0.0f;
     return {s.a.x + t * dx, s.a.y + t * dy, s.a.z};
 }
 inline bool contains(const Shape& s, const Body& b) {
-    if (!shape_ok(s) || !body_ok(b) || s.kind == ShapeKind::Authored ||
-        b.feet.z > s.top || b.feet.z + b.height < s.bottom) return false;
+    if (!shape_ok(s) || !body_ok(b) || s.kind == ShapeKind::Authored || b.feet.z > s.top ||
+        b.feet.z + b.height < s.bottom)
+        return false;
     const Vec q = nearest(s, b.feet);
     const float dx = b.feet.x - q.x, dy = b.feet.y - q.y, r = s.radius + b.radius;
     return dx * dx + dy * dy <= r * r;
@@ -144,7 +149,10 @@ struct Result {
     unsigned hp_lost = 0;
     bool down_observed = false;
 };
-struct Receipt { unsigned count = 0; Result victims[Victims]{}; };
+struct Receipt {
+    unsigned count = 0;
+    Result victims[Victims]{};
+};
 enum class Event : std::uint8_t { Warning, Clear, Evade, Hit, KnockRefused, HostRefused };
 struct Events {
     void* ctx = nullptr;
@@ -175,13 +183,13 @@ class Service {
 public:
     bool begin(const Begin& move, Tick now, bool lane_live, const Events& events) {
         const unsigned difficulty = unsigned(move.difficulty);
-        if (!lane_live || !events.notify || !events.enqueue || pending_ || stage_ ||
-            !move.key.valid() || (epoch_ && move.key.epoch != epoch_) ||
-            move.key.serial <= last_serial_ || difficulty >= sizeof(MinLeadMs) / sizeof(*MinLeadMs) ||
-            unsigned(move.family) >= unsigned(Family::Count) || move.lead_ms < MinLeadMs[difficulty] ||
-            move.lead_ms > MaxLeadMs || !shape_ok(move.shape) || !finite(move.emitter) ||
-            !std::isfinite(move.bounds_radius) || move.bounds_radius <= 0 ||
-            cooling(move.key.target, now)) return false;
+        if (!lane_live || !events.notify || !events.enqueue || pending_ || stage_ || !move.key.valid() ||
+            (epoch_ && move.key.epoch != epoch_) || move.key.serial <= last_serial_ ||
+            difficulty >= sizeof(MinLeadMs) / sizeof(*MinLeadMs) || unsigned(move.family) >= unsigned(Family::Count) ||
+            move.lead_ms < MinLeadMs[difficulty] || move.lead_ms > MaxLeadMs || !shape_ok(move.shape) ||
+            !finite(move.emitter) || !std::isfinite(move.bounds_radius) || move.bounds_radius <= 0 ||
+            cooling(move.key.target, now))
+            return false;
         epoch_ = move.key.epoch;
         last_serial_ = move.key.serial;
         move_ = move;
@@ -209,9 +217,8 @@ public:
 
     Decision resolve(const Contact& contact, Tick now, const Events& events) {
         if (!stage_ || !(contact.key == move_.key)) return Decision::Ignore;
-        if (!contact.qualified || !contact.count || contact.count > Victims ||
-            contact.targets[0].companion || !(contact.targets[0].actor == contact.key.target) ||
-            now < armed_at_ || contact.marker_ms < 0 ||
+        if (!contact.qualified || !contact.count || contact.count > Victims || contact.targets[0].companion ||
+            !(contact.targets[0].actor == contact.key.target) || now < armed_at_ || contact.marker_ms < 0 ||
             contact.phase_before_ms >= contact.marker_ms || contact.phase_after_ms < contact.marker_ms)
             return Decision::Ignore;
         const Tick elapsed = now - armed_at_;
@@ -233,25 +240,25 @@ public:
             const Target& target = contact.targets[i];
             if (i && !target.companion) continue;
             if (!target.current || !target.actor.valid() || !body_ok(target.body) ||
-                target.actor.id == contact.key.attacker.id || target.guard.blocks_hit() ||
-                cooling(target.actor, now)) continue;
+                target.actor.id == contact.key.attacker.id || target.guard.blocks_hit() || cooling(target.actor, now))
+                continue;
             bool repeated = false;
             for (unsigned j = 0; j < i; ++j)
                 if (target.actor.id == contact.targets[j].actor.id) repeated = true;
             if (repeated) continue;
-            const bool inside = move_.shape.kind == ShapeKind::Authored
-                ? target.overlap : contains(move_.shape, target.body);
-            const bool grace = target.dash_edge && target.dash_started >= armed_at_ &&
-                target.dash_started <= now && now - target.dash_started <= DashGraceMs &&
-                std::isfinite(target.dash_travel) && target.dash_travel >= DashDistance;
+            const bool inside =
+                move_.shape.kind == ShapeKind::Authored ? target.overlap : contains(move_.shape, target.body);
+            const bool grace = target.dash_edge && target.dash_started >= armed_at_ && target.dash_started <= now &&
+                               now - target.dash_started <= DashGraceMs && std::isfinite(target.dash_travel) &&
+                               target.dash_travel >= DashDistance;
             if (!inside || !target.line_clear || grace) {
                 if (!i) primary_evaded = true;
                 continue;
             }
             const unsigned percent = MaxHpPercent[family];
             request.victims[request.count++] = {
-                target.actor, target.companion ? (percent * CompanionPercent + 50u) / 100u : percent,
-                KnockMs[family], target.companion || target.guard.lesson || target.guard.hp_floor};
+                target.actor, target.companion ? (percent * CompanionPercent + 50u) / 100u : percent, KnockMs[family],
+                target.companion || target.guard.lesson || target.guard.hp_floor};
         }
         stage_ = false;
         if (events.notify) events.notify(events.ctx, Event::Clear, move_);
@@ -267,21 +274,20 @@ public:
     }
 
     bool acknowledge(const Key& key, const Receipt& receipt, Tick now, const Events& events) {
-        if (!pending_ || !(key == request_.key) || now > request_.expires ||
-            receipt.count != request_.count) return false;
+        if (!pending_ || !(key == request_.key) || now > request_.expires || receipt.count != request_.count)
+            return false;
         for (unsigned i = 0; i < receipt.count; ++i) {
             const Result& result = receipt.victims[i];
-            if (!(result.actor == request_.victims[i].target) ||
-                unsigned(result.applied) > unsigned(Applied::Killed) ||
+            if (!(result.actor == request_.victims[i].target) || unsigned(result.applied) > unsigned(Applied::Killed) ||
                 (result.applied == Applied::Refused && (result.hp_lost || result.down_observed)) ||
                 (result.applied != Applied::Refused && !result.hp_lost) ||
-                (result.applied == Applied::Killed && result.down_observed)) return false;
+                (result.applied == Applied::Killed && result.down_observed))
+                return false;
         }
         pending_ = false;
         for (unsigned i = 0; i < receipt.count; ++i) {
             const Result& result = receipt.victims[i];
-            if (result.applied != Applied::Refused && events.notify)
-                events.notify(events.ctx, Event::Hit, move_);
+            if (result.applied != Applied::Refused && events.notify) events.notify(events.ctx, Event::Hit, move_);
             if (result.down_observed) {
                 remember(result.actor, now + KnockCooldownMs);
             } else if (result.applied == Applied::Damaged && events.notify) {
@@ -294,7 +300,7 @@ public:
 
     void tick(Tick now, bool lane_live, const Events& events) {
         const bool timed_out = (stage_ && now >= armed_at_ && now - armed_at_ > move_.lead_ms + PhaseSlackMs) ||
-            (pending_ && now > request_.expires);
+                               (pending_ && now > request_.expires);
         if (!lane_live || timed_out) cancel(move_.key, events);
     }
     bool pending() const { return pending_; }
@@ -304,15 +310,22 @@ public:
     }
 
 private:
-    struct Lockout { Actor target{}; Tick until = 0; };
+    struct Lockout {
+        Actor target{};
+        Tick until = 0;
+    };
     bool cooling(Actor actor, Tick now) const {
-        for (const Lockout& entry : locks_) if (entry.target == actor && now < entry.until) return true;
+        for (const Lockout& entry : locks_)
+            if (entry.target == actor && now < entry.until) return true;
         return false;
     }
     void remember(Actor actor, Tick until) {
         Lockout* slot = &locks_[0];
         for (Lockout& entry : locks_) {
-            if (entry.target == actor) { slot = &entry; break; }
+            if (entry.target == actor) {
+                slot = &entry;
+                break;
+            }
             if (entry.until < slot->until) slot = &entry;
         }
         *slot = {actor, until};

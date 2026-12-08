@@ -19,11 +19,13 @@ inline bool available() {
     return enabled && native_enabled && GetCurrentThreadId() == game_thread;
 }
 
-inline Scope scope(const Native& n) { return {n.pid, n.area, module_rt.epoch}; }
+inline Scope scope(const Native& n) {
+    return {n.pid, n.area, module_rt.epoch};
+}
 inline bool scene_ok(const kja_script::Sample& scene, bool allow_approach = false) {
-    return !scene.fault && !scene.no_world && !scene.loading && !scene.movie && !scene.stunt &&
-        !scene.cutscene && !scene.server_dialogue && !scene.client_dialogue && !scene.party &&
-        !scene.pause && !scene.gui && (allow_approach || !scene.approach) && !devcon_capture();
+    return !scene.fault && !scene.no_world && !scene.loading && !scene.movie && !scene.stunt && !scene.cutscene &&
+           !scene.server_dialogue && !scene.client_dialogue && !scene.party && !scene.pause && !scene.gui &&
+           (allow_approach || !scene.approach) && !devcon_capture();
 }
 
 struct Queue {
@@ -52,9 +54,8 @@ inline Queue queue(uintptr_t actor) {
     return q;
 }
 
-// Read CB01's native inputs directly. The published CB01 list is unavailable
-// in Classic and during a K2 interaction lease. Absence from that list alone
-// is insufficient, including when hitbox construction skipped a creature.
+// Read CB01's native inputs directly. The published CB01 list is unavailable in Classic and during a K2 interaction
+// lease. Absence from that list alone is insufficient, including when hitbox construction skipped a creature.
 inline Threat threat(const Native& n) {
     const auto area = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t)>(0x5453c0)(n.player);
     const auto origin = field<kja_vec3>(n.player, 0x94);
@@ -72,8 +73,8 @@ inline Threat threat(const Native& n) {
         const auto id = field<uint32_t>(ids, unsigned(i) * 4);
         if (id == n.pid) continue;
         const auto c = kja_cb_native::creature(n.srv, id);
-        if (!c || field<uint32_t>(c, 0x90) != n.area || kja_cb_native::hp(c) <= 0 ||
-            kja_companion_native::member(id)) continue;
+        if (!c || field<uint32_t>(c, 0x90) != n.area || kja_cb_native::hp(c) <= 0 || kja_companion_native::member(id))
+            continue;
         const auto point = field<kja_vec3>(c, 0x94);
         const bool directed = id == attack_target || id == round_target || id == last_target;
         if (!kja_cb::finite(point)) {
@@ -81,7 +82,7 @@ inline Threat threat(const Native& n) {
             continue;
         }
         const float x = point.x - origin.x, y = point.y - origin.y, z = point.z - origin.z;
-        if ((directed || x*x + y*y + z*z <= radius*radius) && kja_cb_native::is_enemy(n.srv, id, n.pid))
+        if ((directed || x * x + y * y + z * z <= radius * radius) && kja_cb_native::is_enemy(n.srv, id, n.pid))
             return Threat::hostile;
     }
     return uncertain ? Threat::unknown : Threat::clear;
@@ -110,15 +111,18 @@ inline Sample read(bool inspect_threat) {
         s.state.native_hold = field<int>(actor, 0x528) != 0;
         s.state.threat = inspect_threat ? threat(s.n) : Threat::unknown;
         s.state.valid = true;
-    } __except(EXCEPTION_EXECUTE_HANDLER) {
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
         s.state.valid = false;
     }
     return s;
 }
 
 inline bool bytes(uintptr_t address, const uint8_t* expected, size_t count) {
-    __try { return memcmp(reinterpret_cast<const void*>(address), expected, count) == 0; }
-    __except(EXCEPTION_EXECUTE_HANDLER) { return false; }
+    __try {
+        return memcmp(reinterpret_cast<const void*>(address), expected, count) == 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
 }
 
 inline bool reset(const Sample& s) {
@@ -127,7 +131,7 @@ inline bool reset(const Sample& s) {
         // 0x00569320 uses the same native reset, preserving the combat subtype.
         reinterpret_cast<SetCombat>(combat_entry)(s.n.player, 0, char(s.state.mode), 0);
         if (field<uint32_t>(s.n.player, 0x520) == 0) return true;
-    } __except(EXCEPTION_EXECUTE_HANDLER) {}
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
     reset_fault = true;
     log("INTFIX03 native reset failed readback; combat release disabled");
     return false;
@@ -141,8 +145,7 @@ inline void start(const Sample& before, bool body_route, bool started) {
         return;
     }
     const auto after = read(false);
-    if (before.id == after.id)
-        flourish_state.begin(after.id, before.state, after.state, GetTickCount64(), body_route);
+    if (before.id == after.id) flourish_state.begin(after.id, before.state, after.state, GetTickCount64(), body_route);
 }
 
 inline void __fastcall stock_hook(uintptr_t self, uintptr_t) {
@@ -168,10 +171,10 @@ inline void tick_flourish(const kja_script::Sample& scene) {
     if (!flourish_state.active || !available()) return;
     const auto now = GetTickCount64();
     if (!host.foreground || !scene_ok(scene)) {
-        // A paused or unfocused flourish can still finish on return to gameplay.
-        // Loading, dialogue and actor changes invalidate ownership.
-        if (scene.loading || scene.no_world || scene.fault || scene.cutscene || scene.stunt ||
-            scene.movie || scene.server_dialogue || scene.client_dialogue || scene.party) {
+        // A paused or unfocused flourish can still finish on return to gameplay. Loading, dialogue and actor changes
+        // invalidate ownership.
+        if (scene.loading || scene.no_world || scene.fault || scene.cutscene || scene.stunt || scene.movie ||
+            scene.server_dialogue || scene.client_dialogue || scene.party) {
             log("INTFIX03 flourish combat kept reason=scene_or_load actor=%08x", flourish_state.scope.actor);
             flourish_state = {};
         }
@@ -202,21 +205,21 @@ inline void tick_flourish(const kja_script::Sample& scene) {
 inline void tell_busy(uint32_t actor, uint32_t target) {
     constexpr auto message = "You cannot use this while in combat.";
     kja_testkit_native::Vm vm;
-    const bool sent = kja_testkit_native::open(vm) == kja_testkit_native::Open::ok &&
-        kja_kit01_native::qualified(vm) && kja_kit01_native::message(vm, actor, message);
+    const bool sent = kja_testkit_native::open(vm) == kja_testkit_native::Open::ok && kja_kit01_native::qualified(vm) &&
+                      kja_kit01_native::message(vm, actor, message);
     if (!sent) {
         strcpy_s(kja_doorbash::banner.text, message);
         kja_doorbash::banner.until = GetTickCount64() + kja_doorbash::cfg.show_ms;
     }
-    log("INTFIX03 use blocked reason=live_hostile actor=%08x target=%08x message=%s",
-        actor, target, sent ? "k2" : "hud");
+    log("INTFIX03 use blocked reason=live_hostile actor=%08x target=%08x message=%s", actor, target,
+        sent ? "k2" : "hud");
 }
 
 inline bool script_placeable(const Native& n, uint32_t target) {
     kja_interact01::Placeable info;
     uintptr_t placeable = 0;
-    return kja_interact01::read_placeable(n.srv, target, n.area, info, placeable) &&
-        info.useable && info.has_onused && !info.trapped && !info.locked && !info.has_inventory;
+    return kja_interact01::read_placeable(n.srv, target, n.area, info, placeable) && info.useable && info.has_onused &&
+           !info.trapped && !info.locked && !info.has_inventory;
 }
 
 inline bool before_use(uintptr_t self) {
@@ -236,20 +239,23 @@ inline bool before_use(uintptr_t self) {
                     return false;
                 }
                 const bool protected_flourish = flourish_state.active && flourish_state.scope == current.id &&
-                    flourish_state.keep != Decision::release;
+                                                flourish_state.keep != Decision::release;
                 if (decision == Decision::release && !protected_flourish && reset(current)) {
-                    log("INTFIX03 use combat released actor=%08x target=%08x route=%s",
-                        current.id.actor, target, control.active ? "live" : "k2");
+                    log("INTFIX03 use combat released actor=%08x target=%08x route=%s", current.id.actor, target,
+                        control.active ? "live" : "k2");
                 } else {
                     log("INTFIX03 use combat kept reason=%s actor=%08x target=%08x",
-                        protected_flourish ? decision_name(flourish_state.keep) :
-                        decision == Decision::release ? "native_reset_unavailable" : decision_name(decision),
+                        protected_flourish              ? decision_name(flourish_state.keep)
+                        : decision == Decision::release ? "native_reset_unavailable"
+                                                        : decision_name(decision),
                         current.id.actor, target);
                 }
             }
         }
         if (script_placeable(basic.n, target)) retry_state.begin(basic.id, target, GetTickCount64(), control.active);
-    } __except(EXCEPTION_EXECUTE_HANDLER) { retry_state = {}; }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        retry_state = {};
+    }
     return true;
 }
 
@@ -266,12 +272,11 @@ inline void observe_use(const kja_script::Sample& scene) {
     const auto s = read(true);
     const auto decision = decide(s.state);
     const bool matches = s.actions.use == retry_state.target;
-    const bool protected_flourish = flourish_state.active && flourish_state.scope == s.id &&
-        flourish_state.keep != Decision::release;
+    const bool protected_flourish =
+        flourish_state.active && flourish_state.scope == s.id && flourish_state.keep != Decision::release;
     const bool safe = s.state.valid && s.state.queue_safe && !s.state.native_hold && s.state.threat == Threat::clear &&
-        !protected_flourish && !s.actions.another_use && (matches || s.actions.use == none);
-    retry_state.observe(s.id, GetTickCount64(), true, scene.approach,
-        matches, safe, decision == Decision::release);
+                      !protected_flourish && !s.actions.another_use && (matches || s.actions.use == none);
+    retry_state.observe(s.id, GetTickCount64(), true, scene.approach, matches, safe, decision == Decision::release);
 }
 
 inline void retry_after_clear(const kja_script::Sample& scene) {
@@ -283,14 +288,15 @@ inline void retry_after_clear(const kja_script::Sample& scene) {
     __try {
         const auto decision = decide(s.state);
         if (!scene_ok(scene) || s.state.threat != Threat::clear || !s.state.queue_safe ||
-            (decision != Decision::already_clear && decision != Decision::release) ||
-            !script_placeable(s.n, target)) return;
+            (decision != Decision::already_clear && decision != Decision::release) || !script_placeable(s.n, target))
+            return;
         kja_int03::Candidate candidate;
         const auto client_object = kja_int03::candidate(s.n, target, kja_int03::cfg.range_m, candidate);
         const auto self = client_object ? kja_int03::vcast(client_object, kja_int03::slot_as_placeable) : 0;
         using InRange = uint32_t(__thiscall*)(uintptr_t, uint32_t, float, uint32_t, uint32_t);
         if (!self || candidate.kind != kja_int03::Kind::placeable ||
-            !reinterpret_cast<InRange>(range_entry)(s.n.player, target, 0.f, 0, 0)) return;
+            !reinterpret_cast<InRange>(range_entry)(s.n.player, target, 0.f, 0, 0))
+            return;
         if (decision == Decision::release && !reset(s)) return;
         // 0x00841ce0 ignores its two stack arguments. Bypass the wrapper so
         // replay cannot arm another retry, then use the same Live hold policy.
@@ -303,9 +309,9 @@ inline void retry_after_clear(const kja_script::Sample& scene) {
             kja_int04_flow::state.cls = kja_int04::Cls::use;
             kja_interact01::live_begin(target, candidate.kind, 0x00841ce0, true, now, pos);
         }
-        log("INTFIX03 use retry dispatched actor=%08x target=%08x route=%s attempt=1",
-            s.id.actor, target, live ? "live" : "k2");
-    } __except(EXCEPTION_EXECUTE_HANDLER) {
+        log("INTFIX03 use retry dispatched actor=%08x target=%08x route=%s attempt=1", s.id.actor, target,
+            live ? "live" : "k2");
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
         log("INTFIX03 use retry fault target=%08x attempt=1", target);
     }
 }
@@ -322,13 +328,14 @@ inline bool write_site(const kja_headtex_native::HookSite& site, bool restore) {
 
 inline bool install() {
     using namespace kja_headtex_native;
-    HookSite use_site{0x00841ce0, 6, {0x55,0x8b,0xec,0x83,0xec,0x14}, {}};
-    HookSite stock_site{0x0079f430, 6, {0x55,0x8b,0xec,0x83,0xec,0x40}, {}};
-    constexpr uint8_t combat_sig[] = {0x55,0x8b,0xec,0x6a,0xff,0x68,0xd0,0x10,0x95,0x00};
-    constexpr uint8_t range_sig[] = {0x55,0x8b,0xec,0x81,0xec,0x84,0x00,0x00,0x00};
+    HookSite use_site{0x00841ce0, 6, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x14}, {}};
+    HookSite stock_site{0x0079f430, 6, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x40}, {}};
+    constexpr uint8_t combat_sig[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68, 0xd0, 0x10, 0x95, 0x00};
+    constexpr uint8_t range_sig[] = {0x55, 0x8b, 0xec, 0x81, 0xec, 0x84, 0x00, 0x00, 0x00};
     if (!bytes(combat_entry, combat_sig, sizeof combat_sig) || !bytes(range_entry, range_sig, sizeof range_sig) ||
         !bytes(use_site.address, use_site.before, use_site.size) ||
-        !bytes(stock_site.address, stock_site.before, stock_site.size)) return false;
+        !bytes(stock_site.address, stock_site.before, stock_site.size))
+        return false;
     auto* use_trampoline = make_trampoline(use_site);
     auto* stock_trampoline = make_trampoline(stock_site);
     if (!use_trampoline || !stock_trampoline) {

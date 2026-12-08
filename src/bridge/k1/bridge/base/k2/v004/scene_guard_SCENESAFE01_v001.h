@@ -4,8 +4,13 @@
 
 namespace kja_scene_safe {
 enum Signal : uint32_t {
-    pending = 1u, dialogue = 2u, cutscene = 4u, stunt = 8u, movie = 16u,
-    scripted_actor = 32u, consumer = 64u
+    pending = 1u,
+    dialogue = 2u,
+    cutscene = 4u,
+    stunt = 8u,
+    movie = 16u,
+    scripted_actor = 32u,
+    consumer = 64u
 };
 enum class Cause { none, disabled, transition, scene, entry, settling };
 
@@ -36,11 +41,12 @@ struct Guard {
     uint32_t signals = 0;
     bool have_visit = false, clearing = false, reported_watchdog = false, had_owner = false;
 
-    Cause world_cause(uint64_t now,uint64_t entry_grace) const {
-        return !have_visit ? Cause::transition
-            : signals ? Cause::scene
-            : now - entry_at < entry_grace ? Cause::entry
-            : clearing && now - clear_at < settle_ms ? Cause::settling : Cause::none;
+    Cause world_cause(uint64_t now, uint64_t entry_grace) const {
+        return !have_visit                              ? Cause::transition
+               : signals                                ? Cause::scene
+               : now - entry_at < entry_grace           ? Cause::entry
+               : clearing && now - clear_at < settle_ms ? Cause::settling
+                                                        : Cause::none;
     }
 
     Decision update(const Sample& s) {
@@ -64,10 +70,10 @@ struct Guard {
         }
         signals = s.signals;
         had_owner = s.owned;
-        const bool stalled = s.world_ready && s.owned && signals && !reported_watchdog
-            && s.now - progress_at >= watchdog_ms;
+        const bool stalled =
+            s.world_ready && s.owned && signals && !reported_watchdog && s.now - progress_at >= watchdog_ms;
         if (stalled) reported_watchdog = true;
-        const Cause cause = s.requested ? world_cause(s.now,s.entry_grace) : Cause::disabled;
+        const Cause cause = s.requested ? world_cause(s.now, s.entry_grace) : Cause::disabled;
         decision = {cause, cause != Cause::none && s.owned, stalled};
         return decision;
     }

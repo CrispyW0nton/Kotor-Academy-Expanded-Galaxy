@@ -26,13 +26,13 @@ struct Watchdog {
 
     bool step(const ApproachSample& sample, uint64_t now, Ages& ages) {
         ages = {};
-        if (!sample.eligible || !std::isfinite(sample.feet[0]) ||
-            !std::isfinite(sample.feet[1]) || !std::isfinite(sample.feet[2])) {
+        if (!sample.eligible || !std::isfinite(sample.feet[0]) || !std::isfinite(sample.feet[1]) ||
+            !std::isfinite(sample.feet[2])) {
             *this = {};
             return false;
         }
-        if (!origin.eligible || origin.actor != sample.actor || origin.area != sample.area ||
-            now < last || now - last > max_sample_gap_ms) {
+        if (!origin.eligible || origin.actor != sample.actor || origin.area != sample.area || now < last ||
+            now - last > max_sample_gap_ms) {
             *this = {};
             origin = sample;
             approach_since = now;
@@ -48,19 +48,17 @@ struct Watchdog {
         const float dy = sample.feet[1] - origin.feet[1];
         const float dz = sample.feet[2] - origin.feet[2];
         if (!empty_frames) empty_since = now;
-        if (!empty_frames || dx*dx + dy*dy + dz*dz >= still_radius_sq) {
+        if (!empty_frames || dx * dx + dy * dy + dz * dz >= still_radius_sq) {
             origin = sample;
             still_since = now;
         }
         ++empty_frames;
         ages = {now - approach_since, now - empty_since, now - still_since, empty_frames};
-        return ages.empty_ms >= stale_ms && ages.still_ms >= stale_ms &&
-            ages.empty_frames >= stale_frames;
+        return ages.empty_ms >= stale_ms && ages.still_ms >= stale_ms && ages.empty_frames >= stale_frames;
     }
 };
 
-inline bool owns_saber(bool requested, bool active, bool ja_owner, bool classic_cursor,
-                      bool native_scene) {
+inline bool owns_saber(bool requested, bool active, bool ja_owner, bool classic_cursor, bool native_scene) {
     return requested && active && ja_owner && !classic_cursor && !native_scene;
 }
 }

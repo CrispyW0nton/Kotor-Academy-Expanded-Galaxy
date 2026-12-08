@@ -67,7 +67,7 @@ void contextAt(bool gate, uint64_t now) {
     if (changed) {
         if (context.actor != current.actor || context.area != current.area ||
             context.epoch != current.epoch || context.body != current.body) {
-            // WRIST355: a new JKA session or area keeps the chosen kind; validSelection drops it when it is not owned.
+            // A new JKA session or area keeps the chosen kind; validSelection drops it when it is not owned.
             if (context.actor != current.actor) grenade01_selected = 0;
             grenade01_nrows = 0;
             grenade01_note[0] = 0;
@@ -146,7 +146,7 @@ void handle(input::Edge e) {
     switch (e.event) {
     case input::Event::show_aim: {
         const int row=grenade01_index(input::flame);
-        // ROUND35: the hold sprays only when the flame projector or the stun beam is the selected row (rockets aim on hold).
+        // The hold sprays only when the flame projector or the stun beam is the selected row (rockets aim on hold).
         const bool flameSel=grenade01_selected==input::flame && row>=0;
         const bool stunSel=grenade01_selected==input::stun && bhgear02_host::stun361(context.body);
         if (!chargedThrow361 && (flameSel || stunSel)) {
@@ -199,7 +199,7 @@ void handle(input::Edge e) {
         // A complete held gesture can arrive between presentation ticks.
         if (!chargedThrow361 && e.event==input::Event::aimed_fire &&
             ((grenade01_selected==input::flame && grenade01_index(input::flame)>=0) ||
-             (grenade01_selected==input::stun && bhgear02_host::stun361(context.body)))) { armed=0; return; } // ROUND35
+             (grenade01_selected==input::stun && bhgear02_host::stun361(context.body)))) { armed=0; return; }
         if (!armed && hint[0]) grenade01_toast(hint,1600);
         if (!fire.spell && armed) {
             fire = {armed,e.event == input::Event::aimed_fire,e.when,e.held,{},false};
@@ -415,7 +415,8 @@ void grenade01_fire_unsafe(const ordnance_host::Fire& fired) {
         return;
     }
     if (input::hostedRocket(row.spell) && row.property==1) { grenade01_toast("Reloading",1600); return; }
-    if (row.spell == input::stun) { bhgear02_host::fireStun361(context.body); return; } // WRISTALL355
+    if (row.spell == input::stun) { bhgear02_host::fireStun361(context.body); return; }
+    if (row.spell == input::bolt57) { bhgear02_host::fireBolt57(context.body); return; }
     if (row.spell == input::flame) return; // Only a held edge can reach FLAMELIVE273.
     if (input::hostedRocket(row.spell)) {
         const bool offered = fired.aimValid && bhgear02_host::ordnance243_release(
@@ -465,7 +466,7 @@ void grenade01_fire(const ordnance_host::Fire& shot) {
 void grenade01_frame(const kja_script::Sample& scene) {
     using namespace ordnance_host;
     if (GetCurrentThreadId() != game_thread) return;
-    grenpad53_dik_now = grenade01_cfg.on ? grenade01_cfg.dik : 0; // GRENPAD53: the pad presses this key (LT + RB)
+    grenpad53_dik_now = grenade01_cfg.on ? grenade01_cfg.dik : 0; // The pad presses this key (LT + RB)
     const int grenpad53_take = int(InterlockedExchange(&grenpad53_step,0));
     if (!grenade01_cfg.on) {
         contextAt(customFlameKey && ordnance243_gate(scene,true),GetTickCount64());
@@ -480,7 +481,7 @@ void grenade01_frame(const kja_script::Sample& scene) {
         grenade01_scan();
         if (keyboard.picker()) highlight = input::validSelection(grenade01_rows,grenade01_nrows,highlight);
     }
-    if (grenpad53_take && !keyboard.picker() && !keyboard.g) { // GRENPAD53: previous / next ordnance row without the picker
+    if (grenpad53_take && !keyboard.picker() && !keyboard.g) { // Previous / next ordnance row without the picker
         grenade01_scan();
         if (grenade01_nrows > 0) {
             const int cur = std::max(0,grenade01_index(grenade01_selected));

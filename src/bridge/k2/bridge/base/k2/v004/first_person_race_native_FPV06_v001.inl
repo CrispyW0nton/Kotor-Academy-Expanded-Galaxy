@@ -27,7 +27,7 @@ struct Fpv06Reader {
         __try{kja_fpv03::Identity current{};if(!fpv03_identity(current))return false;
             if((required_gob&&current.gob!=required_gob)||(required_module&&current.module!=required_module))return false;
             const auto scene=*reinterpret_cast<uintptr_t*>(current.gob+0x94);
-            // FPANIM02 (Claude 2026-11-07): same defect FP1 had (fixed in h26e): client +0x90 = CSWCObject fade-state bytes (0x0101),
+            // Same defect FP1 had (fixed in h26e): client +0x90 = CSWCObject fade-state bytes (0x0101).
             // never the server area id; compare the server player area (kja_int03::native) instead. FPV06 is off by default.
             if(!scene||scene!=*reinterpret_cast<uintptr_t*>(KJA_FPV06_SCENE_ADDRESS))return false;
             {kja_int03::Native server{};if(!kja_int03::native(server)||(server.area&0x7fffffffu)!=(current.area&0x7fffffffu))return false;}
@@ -62,7 +62,7 @@ struct Fpv06Reader {
            cache.gob!=c.owner.gob||cache.model!=c.owner.model||cache.root!=c.owner.root||
            cache.generation!=c.owner.generation)return false;
         // The fresh full graph/rest walk above plus every cache handle below is
-        // stronger than calling cache.identity() again (which repeats hashing/allocation per leaf).
+        // stronger than calling cache.identity again (which repeats hashing/allocation per leaf).
         for(unsigned i=0;i<s.count;++i){const auto& h=cache.h[i];const auto& p=s.nodes[i].part;
             if(h.part!=p.address||h.node!=p.node||h.parent!=p.parent||h.children!=p.children||h.count!=p.count)return false;}
         return true;

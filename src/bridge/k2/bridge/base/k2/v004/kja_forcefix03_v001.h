@@ -87,7 +87,7 @@ public:
         return true;
     }
 
-    // launch revalidates the live thrower and the traced lane. Preserve the paid
+    // launch revalidates the live thrower and the traced feature. Preserve the paid
     // payload and launch from the current hand sample while playing release.
     template<class Launch>
     bool release(const ProjectileKey& current,uint64_t now,Launch launch) {

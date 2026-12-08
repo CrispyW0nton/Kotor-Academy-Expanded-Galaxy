@@ -1,7 +1,6 @@
-// SPDX-License-Identifier: GPL-2.0-only
-// SHOOTBASH53: optional VFX01 v003 impact extension. VFX01 v002 owns the
-// original event and its presentation. The companion slot is valid only
-// for the same VFX02 session, epoch and projectile.
+//  SPDX-License-Identifier: GPL-2.0-only
+//  original event and its presentation. The companion slot is valid only
+//  for the same VFX02 session, epoch and projectile.
 #pragma once
 #include <windows.h>
 #include <cstdint>
@@ -12,7 +11,7 @@ constexpr char name[] = "Local\\EGTEST01_v002.KotorJABridge.vfx03";
 constexpr uint32_t magic = 0x33584656u, version = 3u, capacity = 128;
 enum Kind : uint32_t { none = 0, door = 1, placeable = 2 };
 
-#pragma pack(push,8)
+#pragma pack(push, 8)
 struct Hit {
     volatile uint32_t seq;
     uint32_t projectile;
@@ -57,21 +56,22 @@ struct Mapping {
         if (n >= sizeof suffix) return false;
         for (DWORD i = 0; i < n; ++i) {
             const char c = suffix[i];
-            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                  (c >= '0' && c <= '9') || c == '_')) return false;
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_')) return false;
         }
         if (n) {
             strcat_s(full, ".");
             strcat_s(full, suffix);
         }
-        handle = creator
-            ? CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Shared), full)
-            : OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, full);
+        handle = creator ? CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Shared), full)
+                         : OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, full);
         if (!handle) return false;
         const bool made = creator && GetLastError() != ERROR_ALREADY_EXISTS;
 #if defined(CreateFileMappingA)
-        switch08::ipc::map_slot(handle, data, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Shared),
-            "kja_vfx_VFX01_v003.h", [this, creator] { next_open = 0; return open(creator); });
+        switch08::ipc::map_slot(handle, data, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Shared), "kja_vfx_VFX01_v003.h",
+                                [this, creator] {
+                                    next_open = 0;
+                                    return open(creator);
+                                });
 #else
         data = static_cast<Shared*>(MapViewOfFile(handle, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Shared)));
 #endif
@@ -112,7 +112,7 @@ struct Mapping {
         const uint32_t seq = (slot.seq + 1u) | 1u;
         InterlockedExchange(reinterpret_cast<volatile LONG*>(&slot.seq), LONG(seq));
         std::memcpy(reinterpret_cast<char*>(&slot) + sizeof slot.seq,
-            reinterpret_cast<const char*>(&hit) + sizeof hit.seq, sizeof hit - sizeof hit.seq);
+                    reinterpret_cast<const char*>(&hit) + sizeof hit.seq, sizeof hit - sizeof hit.seq);
         InterlockedExchange(reinterpret_cast<volatile LONG*>(&slot.seq), LONG(seq + 1u));
     }
 };

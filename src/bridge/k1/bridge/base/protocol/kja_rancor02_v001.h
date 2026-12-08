@@ -7,7 +7,7 @@
 namespace kja_r2 {
 enum State : uint32_t { Free, Hold, Bite, Eat, Throw, Drop, Releasing };
 enum Flags : uint32_t { Enabled=1, Paused=2, Jaw=4, Launch=8, Pinned=16, Clear=32, Landed=64, Escape=128 };
-// Values are adaptation defaults, not measurements of the new retargeted clips. See REPORT.
+// Values are adaptation defaults, not measurements of the new retargeted clips.
 #define R2_NUMBERS(X) \
  X(grab_chance,.5f,0,1) X(hand_radius_m,2.444444f,.1f,8) X(jaw_radius_m,2.777778f,.1f,8) \
  X(grab_mid_height_m,1.777778f,0,10) X(grab_hi_height_m,3.555556f,0,15) \

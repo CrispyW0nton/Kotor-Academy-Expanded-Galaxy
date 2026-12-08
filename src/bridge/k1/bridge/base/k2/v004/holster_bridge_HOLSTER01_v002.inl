@@ -14,19 +14,19 @@ kja_holster01::TRS holster01_trs[2];
 struct Holster01Refusal {uintptr_t body=0;uint32_t revision=0;kja_holster01::Stow stow=kja_holster01::Stow::none;char model[33]{};};
 Holster01Refusal holster01_refused[2];
 char holster01_logged_stow[2][200]{},holster01_logged_place[2][96]{};
-uint8_t holster01_vis[2]={1,1};          // our root Part's visible byte at create (restored by the duplicate guard)
+uint8_t holster01_vis[2]={1,1}; // our root Part's visible byte at create (restored by the duplicate guard)
 bool holster01_dup_hidden[2]={false,false},holster01_receipt_done[2]={false,false},holster01_ident_logged=false;
 bool holster01_fault_logged=false,holster01_guard_logged=false;
 wchar_t holster01_label[64]=L"Draw or holster weapon";
 unsigned holster01_dism_releases=0;
-bool holster01_owned(uintptr_t gob){return mdjet13s1::owned(gob)||holster13s1::owned(gob)||(holster01_reg.owned(gob)&&holster01_io.ours(gob));} // registry + creation identity (v002)
+bool holster01_owned(uintptr_t gob){return mdjet13s1::owned(gob)||holster13s1::owned(gob)||(holster01_reg.owned(gob)&&holster01_io.ours(gob));} // registry + creation identity
 
-// ---------------------------------------------------------------------------------------------------------- hidden hands
+// hidden hands
 // A hidden root is touched again only while it is still attached under its recorded parent, that parent is the live body or
 // attached directly under it, and its root identity (Gob, model, Part, Node) is unchanged: never follow a saved pointer.
 bool holster01_still_attached(uintptr_t body,const Holster01Hidden& e){
     if(!body||body!=holster01_hidden_body||!e.parent)return false;
-    if(e.parent!=body&&!holster01_io.listed(body,e.parent))return false; // v002: the parent is checked under the live body first
+    if(e.parent!=body&&!holster01_io.listed(body,e.parent))return false; // The parent is checked under the live body first
     if(!holster01_io.listed(e.parent,e.r.gob))return false;
     const auto now=kja_holster01_native::root(e.r.gob);return now.part&&now.same(e.r);
 }
@@ -68,8 +68,8 @@ void holster01_hide_sync(uintptr_t body,const kja_holster01_native::Graph& g,con
     if(changed)log("HOLSTER01 hand_hidden gobs=%u right=%d left=%d",holster01_hidden_count,int(want[0]),int(want[1]));
 }
 
-// ---------------------------------------------------------------------------------------------------------- release paths
-// The controlled creature's own posed body Gob only (gob_from on the client creature), never cam_player_body()'s pause /
+// release paths
+// The controlled creature's own posed body Gob only (gob_from on the client creature), never cam_player_body's pause /
 // continuity fallbacks: a fallback Gob must never make a record look replaced.
 uintptr_t holster01_body_now(){
     __try{const uintptr_t app=*reinterpret_cast<uintptr_t*>(0xa1b4a4);const uintptr_t client=app?*reinterpret_cast<uintptr_t*>(app+4):0;
@@ -90,9 +90,9 @@ void holster01_release_all(const char* why){
     holster01_logged_stow[0][0]=holster01_logged_stow[1][0]=0;
 }
 
-// ---------------------------------------------------------------------------------------------------------- DISM interplay
-// A cut on the player's body (party kills, a corpse query) is evaluated only after every holster Gob of the player is gone,
-// so DISM04's attachment_safe() sees exactly K2's own attachments. Enemies never carry: their cuts are untouched.
+// DISM interplay
+// A cut on the player's body (party kills, a corpse query) is evaluated only after every holster Gob of the player is gone.
+// so DISM04's attachment_safe sees exactly K2's own attachments. Enemies never carry: their cuts are untouched.
 decltype(combat_stream.visual_cut) holster01_prev_visual_cut=nullptr;
 decltype(combat_stream.visual_cut_weapon) holster01_prev_visual_cut_weapon=nullptr;
 decltype(combat_stream.resolve_cut_query) holster01_prev_resolve_cut_query=nullptr;
@@ -118,7 +118,7 @@ unsigned holster01_wrap_cuts(){
     return n;
 }
 
-// ---------------------------------------------------------------------------------------------------------- configure
+// configure
 bool holster01_place_key(const wchar_t* ini,const wchar_t* key,kja_holster01::Place6& p){
     wchar_t text[128]{};GetPrivateProfileStringW(L"kja",key,L"",text,128,ini);if(!text[0])return true;
     double v[6]{};if(swscanf_s(text,L"%lf,%lf,%lf,%lf,%lf,%lf",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5])!=6)return false;
@@ -133,7 +133,7 @@ void holster01_configure(const wchar_t* ini){
     c.rows=GetPrivateProfileIntW(L"kja",L"holster01_sockets",1,ini)!=0;
     c.gui_release=GetPrivateProfileIntW(L"kja",L"holster01_gui_release",1,ini)!=0;
     c.dism_release=GetPrivateProfileIntW(L"kja",L"holster01_dism_release",1,ini)!=0;
-    c.pair=GetPrivateProfileIntW(L"kja",L"holster01_pair",1,ini)!=0; // v002: two hands carried together or not at all
+    c.pair=GetPrivateProfileIntW(L"kja",L"holster01_pair",1,ini)!=0; // Two hands carried together or not at all
     c.saber_away_ms=(std::min)(2000u,UINT(GetPrivateProfileIntW(L"kja",L"holster01_saber_away_ms",400,ini)));
     c.gun_away_ms=(std::min)(2000u,UINT(GetPrivateProfileIntW(L"kja",L"holster01_gun_away_ms",200,ini)));
     c.melee_away_ms=(std::min)(2000u,UINT(GetPrivateProfileIntW(L"kja",L"holster01_melee_away_ms",0,ini)));
@@ -153,12 +153,12 @@ void holster01_configure(const wchar_t* ini){
         kja_holster01_native::context.exact?"exact":"refused",holster01_label);
 }
 
-// ---------------------------------------------------------------------------------------------------------- frame
+// frame
 bool holster01_dead_raw(uint32_t id){
     __try{const auto srv=kja_cb_native::server();const auto c=srv?kja_cb_native::creature(srv,id):0;return c&&kja_cb_native::hp(c)<=0;}
     __except(EXCEPTION_EXECUTE_HANDLER){return false;}
 }
-// gui = scripted.gui||scripted.party (a K2 GUI panel or the party screen); a player pause is NOT a GUI (v002).
+// gui = scripted.gui||scripted.party (a K2 GUI panel or the party screen); a player pause is NOT a GUI.
 void holster01_tick(const kja_ja_block* j,bool item_hiding,bool loading,bool no_world,bool gui){
     if(holster13s1::enabled){holster13s1::tick(j,loading,no_world);return;} // 0 is the unchanged 13s body
     namespace hc=kja_holster01;namespace hn=kja_holster01_native;
@@ -170,9 +170,9 @@ void holster01_tick(const kja_ja_block* j,bool item_hiding,bool loading,bool no_
             log("HOLSTER01 fault: native call refused or faulted (io_faults=%u); holster feature off for this session, K2 hand weapons restored",holster01_io.faults);}
         return;
     }
-    if(no_world){holster01_forget_all("torn");return;}          // the engine frees the scene and its Gobs: no native calls
+    if(no_world){holster01_forget_all("torn");return;} // the engine frees the scene and its Gobs: no native calls
     const uint32_t why=host.scripted_reason;
-    if(loading||why==KJA_SCRIPT_LOADING)return;                  // hold: identities are re-validated when the area is back
+    if(loading||why==KJA_SCRIPT_LOADING)return; // hold: identities are re-validated when the area is back
     if(cfg.dism_release&&holster01_wrap_cuts())log("HOLSTER01 dism_guard rewrapped (a CB01 cut entry point was reassigned)");
     if(!holster01_guard_logged&&hn::context.thread){holster01_guard_logged=true;log("HOLSTER01 guard gob_bytes=%d (SABER01 code-byte guard, factory 0x462320)",int(hn::guard()));}
     const uintptr_t body=holster01_body_now();
@@ -180,14 +180,14 @@ void holster01_tick(const kja_ja_block* j,bool item_hiding,bool loading,bool no_
     const bool guard_ok=hn::guard();
     const bool owner_ok=owner&&owner!=KJA_ITEM_NONE;
     // Party switch: the previous controlled body is still in the area; release on it (listed-checked), restore its hands.
-    // v002: only for a valid new player id (a transient invalid id holds, it never releases and re-creates).
+    // Only for a valid new player id (a transient invalid id holds, it never releases and re-creates).
     if(owner_ok)for(unsigned h=0;h<2;++h)if(holster01_reg.rec[h].child&&holster01_reg.rec[h].owner!=owner){
         const uintptr_t old=holster01_reg.rec[h].body;const uint32_t old_owner=holster01_reg.rec[h].owner;holster01_reg.release(h,old);
         if(holster01_hidden_body==old)holster01_unhide(old,"party_switch");
         log("HOLSTER01 release reason=party_switch slot=%c old=%08x new=%08x",h?'l':'r',old_owner,owner);}
-    if(!body||!owner_ok)return;                                  // no posed body this frame: hold, nothing forgotten or written
+    if(!body||!owner_ok)return; // no posed body this frame: hold, nothing forgotten or written
     hn::Graph g{};const bool graph_ok=hn::graph(body,g);
-    holster01_reg.validate(body);                                // appearance change / replaced body: forgotten, no native call
+    holster01_reg.validate(body); // appearance change / replaced body: forgotten, no native call
     if(holster01_hidden_count&&holster01_hidden_body!=body){holster01_hidden_count=0;holster01_hidden_body=0;}
     hc::Frame f{};
     f.enabled=true;
@@ -195,7 +195,7 @@ void holster01_tick(const kja_ja_block* j,bool item_hiding,bool loading,bool no_
         &&kja_valid_loadout(&polled_equipment)&&body&&graph_ok&&hn::body_ok(body);
     f.drawn=input02_drawn;
     f.first_person=fpv08_fp_on()||fpv01_render||(j&&control.active&&!(j->flags&KJA_JA_THIRD_PERSON));
-    f.gui=gui||why==KJA_SCRIPT_GUI||why==KJA_SCRIPT_PARTY;      // v002: host.gui also counted a player pause and the F6 console
+    f.gui=gui||why==KJA_SCRIPT_GUI||why==KJA_SCRIPT_PARTY; // Host.gui also counted a player pause and the F6 console
     f.paused=host.paused||why==KJA_SCRIPT_PAUSE;
     f.scripted=why==KJA_SCRIPT_SERVER_DIALOGUE||why==KJA_SCRIPT_CLIENT_DIALOGUE||why==KJA_SCRIPT_CUTSCENE||why==KJA_SCRIPT_STUNT
         ||why==KJA_SCRIPT_MOVIE||why==KJA_SCRIPT_RESUME||why==KJA_SCRIPT_READ_FAULT||(why==KJA_SCRIPT_CLASSIC&&!item_hiding);
@@ -232,7 +232,7 @@ void holster01_tick(const kja_ja_block* j,bool item_hiding,bool loading,bool no_
         const auto& ref=holster01_refused[h];
         if(in[h].socket_ok&&ref.body&&ref.body==body&&ref.revision==polled_equipment.revision&&ref.stow==stow[h]&&hc::ieq(ref.model,item_model[h])){in[h].socket_ok=false;refusal[h]="latched";}
     }
-    // Pair rule (v002): a stowable weapon that cannot be carried keeps the other hand's weapon in hand too.
+    // Pair rule: a stowable weapon that cannot be carried keeps the other hand's weapon in hand too.
     hc::pair_rule(cfg,in,stow);
     const char* partner_why[2]={refusal[1],refusal[0]};
     // Pass 2 (per hand): decision, then keep / create / release our Gob.
@@ -262,7 +262,7 @@ void holster01_tick(const kja_ja_block* j,bool item_hiding,bool loading,bool no_
             log("HOLSTER01 release slot=%c reason=%s native_calls=%u",h?'l':'r',d[h].reason,holster01_reg.native_calls-calls);holster01_logged_stow[h][0]=0;
         }
     }
-    // Pair rule, same frame (v002): a holster Gob refused now takes the partner back to the hand before anything renders.
+    // Pair rule, same frame: a holster Gob refused now takes the partner back to the hand before anything renders.
     if(cfg.pair)for(unsigned h=0;h<2;++h){const unsigned o=1-h;
         if(!tried[h]||shown[h]||res[h]==hc::Result::faulted||!shown[o])continue;
         const unsigned calls=holster01_reg.native_calls;holster01_reg.release(o,body);shown[o]=false;
@@ -272,7 +272,7 @@ void holster01_tick(const kja_ja_block* j,bool item_hiding,bool loading,bool no_
         holster01_logged_stow[o][0]=0;
     }
     for(unsigned h=0;h<2;++h){
-        want_hide[h]=d[h].hide_hand&&shown[h];   // never hide K2's hand Gob unless our holster Gob really exists
+        want_hide[h]=d[h].hide_hand&&shown[h]; // never hide K2's hand Gob unless our holster Gob really exists
         char place[96];sprintf_s(place,"slot=%c where=%s reason=%s fp=%d hide_hand=%d",h?'l':'r',hc::where_name(d[h].where),d[h].reason,int(f.first_person),int(want_hide[h]));
         if(strcmp(place,holster01_logged_place[h])){strcpy_s(holster01_logged_place[h],place);
             const bool pair=!strcmp(d[h].reason,"pair");char why[64];
@@ -286,9 +286,9 @@ void holster01_tick(const kja_ja_block* j,bool item_hiding,bool loading,bool no_
 }
 // Render time (KjaPoseBeforeSkin, after native Animate, before the Parts draw): re-assert the third-person hand hide and our
 // root Part TRS. Never in first person (FPV01 owns visibility there), never on a Gob that left the live body or is not ours.
-// v002 duplicate guard: in a third-person render our Gob of a slot shows only while that slot's K2 hand Gob is in the hidden
 // set (first person decided in the tick but the frame rendered third person: the hand weapon shows, the holster does not).
-// v002 receipt: once per slot, the measured world distance of our root Part from its hook Part vs the socket translation.
+
+
 void holster01_receipt(unsigned h,uintptr_t gob,uintptr_t body){
     holster01_receipt_done[h]=true;
     const auto& rec=holster01_reg.rec[h];float pr[3]{},ph[3]{};uintptr_t hook=0;

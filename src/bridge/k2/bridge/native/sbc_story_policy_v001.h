@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include "travelenc01_commit_v002.h"
 
@@ -12,15 +12,13 @@ struct Proof {
     bool retryStartsAtOpening = false;
     bool peerEndsBeforeRetailContinuation = false;
 
-    bool ready(Seam expected) const
-    {
-        return seam == expected && precedingSceneComplete && successContinuationRetained &&
-            retryStartsAtOpening && peerEndsBeforeRetailContinuation;
+    bool ready(Seam expected) const {
+        return seam == expected && precedingSceneComplete && successContinuationRetained && retryStartsAtOpening &&
+               peerEndsBeforeRetailContinuation;
     }
 };
 
-inline travelenc01::Effect retry(int cooldown = 0, int misses = 0)
-{
-    return {travelenc01::Route::reloadCheckpoint,0,cooldown,misses};
+inline travelenc01::Effect retry(int cooldown = 0, int misses = 0) {
+    return {travelenc01::Route::reloadCheckpoint, 0, cooldown, misses};
 }
 } // namespace sbcCutscene01

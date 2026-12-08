@@ -25,13 +25,12 @@ struct Gate {
         return true;
     }
 
-    bool take(uint32_t cast, uint32_t born, uint32_t stamp, uint32_t now,
-              float nx, float ny, float nz) {
+    bool take(uint32_t cast, uint32_t born, uint32_t stamp, uint32_t now, float nx, float ny, float nz) {
         const float length_squared = nx * nx + ny * ny + nz * nz;
-        if (!player || !cast || (last_cast && int32_t(cast - last_cast) <= 0) ||
-            int32_t(born - boundary) <= 0 || now - stamp >= max_sample_ms ||
-            !std::isfinite(length_squared) || length_squared < .81f ||
-            length_squared > 1.21f || nz < .35f) return false;
+        if (!player || !cast || (last_cast && int32_t(cast - last_cast) <= 0) || int32_t(born - boundary) <= 0 ||
+            now - stamp >= max_sample_ms || !std::isfinite(length_squared) || length_squared < .81f ||
+            length_squared > 1.21f || nz < .35f)
+            return false;
         last_cast = cast;
         return true;
     }

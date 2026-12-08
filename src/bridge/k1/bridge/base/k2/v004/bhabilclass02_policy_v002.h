@@ -4,8 +4,13 @@
 namespace kja_bhabil02 {
 constexpr uint32_t invalid = 0x7f000000u;
 constexpr unsigned hook = 2, flame = 3, bolt = 4, rocket = 5, hkRocket = 6, hkFlame = 7;
-constexpr bool native_hk(unsigned ability) { return ability==hkRocket || ability==hkFlame; }
-constexpr uint32_t bit(unsigned ability) { return 1u << ability; }
+constexpr unsigned hkStun = 8; // The HK utility's retail stun ray (116) in Classic
+constexpr bool native_hk(unsigned ability) {
+    return ability == hkRocket || ability == hkFlame || ability == hkStun;
+}
+constexpr uint32_t bit(unsigned ability) {
+    return 1u << ability;
+}
 
 constexpr bool in_range(unsigned ability, float range) {
     switch (ability) {
@@ -15,6 +20,7 @@ constexpr bool in_range(unsigned ability, float range) {
         case rocket: return range >= 5.f && range <= 11.f;
         case hkFlame: return range >= 2.f && range <= 3.f;
         case hkRocket: return range >= 8.f && range <= 12.f;
+        case hkStun: return range >= 1.5f && range <= 4.5f; // (fireStun361 reach 4.5 m)
         default: return false;
     }
 }
@@ -35,15 +41,16 @@ struct Cast {
     }
 };
 
-constexpr float distance2(float x, float y, float z) { return x*x + y*y + z*z; }
+constexpr float distance2(float x, float y, float z) {
+    return x * x + y * y + z * z;
+}
 
 inline bool clear_party_rocket(float dx, float dy, float dz, float x, float y, float z) {
     const float d = distance2(dx, dy, dz);
     if (!(d >= 64.f && d <= 144.f)) return false;
-    const float u = (x*dx + y*dy + z*dz) / d;
+    const float u = (x * dx + y * dy + z * dz) / d;
     const float t = u < 0.f ? 0.f : u > 1.f ? 1.f : u;
     // Reserve a wider envelope at the victim for the native explosive spell.
-    return distance2(x-dx, y-dy, z-dz) > 16.f &&
-           distance2(x-t*dx, y-t*dy, z-t*dz) > 2.25f;
+    return distance2(x - dx, y - dy, z - dz) > 16.f && distance2(x - t * dx, y - t * dy, z - t * dz) > 2.25f;
 }
 }

@@ -9,7 +9,7 @@
 #include "first_person_gates_FPSKIN02_v001.h"
 kja_fp1_gate::EventLog fp1_event_log,fpfix_pack_log;
 inline bool fp1_enabled(){return kja_fpv03p::level>0;}
-// FPANIM02 (Claude 2026-11-07, CCFIX02/FPANIM02): [kja] fp_flourish_body_arms (default 1; 0 = h26e) and fp1_detail_log (default 1).
+// [kja] fp_flourish_body_arms (default 1; 0 = h26e) and fp1_detail_log (default 1).
 namespace kja_fpanim02 {
 inline bool configured=false,flourish_body_arms=true,detail_log=true;
 inline uint32_t entry_epoch=0;inline bool entry_refused=false,entry_recovered=false;inline const char* entry_first="";inline unsigned entry_refusals=0;
@@ -58,7 +58,7 @@ struct Fp1Reader {
         __try{kja_fpv03::Identity current{};if(!(warming?fp365_identity(current,gob_o1,gob_o2):fpv03_identity(current)))return false;
             if((required_gob&&current.gob!=required_gob)||(required_module&&current.module!=required_module))return false;
             const auto scene=*reinterpret_cast<uintptr_t*>(current.gob+0x94);
-            // h26e (Claude, Nov 6; CCFIX02/FPANIM01 v003 finding): the area term compared the CLIENT creature +0x90 dword (CSWCObject
+            // h26e: the area term compared the CLIENT creature +0x90 dword (CSWCObject
             // fade-state bytes, 0x0101) with the SERVER area id (1), so FP1 never claimed a draw pass on any body. Use the server
             // player creature area (kja_int03::native, the read TARGET02/INT03 use).
             if(!scene||scene!=*reinterpret_cast<uintptr_t*>(KJA_FPV06_SCENE_ADDRESS))return false;
@@ -87,13 +87,13 @@ struct Fp1Reader {
                 pack_reason="derived_pose_map_missing_or_different";return false;
             }
         }else{
-        // BLASTER13J: these exact compiled bodies also work when the optional
+        // These exact compiled bodies also work when the optional
         // Pack is absent, as their former FPUNI-derived route already did.
         if(!kja_appear::active()||(!kja_appear::pack.ready&&kja_blaster13j::find(b.model)!=&b)){pack_reason="no_record";return false;}
         if(verified_body!=&b||verified_generation!=kja_appear::pack.generation||!kja_appear::pack.ready){
         const auto* record=kja_appear::pack.find(b.model);
         const kja_pose::Map* exact=record?&record->map:nullptr;
-        // BLASTER13J: only the two measured legacy rows may use their exact
+        // Only the two measured legacy rows may use their exact
         // compiled map, already selected by APPEAR01 before its Pack.
         // No family/fallback map or guessed donor is admitted.
         if(!record&&kja_blaster13j::find(b.model)==&b){
@@ -122,7 +122,7 @@ struct Fp1Reader {
             stage=ok?kja_fp1_gate::Stage::admitted:kja_fp1_gate::Stage::pause;return ok;}
         const auto& cache=pose_stream.cache;
         const auto right=polled_equipment.right.weapon_class;
-        // FPANIM02: a confirmed native body flourish also owns the arms for a ranged loadout (h26e: !ranged only -> blaster flourish invisible in FP).
+        // A confirmed native body flourish also owns the arms for a ranged loadout (h26e: !ranged only -> blaster flourish invisible in FP).
         const bool body_family=(!kja_fp4::ranged(right)||kja_fpanim02::flourish_body_arms)&&(polled_equipment.flags&KJA_EQUIP_VALID);
         const bool native_flourish=flourish_direct.active&&flourish_direct.player==polled_equipment.player_id&&
             flourish_direct.revision==polled_equipment.revision&&
@@ -136,7 +136,7 @@ struct Fp1Reader {
         stage=kja_fp1_gate::pose(true,true,true,false,layout_ok,identity);
         if(stage!=kja_fp1_gate::Stage::admitted)return false;
         // The fresh full graph/rest walk above plus every cache handle below is
-        // stronger than calling cache.identity() again (which repeats hashing/allocation per leaf).
+        // stronger than calling cache.identity again (which repeats hashing/allocation per leaf).
         for(unsigned i=0;i<s.count;++i){const auto& h=cache.h[i];const auto& p=s.nodes[i].part;
             if(h.part!=p.address||h.node!=p.node||h.parent!=p.parent||h.children!=p.children||h.count!=p.count){stage=kja_fp1_gate::Stage::cache_handles;return false;}}
         handles_ok=true;return true;
@@ -225,7 +225,7 @@ void fp1_note(Fp1Reader& reader,const kja_fp1_tx::Snapshot& s,bool shadow){
     uint16_t row=0xffff;uintptr_t descriptor=0;
     if(s.creature&&reader.read(s.creature+0x224,&descriptor,sizeof(descriptor))&&descriptor)
         reader.read(descriptor+0x18,&row,sizeof(row));
-    // FPANIM02: + gate= (failing pass gate; "-" for the other stages). Existing greps on the prefix still match.
+    // + gate= (failing pass gate; "-" for the other stages). Existing greps on the prefix still match.
     if(kja_fpfix01::enabled)log("FP1 stage=%s row=%u model=%s verdict=%s resolve_walk=%d pose_stream.ready=%d lease.owned=%d same_layout=%d cache_handles=%d module_rt.need_epoch=%d gate=%s pack=%s node=%d",
         kja_fp1_gate::name(reader.stage),unsigned(row),s.model[0]?s.model:"<unresolved>",
         reader.stage==kja_fp1_gate::Stage::admitted?"admitted":"refused",int(reader.resolved),int(pose_stream.ready),
@@ -237,7 +237,7 @@ void fp1_note(Fp1Reader& reader,const kja_fp1_tx::Snapshot& s,bool shadow){
         int(pose_stream.lease.owned),int(reader.layout_ok),int(reader.handles_ok),int(module_rt.need_epoch),
         kja_fpanim02::detail_log?kja_fpanim02::gate_detail:"-");
 }
-// FPANIM02: refusal bookkeeping of the draw pass for the "FP1 recovered" line (one per FP entry).
+// Refusal bookkeeping of the draw pass for the "FP1 recovered" line (one per FP entry).
 void fpanim02_refused(bool shadow,const char* stage){if(shadow||GetCurrentThreadId()!=game_thread)return;
     if(!kja_fpanim02::entry_refused){kja_fpanim02::entry_refused=true;kja_fpanim02::entry_first=stage;}++kja_fpanim02::entry_refusals;}
 void fpanim02_claimed(bool shadow,const char* model){if(shadow||GetCurrentThreadId()!=game_thread||!kja_fpanim02::detail_log)return;
@@ -291,7 +291,7 @@ bool fp1_pass_begin(uintptr_t gob,uintptr_t bp,bool shadow){
     gates.exclusive_visibility_writer=!fpv02_draw.active()&&!fpv02_shadow.active();
     // FPALL: use only the existing qualified body transaction. No private
     // saber/melee arm scene, root transform, new pose owner or camera write.
-    // SABERFP01: retain the qualified arm leaves; hide torso, shoulders, neck, back and legs.
+    // Retain the qualified arm leaves; hide torso, shoulders, neck, back and legs.
 
     if(!planned&&!shadow&&reader.handles_ok)
         planned=fp365_plan.bind(io,snapshot,map,options,kja_appear::pack.generation);

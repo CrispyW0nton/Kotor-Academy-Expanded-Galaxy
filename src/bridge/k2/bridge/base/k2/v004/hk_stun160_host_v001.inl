@@ -19,6 +19,16 @@ bool hk160StunItem(kja_enemy::Runtime& rt,uint32_t actor,kja_e08::Item& selected
     return false;
 }
 
+// An HKAI01 HK with no equipped stun device uses a built-in projector (spell 116, no item, no charges).
+bool hkstun57Builtin(kja_enemy::Runtime& rt,uint32_t actor,kja_e08::Item& selected) {
+    if (!rt.hkstun57_on || !actor || !nat::creature(actor) || kja_companion_native::member(actor)) return false;
+    selected={};
+    selected.spell=116;
+    selected.usable=true;
+    return true;
+}
+inline bool hkstun57Is(const kja_e08::Item& item) { return item.item==kja_e08::None && item.spell==116 && item.usable; }
+
 namespace hk160vm = kja_testkit_native;
 bool hk160VmReady(hk160vm::Vm& vm) {
     using namespace hk160vm;
@@ -93,7 +103,7 @@ void hk160Stun(kja_enemy::Runtime& rt,unsigned i,HkAttackLease& lease,const kja_
         lease.stun.retire();
         uint16_t uses=0;
         if (now<lease.nextStun || !hkreal148::newer(peer.kitTell,lease.stun.retired) ||
-            !hk160StunItem(rt,g.object_id,lease.stunItem,uses) ||
+            !(hk160StunItem(rt,g.object_id,lease.stunItem,uses)||hkstun57Builtin(rt,g.object_id,lease.stunItem)) ||
             !sound("k18_click",rt.slot[i].feet) ||
             !hk148Clip(rt,i,kja_hkai01::Clip::launcher,700)) return;
         rt.slot[i].native_firing=true;
@@ -108,8 +118,11 @@ void hk160Stun(kja_enemy::Runtime& rt,unsigned i,HkAttackLease& lease,const kja_
         now<lease.stunAt+hkreal148::flame_tell_ms || !hk160VmReady(vm) ||
         !lease.stun.release(peer.kitTell,target)) return;
     uint16_t before=0,after=0;
-    if (!hk160StunPay(rt,g.object_id,target.id,lease.stunItem,before,after)) return;
-    lease.nextStun=now+huntertactics160::stunRearmMs;
+    const bool builtin57=hkstun57Is(lease.stunItem); // The built-in projector has nothing to debit
+    if (!builtin57 && !hk160StunPay(rt,g.object_id,target.id,lease.stunItem,before,after)) return;
+    lease.nextStun=now+(builtin57?uint64_t(rt.hkstun57_rearm_ms):uint64_t(huntertactics160::stunRearmMs));
+    if (builtin57) log("HKSTUN57 builtin_stun id=%08x gen=%u target=%08x tgen=%u cue=%u rearm_ms=%d",
+        g.object_id,g.generation,target.id,target.generation,peer.kitTell,rt.hkstun57_rearm_ms);
     int saved=-1;
     bool applied=false;
     const auto prior=hk181EffectSerial(target.id,g.object_id);

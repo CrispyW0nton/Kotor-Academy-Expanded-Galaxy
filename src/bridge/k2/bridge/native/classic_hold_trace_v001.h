@@ -15,8 +15,7 @@ struct Events {
     bool valid = false;
 };
 
-template<class Event>
-Events forward_events(const Event* events, unsigned count) noexcept {
+template <class Event> Events forward_events(const Event* events, unsigned count) noexcept {
     Events result;
     if (!events || count > 256) return result;
     result.valid = true;
@@ -61,4 +60,4 @@ struct Window {
         accumulate(out, output);
     }
 };
-}  // namespace kja_classic_hold
+} // namespace kja_classic_hold

@@ -3,8 +3,9 @@
 #include "jettravel243_nozzle_v001.h"
 
 namespace blaster13n {
-void hunter_jet_pulse(const hunterav162::Position (&)[2],const hunterav162::Position (&)[2],uint32_t,float,uint32_t);
-void hunter_jet_track50(uint32_t,const hunterav162::Position (&)[2],const hunterav162::Position (&)[2]);
+void hunter_jet_pulse(const hunterav162::Position (&)[2], const hunterav162::Position (&)[2], uint32_t, float,
+                      uint32_t);
+void hunter_jet_track50(uint32_t, const hunterav162::Position (&)[2], const hunterav162::Position (&)[2]);
 void jet_landing361(hunterav162::Position);
 void jet_ignite361(const hunterav162::Position (&)[2]);
 }
@@ -27,26 +28,28 @@ struct Bank {
 
     bool load(unsigned cue, const std::wstring& directory) {
         const auto path = directory + names[cue];
-        HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
-                                  OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+                                  FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file == INVALID_HANDLE_VALUE) return false;
         DWORD size = GetFileSize(file, nullptr), count = 0;
         auto& bytes = clips[cue];
-        if (size <= 44 || size > 440000 || (size & 1u)) { CloseHandle(file); return false; }
+        if (size <= 44 || size > 440000 || (size & 1u)) {
+            CloseHandle(file);
+            return false;
+        }
         bytes.resize(size);
         const bool read = !bytes.empty() && ReadFile(file, bytes.data(), size, &count, nullptr);
         CloseHandle(file);
         if (!read || count != size) return false;
         auto u32 = [&](unsigned offset) {
             uint32_t value = 0;
-            std::memcpy(&value, bytes.data()+offset, sizeof value);
+            std::memcpy(&value, bytes.data() + offset, sizeof value);
             return value;
         };
-        return !std::memcmp(bytes.data(), "RIFF", 4) && u32(4) == size-8 &&
-               !std::memcmp(bytes.data()+8, "WAVEfmt ", 8) && u32(16) == 16 &&
-               u32(20) == 0x00010001 && u32(24) == sampleRate && u32(28) == sampleRate*2 &&
-               u32(32) == 0x00100002 && !std::memcmp(bytes.data()+36, "data", 4) &&
-               u32(40) == size-44;
+        return !std::memcmp(bytes.data(), "RIFF", 4) && u32(4) == size - 8 &&
+               !std::memcmp(bytes.data() + 8, "WAVEfmt ", 8) && u32(16) == 16 && u32(20) == 0x00010001 &&
+               u32(24) == sampleRate && u32(28) == sampleRate * 2 && u32(32) == 0x00100002 &&
+               !std::memcmp(bytes.data() + 36, "data", 4) && u32(40) == size - 44;
     }
 
     bool open() {
@@ -70,14 +73,18 @@ struct Bank {
         using Create = HRESULT(WINAPI*)(IXAudio2**, UINT32, XAUDIO2_PROCESSOR);
         const auto create = module ? reinterpret_cast<Create>(GetProcAddress(module, "XAudio2Create")) : nullptr;
         if (!create || FAILED(create(&engine, 0, XAUDIO2_DEFAULT_PROCESSOR)) ||
-            FAILED(engine->CreateMasteringVoice(&master, 2, sampleRate, 0, nullptr, nullptr, AudioCategory_GameEffects))) {
-            if (engine) { engine->Release(); engine = nullptr; }
+            FAILED(
+                engine->CreateMasteringVoice(&master, 2, sampleRate, 0, nullptr, nullptr, AudioCategory_GameEffects))) {
+            if (engine) {
+                engine->Release();
+                engine = nullptr;
+            }
             if (module) FreeLibrary(module);
             log("HUNTERAV162 bank=device_unavailable");
             return false;
         }
         log("HUNTERAV162 bank=ready route=host_xaudio2 stereo=2 voices_max=16 pcm_bytes=%u",
-            unsigned(clips[0].size()+clips[1].size()+clips[2].size()-132));
+            unsigned(clips[0].size() + clips[1].size() + clips[2].size() - 132));
         return true;
     }
 
@@ -86,7 +93,7 @@ struct Bank {
         if (now < nextVolume) return;
         nextVolume = now + 1000;
         const unsigned percent = GetPrivateProfileIntW(L"Sound Options", L"Sound Effects Volume", 75, game_ini);
-        volume = std::min(100u, percent)*.01f;
+        volume = std::min(100u, percent) * .01f;
     }
 };
 Bank bank;
@@ -109,12 +116,12 @@ struct VoiceSet {
 
     HRESULT update(IXAudio2SourceVoice* source, Position p) {
         const auto gain = stereo(p, eye, right);
-        const float matrix[] = {gain.left*bank.volume, gain.right*bank.volume};
+        const float matrix[] = {gain.left * bank.volume, gain.right * bank.volume};
         return source->SetOutputMatrix(bank.master, 1, 2, matrix);
     }
     void play(unsigned cue, Position p) {
         if (!bank.open()) return;
-        const WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, sampleRate, sampleRate*2, 2, 16, 0};
+        const WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, sampleRate, sampleRate * 2, 2, 16, 0};
         auto& source = voice[cue];
         const bool player = slot == playerSlot;
         // The device may negotiate a mastering rate different from the WAV rate.
@@ -124,28 +131,37 @@ struct VoiceSet {
             XAUDIO2_VOICE_DETAILS details{};
             bank.master->GetVoiceDetails(&details);
             log("PLAYERGEAR256 jet_audio stage=create actor=%08x epoch=%u serial=%u cue=%u source_hz=%u master_hz=%u hr=%08lx",
-                playback.key.actor,playback.key.epoch,playback.serial,cue,sampleRate,details.InputSampleRate,
+                playback.key.actor, playback.key.epoch, playback.serial, cue, sampleRate, details.InputSampleRate,
                 static_cast<unsigned long>(created));
         }
         if (FAILED(created)) {
-            if (!player) log("HUNTERFLIGHT256 jet_voice slot=%u cue=%u hr=%08x",slot,cue,unsigned(created));
+            if (!player) log("HUNTERFLIGHT256 jet_voice slot=%u cue=%u hr=%08x", slot, cue, unsigned(created));
             return;
         }
         const auto& clip = bank.clips[cue];
         XAUDIO2_BUFFER buffer{};
         buffer.Flags = XAUDIO2_END_OF_STREAM;
-        buffer.AudioBytes = UINT32(clip.size()-44);
-        buffer.pAudioData = clip.data()+44;
+        buffer.AudioBytes = UINT32(clip.size() - 44);
+        buffer.pAudioData = clip.data() + 44;
         if (cue == 1) buffer.LoopCount = XAUDIO2_LOOP_INFINITE;
         const bool ok = SUCCEEDED(update(source, p)) && SUCCEEDED(source->SubmitSourceBuffer(&buffer)) &&
                         SUCCEEDED(source->Start());
-        log("HUNTERAV162 channel=%u cue=%u actor=%08x serial=%u started=%d xyz=%.3f,%.3f,%.3f",
-            slot, cue, playback.key.actor, playback.serial, int(ok), p.x, p.y, p.z);
-        if (!ok) { source->DestroyVoice(); source = nullptr; }
+        log("HUNTERAV162 channel=%u cue=%u actor=%08x serial=%u started=%d xyz=%.3f,%.3f,%.3f", slot, cue,
+            playback.key.actor, playback.serial, int(ok), p.x, p.y, p.z);
+        if (!ok) {
+            source->DestroyVoice();
+            source = nullptr;
+        }
     }
-    void start(Position p) { play(0, p); play(1, p); }
+    void start(Position p) {
+        play(0, p);
+        play(1, p);
+    }
     void land(Position p) { play(2, p); }
-    void move(Position p) { for (auto* source : voice) if (source) update(source, p); }
+    void move(Position p) {
+        for (auto* source : voice)
+            if (source) update(source, p);
+    }
     void stop() {
         for (unsigned cue = 0; cue < 3; ++cue) {
             auto& source = voice[cue];
@@ -154,8 +170,8 @@ struct VoiceSet {
             source->FlushSourceBuffers();
             source->DestroyVoice();
             source = nullptr;
-            log("HUNTERAV162 channel=%u cue=%u actor=%08x serial=%u stopped=1",
-                slot, cue, playback.key.actor, playback.serial);
+            log("HUNTERAV162 channel=%u cue=%u actor=%08x serial=%u stopped=1", slot, cue, playback.key.actor,
+                playback.serial);
         }
     }
 };
@@ -169,71 +185,88 @@ bool worldNozzle(uintptr_t gob, const char* name, Position& position, Position& 
         if (!gob || !kja_vfx_native::vf<Pose>(gob, 0x98)(kja_vfx_native::ptr(gob), name, &p, q)) return false;
         position = {p.x, p.y, p.z};
         float norm = 0;
-        for (float c : q) norm += c*c;
+        for (float c : q) norm += c * c;
         if (!finite(position) || !std::isfinite(norm) || norm < .98f || norm > 1.02f) return false;
         // The fitted pack space is Z-up. Its authored nozzle exits toward local -Z.
-        const float w=q[0], x=q[1], y=q[2], z=q[3];
-        exhaust = {-2*(x*z+w*y), -2*(y*z-w*x), -1+2*(x*x+y*y)};
+        const float w = q[0], x = q[1], y = q[2], z = q[3];
+        exhaust = {-2 * (x * z + w * y), -2 * (y * z - w * x), -1 + 2 * (x * x + y * y)};
         return finite(exhaust);
-    } __except(EXCEPTION_EXECUTE_HANDLER) { return false; }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
 }
 
 bool nozzles(uintptr_t gob, bool npc, Position (&at)[2], Position (&axis)[2]) {
     return worldNozzle(gob, npc ? "cj_nozzle_l" : "nozzle_l", at[0], axis[0]) &&
            worldNozzle(gob, npc ? "cj_nozzle_r" : "nozzle_r", at[1], axis[1]) &&
-           jettravel243::mouthPair({at[0].x,at[0].y,at[0].z},{at[1].x,at[1].y,at[1].z},
-                                   {axis[0].x,axis[0].y,axis[0].z},{axis[1].x,axis[1].y,axis[1].z});
+           jettravel243::mouthPair({at[0].x, at[0].y, at[0].z}, {at[1].x, at[1].y, at[1].z},
+                                   {axis[0].x, axis[0].y, axis[0].z}, {axis[1].x, axis[1].y, axis[1].z});
 }
 
 #include "nozzle_runtime.inl"
 
 void captureNpc(unsigned i, uintptr_t body, uint32_t renderFrame) {
-    if (i>=npcSlots || GetCurrentThreadId()!=game_thread) return;
-    auto& voice=voices[i];
-    auto& rt=kja_enemy::runtime;
-    const auto& slot=rt.slot[i];
-    auto& pack=ch::packs[i];
-    const Key mounted{rt.out.host_epoch,slot.grant.object_id,slot.grant.generation,slot.grant.owner_epoch};
-    const auto now=::hunterav162::clock(), frequency=kja::frequency();
-    if (!frequency || voice.lastDraw==renderFrame || !voice.flightSerial ||
-        voice.flightArea!=rt.area || !(voice.flightKey==mounted) ||
-        !fresh(voice.flightStamp,now,frequency) ||
-        slot.gob_frame!=renderFrame || slot.gob!=body || body!=pack.body ||
-        !pack.key.same({mounted.host,mounted.actor,mounted.generation,mounted.epoch}) ||
-        !pack.thrust || !pack.packReady || !pack.packSkinned || !ch::current(pack)) return;
-    voice.lastDraw=renderFrame;
-    const auto child=pack.registry.rec[0].child;
-    if ((!pack.registry.mine(pack.body,child) || !ch::packScene(pack.body,child))) {voice.attachedRoute=nullptr;return;}
-    // Runtime.skin has just committed body transforms and updated dependent
-    // Gob anchors. Establish the final fitted part once before reading mouths.
-    const auto fit=ch::hunterPack(i,pack);
-    if ((!pack.io.placed(child,fit) && !pack.io.place(child,fit)) ||
-        !pack.io.placed(child,fit)) {voice.attachedRoute=nullptr;return;}
-    voice.attachedRoute=npcNozzles(i,pack,child,voice.attached,voice.attachedAxis,&fit);
+    if (i >= npcSlots || GetCurrentThreadId() != game_thread) return;
+    auto& voice = voices[i];
+    auto& rt = kja_enemy::runtime;
+    const auto& slot = rt.slot[i];
+    auto& pack = ch::packs[i];
+    const Key mounted{rt.out.host_epoch, slot.grant.object_id, slot.grant.generation, slot.grant.owner_epoch};
+    const auto now = ::hunterav162::clock(), frequency = kja::frequency();
+    if (!frequency || voice.lastDraw == renderFrame || !voice.flightSerial || voice.flightArea != rt.area ||
+        !(voice.flightKey == mounted) || !fresh(voice.flightStamp, now, frequency) || slot.gob_frame != renderFrame ||
+        slot.gob != body || body != pack.body ||
+        !pack.key.same({mounted.host, mounted.actor, mounted.generation, mounted.epoch}) || !pack.thrust ||
+        !pack.packReady || !pack.packSkinned || !ch::current(pack))
+        return;
+    voice.lastDraw = renderFrame;
+    const auto child = pack.registry.rec[0].child;
+    if ((!pack.registry.mine(pack.body, child) || !ch::packScene(pack.body, child))) {
+        voice.attachedRoute = nullptr;
+        return;
+    }
+    // Runtime.skin has just committed body transforms and updated dependent Gob anchors. Establish the final fitted
+    // part once before reading mouths.
+    const auto fit = ch::hunterPack(i, pack);
+    if ((!pack.io.placed(child, fit) && !pack.io.place(child, fit)) || !pack.io.placed(child, fit)) {
+        voice.attachedRoute = nullptr;
+        return;
+    }
+    voice.attachedRoute = npcNozzles(i, pack, child, voice.attached, voice.attachedAxis, &fit);
     if (!voice.attachedRoute) return;
-    blaster13n::hunter_jet_track50(0x100u+uint32_t(i),voice.attached,voice.attachedAxis); // JETTRACK50
-    if (voice.plumeAt && now<voice.plumeAt) return;
-    voice.plumeAt=now+frequency/20;
-    struct NozzleMotion { Position at{}; uint64_t stamp=0; float thrust=.6f; };
-    static NozzleMotion motion[npcSlots]{}; auto& last=motion[i];
-    const auto at=voice.attached[0];float target=1.25f;
-    if (voice.loggedFlight==voice.flightSerial && voice.loggedFlightKey==mounted && last.stamp &&
-        now>last.stamp && now-last.stamp<frequency/4) {
-        const float speed=std::hypot(std::hypot(at.x-last.at.x,at.y-last.at.y),at.z-last.at.z)*
-            float(frequency)/float(now-last.stamp);
-        target=std::clamp(.6f+.09f*speed,.6f,1.25f);
-    } else last.thrust=target;
-    last.at=at;last.stamp=now;last.thrust+=.4f*(target-last.thrust);
-    blaster13n::hunter_jet_pulse(voice.attached,voice.attachedAxis,mounted.actor^voice.flightSerial^uint32_t(now),last.thrust,0x100u+uint32_t(i));
-    if (voice.loggedFlight!=voice.flightSerial || !(voice.loggedFlightKey==mounted)) {
-        voice.loggedFlight=voice.flightSerial;
-        voice.loggedFlightKey=mounted;
-        const auto& a=voice.attached[0];
-        const auto& b=voice.attached[1];
+    blaster13n::hunter_jet_track50(0x100u + uint32_t(i), voice.attached, voice.attachedAxis);
+    if (voice.plumeAt && now < voice.plumeAt) return;
+    voice.plumeAt = now + frequency / 20;
+    struct NozzleMotion {
+        Position at{};
+        uint64_t stamp = 0;
+        float thrust = .6f;
+    };
+    static NozzleMotion motion[npcSlots]{};
+    auto& last = motion[i];
+    const auto at = voice.attached[0];
+    float target = 1.25f;
+    if (voice.loggedFlight == voice.flightSerial && voice.loggedFlightKey == mounted && last.stamp &&
+        now > last.stamp && now - last.stamp < frequency / 4) {
+        const float speed = std::hypot(std::hypot(at.x - last.at.x, at.y - last.at.y), at.z - last.at.z) *
+                            float(frequency) / float(now - last.stamp);
+        target = std::clamp(.6f + .09f * speed, .6f, 1.25f);
+    } else
+        last.thrust = target;
+    last.at = at;
+    last.stamp = now;
+    last.thrust += .4f * (target - last.thrust);
+    blaster13n::hunter_jet_pulse(voice.attached, voice.attachedAxis, mounted.actor ^ voice.flightSerial ^ uint32_t(now),
+                                 last.thrust, 0x100u + uint32_t(i));
+    if (voice.loggedFlight != voice.flightSerial || !(voice.loggedFlightKey == mounted)) {
+        voice.loggedFlight = voice.flightSerial;
+        voice.loggedFlightKey = mounted;
+        const auto& a = voice.attached[0];
+        const auto& b = voice.attached[1];
         log("JETNOZZLE241 rendered host=%u actor=%08x gen=%u epoch=%u serial=%u render=%u body_feet_z=%.3f "
             "left=%.3f,%.3f,%.3f right=%.3f,%.3f,%.3f route=%s",
-            mounted.host,mounted.actor,mounted.generation,mounted.epoch,voice.flightSerial,renderFrame,
-            slot.feet.z,a.x,a.y,a.z,b.x,b.y,b.z,voice.attachedRoute);
+            mounted.host, mounted.actor, mounted.generation, mounted.epoch, voice.flightSerial, renderFrame,
+            slot.feet.z, a.x, a.y, a.z, b.x, b.y, b.z, voice.attachedRoute);
     }
 }
 
@@ -244,8 +277,9 @@ struct PlayerFX {
     void clear(bool world) {
         for (auto& effect : native) {
             if (world && effect) {
-                __try { kja_vfx_native::destroy(effect); }
-                __except(EXCEPTION_EXECUTE_HANDLER) {}
+                __try {
+                    kja_vfx_native::destroy(effect);
+                } __except (EXCEPTION_EXECUTE_HANDLER) {}
             }
             effect = 0;
         }
@@ -255,13 +289,13 @@ struct PlayerFX {
         const auto now = GetTickCount64();
         if (now < next) return;
         clear(true);
-        next = now+100;
+        next = now + 100;
         for (unsigned i = 0; i < 2; ++i) {
             const kja_vec3 p{at[i].x, at[i].y, at[i].z}, d{axis[i].x, axis[i].y, axis[i].z};
             __try {
-                native[2*i] = kja_vfx_native::make("fx_flame01", p, d, 1, 115);
-                native[2*i+1] = kja_vfx_native::make("plc_smoke", p, d, 1, 115);
-            } __except(EXCEPTION_EXECUTE_HANDLER) {}
+                native[2 * i] = kja_vfx_native::make("fx_flame01", p, d, 1, 115);
+                native[2 * i + 1] = kja_vfx_native::make("plc_smoke", p, d, 1, 115);
+            } __except (EXCEPTION_EXECUTE_HANDLER) {}
         }
     }
 };
@@ -700,64 +734,65 @@ constexpr struct PlayerPackFit {
     {"PMBJL", {{0, -0.217, 0.153}, {1, 0, 0, 0}}},
     {"PFBJL", {{0, -0.239, 0.153}, {1, 0, 0, 0}}},
 };
-// The equipped jet belt and current player receipt drive the installed pack.
-// Reuse the NPC pack's native attachment and typed particle branches.
+// The equipped jet belt and current player receipt drive the installed pack. Reuse the NPC pack's native attachment and
+// typed particle branches.
 ch::Pack playerPack;
 uint32_t playerPackArea = 0;
-const char* playerSocket="torsoupr_g";
+const char* playerSocket = "torsoupr_g";
 
 struct PlayerExhaust {
     Key key{};
-    uint32_t area=0, serial=0;
-    uint64_t stamp=0, next=0;
-    uintptr_t child=0;
+    uint32_t area = 0, serial = 0;
+    uint64_t stamp = 0, next = 0;
+    uintptr_t child = 0;
     Position at[2]{}, axis[2]{};
-    const char* route=nullptr;
-    bool logged=false;
+    const char* route = nullptr;
+    bool logged = false;
 };
 PlayerExhaust playerExhaust;
 
-const char* playerFittedNozzles(uintptr_t child,Position (&at)[2],Position (&axis)[2]) {
+const char* playerFittedNozzles(uintptr_t child, Position (&at)[2], Position (&axis)[2]) {
     using hc::TRS;
-    const auto& record=playerPack.registry.rec[0];
+    const auto& record = playerPack.registry.rec[0];
     char model[33]{};
-    if (!hn::model_name(child,model) || !hc::ieq(model,record.model) ||
-        !hc::ieq(model,"hp151_bd_idle")) return nullptr;
-    TRS l{},r{};
-    hc::V point[2]{},direction[2]{};
-    const char* route="parts";
-    if (partPose(child,"cj_nozzle_l",l) && partPose(child,"cj_nozzle_r",r)) {
-        point[0]=l.p;point[1]=r.p;
-        direction[0]=hc::rotate(l.q,{0,0,-1});
-        direction[1]=hc::rotate(r.q,{0,0,-1});
+    if (!hn::model_name(child, model) || !hc::ieq(model, record.model) || !hc::ieq(model, "hp151_bd_idle"))
+        return nullptr;
+    TRS l{}, r{};
+    hc::V point[2]{}, direction[2]{};
+    const char* route = "parts";
+    if (partPose(child, "cj_nozzle_l", l) && partPose(child, "cj_nozzle_r", r)) {
+        point[0] = l.p;
+        point[1] = r.p;
+        direction[0] = hc::rotate(l.q, {0, 0, -1});
+        direction[1] = hc::rotate(r.q, {0, 0, -1});
     }
-    if (!jettravel243::mouthPair(point[0],point[1],direction[0],direction[1])) {
+    if (!jettravel243::mouthPair(point[0], point[1], direction[0], direction[1])) {
         TRS socket{};
-        if (!partPose(playerPack.body,record.hook,socket) ||
-            !jettravel243::fittedMouths(socket,playerPack.mount,point,direction)) return nullptr;
-        route="fitted_model";
+        if (!partPose(playerPack.body, record.hook, socket) ||
+            !jettravel243::fittedMouths(socket, playerPack.mount, point, direction))
+            return nullptr;
+        route = "fitted_model";
     }
-    for (unsigned side=0;side<2;++side) {
-        const auto pos=point[side], exhaust=direction[side];
-        at[side]={float(pos.x),float(pos.y),float(pos.z)};
-        axis[side]={float(exhaust.x),float(exhaust.y),float(exhaust.z)};
+    for (unsigned side = 0; side < 2; ++side) {
+        const auto pos = point[side], exhaust = direction[side];
+        at[side] = {float(pos.x), float(pos.y), float(pos.z)};
+        axis[side] = {float(exhaust.x), float(exhaust.y), float(exhaust.z)};
     }
     return route;
 }
 
-bool playerAirSteering(bool actionAllowed,uint32_t actor,uint32_t area,uint32_t epoch,
-                       const kja_ja_block* peer) {
-    if (!actionAllowed || !peer || !(peer->flags&KJA_JA_RUNNING) ||
-        (peer->flags&(KJA_JA_DEAD|KJA_JA_PAUSED|KJA_JA_FOLLOWING|KJA_JA_ON_GROUND))) return false;
-    const Key key{GetCurrentProcessId(),actor,1,epoch};
+bool playerAirSteering(bool actionAllowed, uint32_t actor, uint32_t area, uint32_t epoch, const kja_ja_block* peer) {
+    if (!actionAllowed || !peer || !(peer->flags & KJA_JA_RUNNING) ||
+        (peer->flags & (KJA_JA_DEAD | KJA_JA_PAUSED | KJA_JA_FOLLOWING | KJA_JA_ON_GROUND)))
+        return false;
+    const Key key{GetCurrentProcessId(), actor, 1, epoch};
     Event e{};
-    if (!hostChannel.open(true) || !hostChannel.read(playerSlot,e)) return false;
-    const auto now=::hunterav162::clock(),frequency=kja::frequency();
+    if (!hostChannel.open(true) || !hostChannel.read(playerSlot, e)) return false;
+    const auto now = ::hunterav162::clock(), frequency = kja::frequency();
     bhgear02_host::Worn worn{};
-    return key.valid() && e.key==key && e.area==area && e.serial && e.phase==powered &&
-        fresh(e.stamp,now,frequency) && fresh(peer->qpc,now,frequency) &&
-        bhgear02_host::enabled && !bhgear02_host::fault &&
-        bhgear02_host::sample(actor,area,worn,true) && worn.belt==1;
+    return key.valid() && e.key == key && e.area == area && e.serial && e.phase == powered &&
+           fresh(e.stamp, now, frequency) && fresh(peer->qpc, now, frequency) && bhgear02_host::enabled &&
+           !bhgear02_host::fault && bhgear02_host::sample(actor, area, worn, true) && worn.belt == 1;
 }
 struct PlayerNozzles {
     kja_calo::Key key{};
@@ -774,7 +809,7 @@ const hc::TRS* playerPackFit(const char* model) {
 }
 
 void retirePlayerPack(bool usableWorld) {
-    playerExhaust={};
+    playerExhaust = {};
     if (!playerPack.key.id) return;
     const bool current = usableWorld && !hn::context.faulted && ch::current(playerPack);
     ch::releasePack(playerPack, current, usableWorld ? "player_gear_or_context" : "world_gone");
@@ -793,15 +828,17 @@ uintptr_t fittedPlayerPack(bool usableWorld, bool equipped, Key key, uint32_t ar
         return 0;
     }
     const kja_calo::Key owner{key.host, key.actor, key.generation, key.epoch};
-    // JETKEEP46: a door, a dialogue or a scene only moves the combat epoch on. Same wearer, same area, same body = same pack:
-    // take the new epoch and keep the attachment (its revision is that epoch).
+    // A door, a dialogue or a scene only moves the combat epoch on. Same wearer, same area, same body = same pack: take
+    // the new epoch and keep the attachment (its revision is that epoch).
     if (playerPack.key.id && owner.epoch && playerPack.key.epoch != owner.epoch && playerPack.key.host == owner.host &&
         playerPack.key.id == owner.id && playerPack.key.generation == owner.generation && playerPackArea == area &&
         ch::current(playerPack)) {
         static unsigned kept = 0;
-        if (++kept <= 6) log("JETKEEP46 pack kept actor=%08x epoch=%u->%u", owner.id, playerPack.key.epoch, owner.epoch);
+        if (++kept <= 6)
+            log("JETKEEP46 pack kept actor=%08x epoch=%u->%u", owner.id, playerPack.key.epoch, owner.epoch);
         playerPack.key = owner;
-        for (auto& record : playerPack.registry.rec) if (record.child) record.revision = owner.epoch;
+        for (auto& record : playerPack.registry.rec)
+            if (record.child) record.revision = owner.epoch;
     }
     if (!playerPack.key.same(owner) || playerPackArea != area || !ch::current(playerPack)) {
         retirePlayerPack(usableWorld);
@@ -814,21 +851,24 @@ uintptr_t fittedPlayerPack(bool usableWorld, bool equipped, Key key, uint32_t ar
         playerPackArea = area;
         playerPack.body = body;
         playerPack.identity = root;
-        playerSocket="torsoupr_g";
+        playerSocket = "torsoupr_g";
         hc::TRS generic{};
         if (!mount) {
-            hc::TRS chest{},left{},right{};
-            for (const char* bone:{"torsoupr_g","chest_g","spine2","torso_g","spine","chest","spine1","spine_02","spine_03"}) {
-                if (!partPose(body,bone,chest)) continue;
-                double width=.38;
-                if ((partPose(body,"lbicep_g",left) && partPose(body,"rbicep_g",right)) ||
-                    (partPose(body,"lcollar_g",left) && partPose(body,"rcollar_g",right))) {
-                    width=std::hypot(std::hypot(left.p.x-right.p.x,left.p.y-right.p.y),left.p.z-right.p.z);
+            hc::TRS chest{}, left{}, right{};
+            for (const char* bone :
+                 {"torsoupr_g", "chest_g", "spine2", "torso_g", "spine", "chest", "spine1", "spine_02", "spine_03"}) {
+                if (!partPose(body, bone, chest)) continue;
+                double width = .38;
+                if ((partPose(body, "lbicep_g", left) && partPose(body, "rbicep_g", right)) ||
+                    (partPose(body, "lcollar_g", left) && partPose(body, "rcollar_g", right))) {
+                    width = std::hypot(std::hypot(left.p.x - right.p.x, left.p.y - right.p.y), left.p.z - right.p.z);
                     if (!std::isfinite(width)) continue;
                 }
-                width=std::clamp(width,.24,.80);
-                generic={{0,-(.045+.33*width),std::clamp(.38*width,.10,.20)},{1,0,0,0}};
-                playerSocket=bone; mount=&generic; break;
+                width = std::clamp(width, .24, .80);
+                generic = {{0, -(.045 + .33 * width), std::clamp(.38 * width, .10, .20)}, {1, 0, 0, 0}};
+                playerSocket = bone;
+                mount = &generic;
+                break;
             }
         }
         if (!mount) {
@@ -843,8 +883,8 @@ uintptr_t fittedPlayerPack(bool usableWorld, bool equipped, Key key, uint32_t ar
     socket.ok = true;
     socket.hook = playerSocket;
     socket.trs = playerPack.mount;
-    // Keep the durable fitted visual attached. The external render pulse is the
-    // sole flight plume owner, so retain the provider whose built-in thrust is off.
+    // Keep the durable fitted visual attached. The external render pulse is the sole flight plume owner, so retain the
+    // provider whose built-in thrust is off.
     if (!ch::bindPack(playerPack, socket, "hp151_bd_idle", "hp151_bd_thrust", false)) return 0;
     return playerPack.registry.rec[0].child;
 }
@@ -852,70 +892,73 @@ uintptr_t fittedPlayerPack(bool usableWorld, bool equipped, Key key, uint32_t ar
 void before_skin(uintptr_t gob) {
     // Checked only for the one attachment that belongs to this player.
     if (!playerPack.registry.owned(gob) || !party02_writes_allowed() || hn::context.faulted ||
-        !ch::current(playerPack) || !playerPack.registry.mine(playerPack.body,gob) ||
-        !ch::packScene(playerPack.body,gob)) return;
+        !ch::current(playerPack) || !playerPack.registry.mine(playerPack.body, gob) ||
+        !ch::packScene(playerPack.body, gob))
+        return;
     const auto scene = kja_script::read();
     if (scene.loading || scene.no_world || scene.fault) return;
-    const bool placed = playerPack.io.placed(gob,playerPack.mount) ||
-        (playerPack.io.place(gob,playerPack.mount) && playerPack.io.placed(gob,playerPack.mount));
+    const bool placed = playerPack.io.placed(gob, playerPack.mount) ||
+                        (playerPack.io.place(gob, playerPack.mount) && playerPack.io.placed(gob, playerPack.mount));
     if (placed && !playerPack.packSkinned) {
         playerPack.packSkinned = true;
         const auto& record = playerPack.registry.rec[0];
-        ch::packEvent(playerPack,"pre_skin","placed",record.model,record.hook,false);
+        ch::packEvent(playerPack, "pre_skin", "placed", record.model, record.hook, false);
     }
-    auto& p=playerExhaust;
-    if (GetCurrentThreadId()!=game_thread || !placed || !p.serial || p.child!=gob ||
-        p.area!=playerPackArea || !playerPack.key.same({p.key.host,p.key.actor,p.key.generation,p.key.epoch}))
+    auto& p = playerExhaust;
+    if (GetCurrentThreadId() != game_thread || !placed || !p.serial || p.child != gob || p.area != playerPackArea ||
+        !playerPack.key.same({p.key.host, p.key.actor, p.key.generation, p.key.epoch}))
         return;
-    const auto now=::hunterav162::clock(),frequency=kja::frequency();
-    if (!fresh(p.stamp,now,frequency)) return;
-    p.route=playerFittedNozzles(gob,p.at,p.axis);
+    const auto now = ::hunterav162::clock(), frequency = kja::frequency();
+    if (!fresh(p.stamp, now, frequency)) return;
+    p.route = playerFittedNozzles(gob, p.at, p.axis);
     if (!p.route) return;
-    blaster13n::hunter_jet_track50(1u,p.at,p.axis); // JETTRACK50: every skin pass, so the flame is drawn at this frame's nozzles
-    if (now<p.next) return;
-    p.next=now+frequency/30; // JETTRACK50: was 20 a second
-    blaster13n::hunter_jet_pulse(p.at,p.axis,p.key.actor^p.serial^uint32_t(now),bhgear02_host::hudThrust,1u);
+    blaster13n::hunter_jet_track50(1u, p.at, p.axis); // Every skin pass, so the flame is drawn at this frame's nozzles
+    if (now < p.next) return;
+    p.next = now + frequency / 30; // Was 20 a second
+    blaster13n::hunter_jet_pulse(p.at, p.axis, p.key.actor ^ p.serial ^ uint32_t(now), bhgear02_host::hudThrust, 1u);
     if (!p.logged) {
-        p.logged=true;
+        p.logged = true;
         log("JETTRAVEL243 player_exhaust host=%u actor=%08x epoch=%u serial=%u "
             "model=hp151_bd_idle route=%s left=%.3f,%.3f,%.3f right=%.3f,%.3f,%.3f",
-            p.key.host,p.key.actor,p.key.epoch,p.serial,p.route,
-            p.at[0].x,p.at[0].y,p.at[0].z,p.at[1].x,p.at[1].y,p.at[1].z);
+            p.key.host, p.key.actor, p.key.epoch, p.serial, p.route, p.at[0].x, p.at[0].y, p.at[0].z, p.at[1].x,
+            p.at[1].y, p.at[1].z);
     }
 }
 
 // Run after the ordinary root/attachment position and skeleton updates.
 void capture_nozzles(uintptr_t gob, kja_vec3 renderedFeet) {
-    if (!playerPack.packSkinned || !playerPack.registry.owned(gob) ||
-        !playerPack.registry.mine(playerPack.body,gob) || !kja::finite(renderedFeet)) return;
+    if (!playerPack.packSkinned || !playerPack.registry.owned(gob) || !playerPack.registry.mine(playerPack.body, gob) ||
+        !kja::finite(renderedFeet))
+        return;
     Position at[2]{}, axis[2]{};
-    if (!nozzles(gob,true,at,axis)) return;
+    if (!nozzles(gob, true, at, axis)) return;
     PlayerNozzles sample{};
-    for (unsigned i=0;i<2;++i) {
-        const Position delta{at[i].x-renderedFeet.x, at[i].y-renderedFeet.y, at[i].z-renderedFeet.z};
-        if (!finite(delta) || std::hypot(delta.x,delta.y)>.9f || delta.z<.35f || delta.z>2.5f) return;
-        sample.local[i]=delta;
+    for (unsigned i = 0; i < 2; ++i) {
+        const Position delta{at[i].x - renderedFeet.x, at[i].y - renderedFeet.y, at[i].z - renderedFeet.z};
+        if (!finite(delta) || std::hypot(delta.x, delta.y) > .9f || delta.z < .35f || delta.z > 2.5f) return;
+        sample.local[i] = delta;
         // The installed hp151 nozzle's native emitter exits along local +Z.
-        sample.axis[i]={-axis[i].x,-axis[i].y,-axis[i].z};
+        sample.axis[i] = {-axis[i].x, -axis[i].y, -axis[i].z};
     }
-    const auto& l=at[0]; const auto& r=at[1];
-    const float width=std::hypot(std::hypot(l.x-r.x,l.y-r.y),l.z-r.z);
-    if (width<.23f || width>.31f) return;
-    sample.key=playerPack.key;
-    sample.area=playerPackArea;
-    sample.stamp=::hunterav162::clock();
-    playerNozzles=sample;
+    const auto& l = at[0];
+    const auto& r = at[1];
+    const float width = std::hypot(std::hypot(l.x - r.x, l.y - r.y), l.z - r.z);
+    if (width < .23f || width > .31f) return;
+    sample.key = playerPack.key;
+    sample.area = playerPackArea;
+    sample.stamp = ::hunterav162::clock();
+    playerNozzles = sample;
 }
 
 void frame(bool usableWorld, bool world, bool playerAllowed, uint32_t actor, uint32_t area, uint32_t epoch,
            const kja_ja_block* peer) {
     if (GetCurrentThreadId() != game_thread) return;
-    // Resolve audio files and initialize XAudio at the menu or during loading.
-    // On the first takeoff this took 393 ms and the peer withdrew the flight lease.
+    // Resolve audio files and initialize XAudio at the menu or during loading. On the first takeoff this took 393 ms
+    // and the peer withdrew the flight lease.
     if (native_enabled && !bank.master && !usableWorld) {
         const auto start = GetTickCount64();
         const bool opened = bank.open();
-        log("HUNTERAV234 prewarm ready=%d elapsed_ms=%llu", int(opened), GetTickCount64()-start);
+        log("HUNTERAV234 prewarm ready=%d elapsed_ms=%llu", int(opened), GetTickCount64() - start);
     }
     auto& rt = kja_enemy::runtime;
     kja_fpmuzzle::Camera camera{};
@@ -924,7 +967,7 @@ void frame(bool usableWorld, bool world, bool playerAllowed, uint32_t actor, uin
     if (listener) {
         eye = {float(camera.eye.x), float(camera.eye.y), float(camera.eye.z)};
         const auto length = std::hypot(camera.forward.x, camera.forward.y);
-        if (length > 1.e-4) right = {float(camera.forward.y/length), float(-camera.forward.x/length), 0};
+        if (length > 1.e-4) right = {float(camera.forward.y / length), float(-camera.forward.x / length), 0};
     }
     if (listener) bank.updateVolume();
     const auto now = ::hunterav162::clock(), frequency = kja::frequency();
@@ -944,119 +987,157 @@ void frame(bool usableWorld, bool world, bool playerAllowed, uint32_t actor, uin
             key = {rt.out.host_epoch, s.grant.object_id, s.grant.generation, s.grant.owner_epoch};
             feet = s.feet;
             eligible = rt.in.requested && rt.in.action && rt.in.focus && !rt.in.paused && !rt.in.gui &&
-                !rt.in.scripted && rt.peer_fresh && rt.owner.slot[i].state == KJA_NPC_OWNED &&
-                s.active_echo && !s.transform_only && s.grant.hp > 0 && !kja_stun::held(s.effects.mask) &&
-                !(s.status.flags & (KJA_NPC_S_KNOCKDOWN | KJA_NPC_S_HELD)) && p.packReady &&
-                p.key.same({key.host,key.actor,key.generation,key.epoch}) && ch::current(p);
-            if (eligible && p.registry.mine(p.body,p.registry.rec[0].child) && ch::packScene(p.body,p.registry.rec[0].child))
+                       !rt.in.scripted && rt.peer_fresh && rt.owner.slot[i].state == KJA_NPC_OWNED && s.active_echo &&
+                       !s.transform_only && s.grant.hp > 0 && !kja_stun::held(s.effects.mask) &&
+                       !(s.status.flags & (KJA_NPC_S_KNOCKDOWN | KJA_NPC_S_HELD)) && p.packReady &&
+                       p.key.same({key.host, key.actor, key.generation, key.epoch}) && ch::current(p);
+            if (eligible && p.registry.mine(p.body, p.registry.rec[0].child) &&
+                ch::packScene(p.body, p.registry.rec[0].child))
                 gob = p.registry.rec[0].child;
         } else if (!npc && (ready || (usableWorld && native_enabled))) {
             key = {GetCurrentProcessId(), actor, 1, epoch};
             feet = host.feet;
             bhgear02_host::Worn worn{};
-            // JETKEEP46: worn = on the back, also at a door, in a dialogue, a scene, a menu or a pause. Flying needs the live world.
+            // Worn = on the back, also at a door, in a dialogue, a scene, a menu or a pause. Flying needs the live
+            // world.
             wearing = actor && actor != 0x7f000000u && area && area != 0x7f000000u && bhgear02_host::enabled &&
-                      !bhgear02_host::fault && bhgear02_host::sample(actor,area,worn,true) && worn.belt == 1;
+                      !bhgear02_host::fault && bhgear02_host::sample(actor, area, worn, true) && worn.belt == 1;
             eligible = ready && playerAllowed && wearing;
-            if (wearing) for (auto& a : mdjet13s1::actors) {
-                if (a.id == actor && a.area == area && mdjet13s1::current(a) &&
-                    a.registry.mine(a.body,a.registry.rec[0].child) && ch::packScene(a.body,a.registry.rec[0].child)) {
-                    gob = a.registry.rec[0].child;
-                    break;
+            if (wearing)
+                for (auto& a : mdjet13s1::actors) {
+                    if (a.id == actor && a.area == area && mdjet13s1::current(a) &&
+                        a.registry.mine(a.body, a.registry.rec[0].child) &&
+                        ch::packScene(a.body, a.registry.rec[0].child)) {
+                        gob = a.registry.rec[0].child;
+                        break;
+                    }
                 }
-            }
         }
         Event event{};
         const bool matched = ready && hostChannel.read(i, event) && event.key == key &&
                              (!npc ? event.area == expectedArea : event.area == 0) && event.phase <= canceled;
         const bool allowed = eligible && matched && fresh(event.stamp, now, frequency);
         if (!npc) {
-            const auto equippedPack = fittedPlayerPack(usableWorld, wearing && key.valid() && !gob && !fpv01_boundary(), key, area);
-            if (equippedPack) { gob = equippedPack; typedPlayerPack = true; }
-            const bool power=allowed && event.serial && event.phase==powered && typedPlayerPack;
-            if (allowed && event.serial && event.phase==powered) kja_pose::jet_flight50=now; // JETLEAN50: the body leans while the jet is lit
-            auto& p=playerExhaust;
-            if (!power || !(p.key==key) || p.area!=area || p.child!=gob || p.serial!=event.serial) p={};
-            if (power) {
-                p.key=key;p.area=area;p.serial=event.serial;p.child=gob;p.stamp=event.stamp;
+            const auto equippedPack =
+                fittedPlayerPack(usableWorld, wearing && key.valid() && !gob && !fpv01_boundary(), key, area);
+            if (equippedPack) {
+                gob = equippedPack;
+                typedPlayerPack = true;
             }
-            freshPlayerFeet = allowed && peer && kja::valid_pose(*peer) && fresh(peer->qpc,now,frequency) &&
-                !(peer->flags&(KJA_JA_DEAD|KJA_JA_PAUSED|KJA_JA_FOLLOWING));
-            if (freshPlayerFeet) feet=peer->feet_k2;
+            const bool power = allowed && event.serial && event.phase == powered && typedPlayerPack;
+            if (allowed && event.serial && event.phase == powered)
+                kja_pose::jet_flight50 = now; // The body leans while the jet is lit
+            auto& p = playerExhaust;
+            if (!power || !(p.key == key) || p.area != area || p.child != gob || p.serial != event.serial) p = {};
+            if (power) {
+                p.key = key;
+                p.area = area;
+                p.serial = event.serial;
+                p.child = gob;
+                p.stamp = event.stamp;
+            }
+            freshPlayerFeet = allowed && peer && kja::valid_pose(*peer) && fresh(peer->qpc, now, frequency) &&
+                              !(peer->flags & (KJA_JA_DEAD | KJA_JA_PAUSED | KJA_JA_FOLLOWING));
+            if (freshPlayerFeet) feet = peer->feet_k2;
         }
         Position nozzle[2]{}, axis[2]{};
-        const char* mountRoute=nullptr;
+        const char* mountRoute = nullptr;
         if (npc) {
-            const bool poweredNow=allowed && gob && event.serial && event.phase==powered && ch::packs[i].thrust;
-            if (!poweredNow || voice.flightSerial!=event.serial || !(voice.flightKey==key) ||
-                voice.flightArea!=expectedArea) {
-                voice.attachedRoute=nullptr;
-                voice.lastDraw=~0u;
-                voice.plumeAt=0;
+            const bool poweredNow = allowed && gob && event.serial && event.phase == powered && ch::packs[i].thrust;
+            if (!poweredNow || voice.flightSerial != event.serial || !(voice.flightKey == key) ||
+                voice.flightArea != expectedArea) {
+                voice.attachedRoute = nullptr;
+                voice.lastDraw = ~0u;
+                voice.plumeAt = 0;
             }
-            voice.flightKey=key;
-            voice.flightArea=expectedArea;
-            voice.flightStamp=poweredNow?event.stamp:0;
-            voice.flightSerial=poweredNow?event.serial:0;
+            voice.flightKey = key;
+            voice.flightArea = expectedArea;
+            voice.flightStamp = poweredNow ? event.stamp : 0;
+            voice.flightSerial = poweredNow ? event.serial : 0;
             if (allowed && voice.attachedRoute) {
-                mountRoute=voice.attachedRoute;
-                for (unsigned j=0;j<2;++j) {nozzle[j]=voice.attached[j];axis[j]=voice.attachedAxis[j];}
+                mountRoute = voice.attachedRoute;
+                for (unsigned j = 0; j < 2; ++j) {
+                    nozzle[j] = voice.attached[j];
+                    axis[j] = voice.attachedAxis[j];
+                }
             }
         }
         if (typedPlayerPack && playerExhaust.route) {
-            mountRoute=playerExhaust.route;
-            for (unsigned j=0;j<2;++j) {nozzle[j]=playerExhaust.at[j];axis[j]=playerExhaust.axis[j];}
+            mountRoute = playerExhaust.route;
+            for (unsigned j = 0; j < 2; ++j) {
+                nozzle[j] = playerExhaust.at[j];
+                axis[j] = playerExhaust.axis[j];
+            }
         }
-        const bool mounted=allowed && (npc || typedPlayerPack ? mountRoute!=nullptr : nozzles(gob,false,nozzle,axis));
-        Position at{feet.x, feet.y, feet.z+.85f};
-        if (mounted) at = {.5f*(nozzle[0].x+nozzle[1].x), .5f*(nozzle[0].y+nozzle[1].y),
-                           .5f*(nozzle[0].z+nozzle[1].z)};
+        const bool mounted =
+            allowed && (npc || typedPlayerPack ? mountRoute != nullptr : nozzles(gob, false, nozzle, axis));
+        Position at{feet.x, feet.y, feet.z + .85f};
+        if (mounted)
+            at = {.5f * (nozzle[0].x + nozzle[1].x), .5f * (nozzle[0].y + nozzle[1].y),
+                  .5f * (nozzle[0].z + nozzle[1].z)};
         if (allowed && event.serial && event.phase == powered &&
             (!(voice.mountKey == key) || voice.loggedMount != event.serial || voice.lastTwin != mounted)) {
             voice.lastTwin = mounted;
             voice.mountKey = key;
             voice.loggedMount = event.serial;
             log("HUNTERAV162 mount actor=%08x gen=%u epoch=%u serial=%u slot=%u twin=%d left=%.3f,%.3f,%.3f right=%.3f,%.3f,%.3f route=%s",
-                key.actor,key.generation,key.epoch,event.serial,i,int(mounted),nozzle[0].x,nozzle[0].y,nozzle[0].z,
-                nozzle[1].x,nozzle[1].y,nozzle[1].z,mountRoute ? mountRoute : (typedPlayerPack || npc ? "unavailable" : "legacy_player"));
+                key.actor, key.generation, key.epoch, event.serial, i, int(mounted), nozzle[0].x, nozzle[0].y,
+                nozzle[0].z, nozzle[1].x, nozzle[1].y, nozzle[1].z,
+                mountRoute ? mountRoute : (typedPlayerPack || npc ? "unavailable" : "legacy_player"));
         }
-        // Let the native timed visual expire on a cut or area change. The ID is
-        // refreshed only while its owner, area, pointer and short lease match.
-        struct Heat { Key key{}; uint32_t area=0,id=0,stamp=0; uintptr_t instance=0; };
-        static Heat heat[slots]{}; auto& lamp=heat[i];
-        const DWORD tick=GetTickCount();
-        if (allowed && mounted && event.serial && event.phase==powered && (npc || !fpv01_boundary())) {
-            if (!(lamp.key==key) || lamp.area!=expectedArea || tick-lamp.stamp>=60) {
-                const kja_vec3 pos{at.x,at.y,at.z-.06f};
-                const auto obj=(lamp.key==key && lamp.area==expectedArea && tick-lamp.stamp<150 && lamp.id) ?
-                    kja_vfx_native::projectile(lamp.id) : 0;
-                if (obj && obj==lamp.instance) {
-                    kja_vfx_native::position(obj,pos); kja_vfx_native::at<uint32_t>(obj,0x120)=160;
+        // Let the native timed visual expire on a cut or area change. The ID is refreshed only while its owner, area,
+        // pointer and short lease match.
+        struct Heat {
+            Key key{};
+            uint32_t area = 0, id = 0, stamp = 0;
+            uintptr_t instance = 0;
+        };
+        static Heat heat[slots]{};
+        auto& lamp = heat[i];
+        const DWORD tick = GetTickCount();
+        if (allowed && mounted && event.serial && event.phase == powered && (npc || !fpv01_boundary())) {
+            if (!(lamp.key == key) || lamp.area != expectedArea || tick - lamp.stamp >= 60) {
+                const kja_vec3 pos{at.x, at.y, at.z - .06f};
+                const auto obj = (lamp.key == key && lamp.area == expectedArea && tick - lamp.stamp < 150 && lamp.id)
+                                     ? kja_vfx_native::projectile(lamp.id)
+                                     : 0;
+                if (obj && obj == lamp.instance) {
+                    kja_vfx_native::position(obj, pos);
+                    kja_vfx_native::at<uint32_t>(obj, 0x120) = 160;
                 } else {
-                    lamp.id=0; // 355: jg361_heat.mdl (hand-built light model) crashes the engine loader at the first ignition (dump 01dd7fe8968515a4)
-                    lamp.instance=lamp.id ? kja_vfx_native::projectile(lamp.id) : 0;
+                    lamp.id =
+                        0; // 355: jg361_heat.mdl (hand-built light model) crashes the engine loader at the first ignition (dump 01dd7fe8968515a4)
+                    lamp.instance = lamp.id ? kja_vfx_native::projectile(lamp.id) : 0;
                 }
-                lamp.key=key;lamp.area=expectedArea;lamp.stamp=tick;
+                lamp.key = key;
+                lamp.area = expectedArea;
+                lamp.stamp = tick;
             }
-        } else lamp={};
+        } else
+            lamp = {};
         static Key ignitionOwner[slots]{};
         static uint32_t ignitionSerial[slots]{};
-        if (allowed && mounted && event.serial && event.phase==powered && (npc || !fpv01_boundary()) &&
-            (ignitionSerial[i]!=event.serial || !(ignitionOwner[i]==key))) {
-            ignitionSerial[i]=event.serial;ignitionOwner[i]=key;blaster13n::jet_ignite361(nozzle);
+        if (allowed && mounted && event.serial && event.phase == powered && (npc || !fpv01_boundary()) &&
+            (ignitionSerial[i] != event.serial || !(ignitionOwner[i] == key))) {
+            ignitionSerial[i] = event.serial;
+            ignitionOwner[i] = key;
+            blaster13n::jet_ignite361(nozzle);
         }
         static uint32_t puffSerial[slots]{};
         static Key puffOwner[slots]{};
-        if (allowed && event.serial && event.phase==landed && (npc || !fpv01_boundary()) &&
-            (puffSerial[i]!=event.serial || !(puffOwner[i]==key))) {
-            puffSerial[i]=event.serial; puffOwner[i]=key;
-            blaster13n::jet_landing361({feet.x,feet.y,feet.z+.06f});
+        if (allowed && event.serial && event.phase == landed && (npc || !fpv01_boundary()) &&
+            (puffSerial[i] != event.serial || !(puffOwner[i] == key))) {
+            puffSerial[i] = event.serial;
+            puffOwner[i] = key;
+            blaster13n::jet_landing361({feet.x, feet.y, feet.z + .06f});
         }
-        voice.playback.sample(voice, key, matched ? event.serial : 0, event.phase,
-                              listener && allowed && (!npc || gob), at);
+        voice.playback.sample(voice, key, matched ? event.serial : 0, event.phase, listener && allowed && (!npc || gob),
+                              at);
         if (!npc) {
-            if (!typedPlayerPack && allowed && mounted && event.serial && event.phase==powered) playerFx.update(nozzle,axis);
-            else playerFx.clear(world);
+            if (!typedPlayerPack && allowed && mounted && event.serial && event.phase == powered)
+                playerFx.update(nozzle, axis);
+            else
+                playerFx.clear(world);
         }
     }
 }

@@ -82,13 +82,13 @@ public:
         if(!ok)in_native_=false;
         return ok?policy::Result::ready:policy::Result::failed;
     }
-    // Host acknowledges actual subpage/reporter close (or quit cancellation),
+    // Host acknowledges actual subpage/reporter close (or quit cancellation).
     // then restores this exact item and clears held input edges/repeat timers.
     bool reset_menu() {if(!thread_ok()||dispatching_||campaign_.phase()!=policy::Phase::menu)return false;in_native_=false;focus_=Item::new_game;return true;}
     bool native_closed() {if(!thread_ok()||!in_native_)return false;in_native_=false;return true;}
 };
 
-// BRIDGEGAPS01: source-level registrar. A qualified native lifecycle owner is
+// Source-level registrar. A qualified native lifecycle owner is
 // STILL REQUIRED. No vtable, address, event layout or GL target is guessed here.
 using MenuGeneration=std::uint64_t;
 enum class MenuEvent { focus,activate,up,down,left,right };

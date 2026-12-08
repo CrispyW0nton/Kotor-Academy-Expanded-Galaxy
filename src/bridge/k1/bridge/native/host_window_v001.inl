@@ -1,4 +1,4 @@
-// Game-thread observer. Snapshot the actual route lane before gameplay dispatch.
+// Game-thread observer. Snapshot the actual route feature before gameplay dispatch.
 using kja_dominion_edge::KeyLevel;
 kja_dominion_edge::Edges dominion_return_edges;
 kja_dominion_edge::RouteSample dominion_return_route;
@@ -10,22 +10,22 @@ bool dominion_return_scan(LPARAM detail) {
 }
 
 bool dominion_return_make(UINT msg, WPARAM key, LPARAM detail) {
-    return (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && key == 'F' &&
-        dominion_return_scan(detail) && !(uintptr_t(detail) & (3u << 30));
+    return (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && key == 'F' && dominion_return_scan(detail) &&
+           !(uintptr_t(detail) & (3u << 30));
 }
 
 void dominion_return_message(UINT msg, WPARAM key, LPARAM detail) {
-    if (msg == WM_KILLFOCUS || (msg == WM_ACTIVATEAPP && !key) ||
-        (msg == WM_ACTIVATE && LOWORD(key) == WA_INACTIVE) || msg == WM_NCDESTROY) {
+    if (msg == WM_KILLFOCUS || (msg == WM_ACTIVATEAPP && !key) || (msg == WM_ACTIVATE && LOWORD(key) == WA_INACTIVE) ||
+        msg == WM_NCDESTROY) {
         dominion_return_edges.invalidate();
         return;
     }
-    if (key != 'F' || (msg != WM_KEYUP && msg != WM_SYSKEYUP &&
-                       msg != WM_KEYDOWN && msg != WM_SYSKEYDOWN)) return;
+    if (key != 'F' || (msg != WM_KEYUP && msg != WM_SYSKEYUP && msg != WM_KEYDOWN && msg != WM_SYSKEYDOWN)) return;
     if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && dominion_return_scan(detail) &&
-        (uintptr_t(detail) & (1u << 30)) && !(uintptr_t(detail) & (1u << 31))) return; // repeat
-    if (!dominion_return_make(msg, key, detail) || GetForegroundWindow() != mouse_hooked ||
-        devcon_capture() || InSendMessageEx(nullptr) != ISMEX_NOSEND) {
+        (uintptr_t(detail) & (1u << 30)) && !(uintptr_t(detail) & (1u << 31)))
+        return; // repeat
+    if (!dominion_return_make(msg, key, detail) || GetForegroundWindow() != mouse_hooked || devcon_capture() ||
+        InSendMessageEx(nullptr) != ISMEX_NOSEND) {
         dominion_return_edges.invalidate();
         return;
     }
@@ -37,11 +37,10 @@ void dominion_edge_route_sample(bool routedPhysicalF) {
     dominion_return_sample_held = routedPhysicalF;
     const auto& edges = dominion_return_edges;
     dominion_return_route = {edges.sequence, edges.down, uint32_t(GetTickCount64()), {}};
-    if (!rise || edges.down || !mouse_hooked || GetForegroundWindow() != mouse_hooked ||
-        devcon_capture()) return;
+    if (!rise || edges.down || !mouse_hooked || GetForegroundWindow() != mouse_hooked || devcon_capture()) return;
 
-    // Keep the queue intact. Only the keyboard head can identify an unread
-    // original make. INPUT excludes unrelated posted and sent messages.
+    // Keep the queue intact. Only the keyboard head can identify an unread original make. INPUT excludes unrelated
+    // posted and sent messages.
     MSG next{};
     const auto sequence = edges.sequence;
     if (PeekMessageW(&next, mouse_hooked, WM_KEYFIRST, WM_KEYLAST, PM_NOREMOVE | PM_QS_INPUT) &&
@@ -51,21 +50,21 @@ void dominion_edge_route_sample(bool routedPhysicalF) {
 }
 
 KeyLevel dominion_return_level() {
-    if (!mouse_hooked || GetForegroundWindow() != mouse_hooked ||
-        (HIWORD(GetQueueStatus(QS_KEY)) & QS_KEY)) return KeyLevel::uncertain;
+    if (!mouse_hooked || GetForegroundWindow() != mouse_hooked || (HIWORD(GetQueueStatus(QS_KEY)) & QS_KEY))
+        return KeyLevel::uncertain;
     const bool queueDown = (GetKeyState('F') & 0x8000) != 0;
     const bool physicalDown = (GetAsyncKeyState('F') & 0x8000) != 0;
-    if (queueDown != physicalDown || (HIWORD(GetQueueStatus(QS_KEY)) & QS_KEY) ||
-        GetForegroundWindow() != mouse_hooked) return KeyLevel::uncertain;
+    if (queueDown != physicalDown || (HIWORD(GetQueueStatus(QS_KEY)) & QS_KEY) || GetForegroundWindow() != mouse_hooked)
+        return KeyLevel::uncertain;
     if (!physicalDown) return KeyLevel::up;
     return devcon_capture() ? KeyLevel::uncertain : KeyLevel::down;
 }
 
 uint32_t dominion_edge_input(bool scope, bool held, bool physical, bool rise) {
-    const auto level = dominion_return_press.proof && scope && held && physical && !rise
-        ? KeyLevel::uncertain : dominion_return_level();
-    return dominion_return_press.observe(scope, held, physical, rise, dominion_return_route,
-        dominion_return_edges, level, uint32_t(GetTickCount64()));
+    const auto level = dominion_return_press.proof && scope && held && physical && !rise ? KeyLevel::uncertain
+                                                                                         : dominion_return_level();
+    return dominion_return_press.observe(scope, held, physical, rise, dominion_return_route, dominion_return_edges,
+                                         level, uint32_t(GetTickCount64()));
 }
 
 // Game thread. Edge261's rising-edge join retains its original queue rules.
@@ -76,16 +75,15 @@ dominion_fresh::ProofReason dominion_input_loss = dominion_fresh::ProofReason::u
 dominion_fresh::QueueSample dominion_queue_sample;
 
 bool dominion_pending_transition(MSG& next) {
-    // QS_KEY is broader than make/break; translated character messages can
-    // remain queued. Search both transition ranges across the game thread.
-    // A repeat at the head cannot prove that a break is absent behind it.
+    // QS_KEY is broader than make/break; translated character messages can remain queued. Search both transition ranges
+    // across the game thread. A repeat at the head cannot prove that a break is absent behind it.
     return PeekMessageW(&next, nullptr, WM_KEYDOWN, WM_KEYUP, PM_NOREMOVE | PM_QS_INPUT) ||
            PeekMessageW(&next, nullptr, WM_SYSKEYDOWN, WM_SYSKEYUP, PM_NOREMOVE | PM_QS_INPUT);
 }
 
 bool dominion_pending_break(const MSG& next) {
     return next.wParam == 'F' && (next.message == WM_KEYUP || next.message == WM_SYSKEYUP ||
-        dominion_return_make(next.message, next.wParam, next.lParam));
+                                  dominion_return_make(next.message, next.wParam, next.lParam));
 }
 
 uint32_t dominion_fresh_input(bool scope, bool held, bool physical, bool rise, bool owner) {

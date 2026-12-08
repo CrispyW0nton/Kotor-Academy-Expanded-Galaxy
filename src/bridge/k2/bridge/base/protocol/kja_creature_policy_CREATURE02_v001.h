@@ -1,18 +1,18 @@
 #pragma once
-// CREATURE02 v001 pure policy (Claude 2026-10-08, framework lane F1; IMPLEMENTATION_PLAN_v001.md 1.2, FINAL_SPECS C1-C20).
 // No Windows, no engine calls, no globals: offline-tested by tests_CREATURE02_v001.cpp (P1-P17, T1-T3, D1-D8, S1-S5).
 // Shared by the K2 bridge (rows, NaturalTempo, Ledger) and the JA game (rows, Brain, Coordinator, contact, Mover).
 //
-//  * Rows: [creature02], [creature.<id>], [attack.<creature>.<id>], [spawn.<arena>.<slot>] sections. The same text is
-//    parsed on both sides; rows_hash (FNV-1a over the normalized rows) must match (handshake, kja_creature_CREATURE02).
-//  * Brain::step() takes the clock (frame dt) and the RNG (seeded per creature generation) as injected state; timers run
-//    on simulation time in 5 ms sub-steps; a frame never advances more than 250 ms (hitch guard).
-//  * The attack timeline follows the ACKNOWLEDGED clip phase from K2 (the owned transition's own cursor), never wall
-//    time: windows are stored per (segment, clip time), so a late ACK, a jittered frame or a 250 ms spike moves the
-//    window with the visual. Clip replacement/interruption cancels with no strike.
-//  * Output: intents, clip requests, cue requests, reservations and strikes only. Never HP, damage or native state.
-//  * v1 = native clips only. Each attack row carries `authored=` (the v2 clip name that replaces its native clip later).
-// Labels in comments: MEASURED (read from game/lane files), DESIGN (our choice), ASSUMED (unverified inference).
+// * Rows: [creature02], [creature.<id>], [attack.<creature>.<id>], [spawn.<arena>.<slot>] sections. The same text is
+// parsed on both sides; rows_hash (FNV-1a over the normalized rows) must match (handshake, kja_creature_CREATURE02).
+// * Brain::step takes the clock (frame dt) and the RNG (seeded per creature generation) as injected state; timers run
+// on simulation time in 5 ms sub-steps; a frame never advances more than 250 ms (hitch guard).
+// * The attack timeline follows the ACKNOWLEDGED clip phase from K2 (the owned transition's own cursor), never wall
+// time: windows are stored per (segment, clip time), so a late ACK, a jittered frame or a 250 ms spike moves the
+// window with the visual. Clip replacement/interruption cancels with no strike.
+// * Output: intents, clip requests, cue requests, reservations and strikes only. Never HP, damage or native state.
+// * v1 = native clips only. Each attack row carries `authored=` (the v2 clip name that replaces its native clip later).
+
+
 #include "kja_creature_CREATURE02_v001.h"
 #include "kja_tame_TAME01_v001.h"
 #include "kja_pt1creature01_v001.h"
@@ -31,23 +31,23 @@
 #include "kja_tank_projectile_TANKDROID02_v001.h"
 
 namespace kja_cr02 {
-// ===================================================================================================== constants
+// constants
 constexpr float PI=3.14159265358979323846f, DEG=PI/180.f;
-constexpr float GROUNDED_M=.20f;          // C5 grounded rule
-constexpr float MAX_TRAVEL_STEP_M=3.f;    // plan 1.4.2: travel sub-stepped <= 3 m per step, traced every step
-constexpr float MAX_FRAME_S=.25f;         // hitch guard (S2)
-constexpr float DOWNED_GRACE_S=.6f;       // C6
-constexpr float PUNISH_TAIL_S=1.f;        // C7
-constexpr float EVADE_DELAY_S=.6f;        // brood rule (5.3)
+constexpr float GROUNDED_M=.20f; // C5 grounded rule
+constexpr float MAX_TRAVEL_STEP_M=3.f; // plan 1.4.2: travel sub-stepped <= 3 m per step, traced every step
+constexpr float MAX_FRAME_S=.25f; // hitch guard (S2)
+constexpr float DOWNED_GRACE_S=.6f; // C6
+constexpr float PUNISH_TAIL_S=1.f; // C7
+constexpr float EVADE_DELAY_S=.6f; // brood rule (5.3)
 constexpr float RED_MIN_S=1.f, LOCK_MIN_S=.3f, CUE_MIN_S=.7f; // C2, C3, delayed-lunge cue
-constexpr float OFFSCREEN_WINDUP_S=.25f;  // 5.3
-constexpr float ACK_TIMEOUT_S=.75f;       // an attack clip K2 never acknowledged cancels (no stuck TELL / claim)
-constexpr uint32_t SUBSTEP_US=5000;       // 200 Hz simulation sub-step
+constexpr float OFFSCREEN_WINDUP_S=.25f; // 5.3
+constexpr float ACK_TIMEOUT_S=.75f; // an attack clip K2 never acknowledged cancels (no stuck TELL / claim)
+constexpr uint32_t SUBSTEP_US=5000; // 200 Hz simulation sub-step
 constexpr int MAX_SEG=6, MAX_BEAT=3, MAX_VOL=3, MAX_CUE=8, MAX_D=4, MAX_TICK=3;
 constexpr uint16_t NO_CLIP=0xffff;
 constexpr uint32_t RANCORSCOOP_LEGACY=1u<<19; // host switch OFF, additive grant flag; paired binaries required
 
-// ===================================================================================================== math
+// math
 struct V3{float x,y,z;};
 inline V3 mk(float x,float y,float z){return V3{x,y,z};}
 inline V3 operator+(V3 a,V3 b){return V3{a.x+b.x,a.y+b.y,a.z+b.z};}
@@ -60,7 +60,7 @@ inline float clampf(float v,float lo,float hi){return v<lo?lo:v>hi?hi:v;}
 inline float wrap(float a){a=std::fmod(a+PI,2.f*PI);if(a<0)a+=2.f*PI;return a-PI;}
 inline V3 fwd(float yaw){return V3{std::cos(yaw),std::sin(yaw),0.f};}
 inline V3 rightv(float yaw){return V3{std::sin(yaw),-std::cos(yaw),0.f};}
-// Model space (landmark files, MEASURED convention): +X right, +Y forward, +Z up, metres. World: K2 metres, yaw radians.
+// Model space: +X right, +Y forward, +Z up, metres. World: K2 metres, yaw radians.
 inline V3 to_world(V3 feet,float yaw,V3 m){return feet+rightv(yaw)*m.x+fwd(yaw)*m.y+V3{0,0,m.z};}
 inline V3 to_local(V3 feet,float yaw,V3 w){V3 d=w-feet;return V3{dot(d,rightv(yaw)),dot(d,fwd(yaw)),d.z};}
 inline float bearing(V3 from,float yaw,V3 to){V3 d=to-from;return wrap(std::atan2(d.y,d.x)-yaw);} // + = to the left
@@ -75,7 +75,7 @@ inline float seg_seg(V3 p0,V3 p1,V3 q0,V3 q1,V3* cp=nullptr){
     const V3 c1=p0+d1*s,c2=q0+d2*t;if(cp)*cp=c1;return len(c1-c2);
 }
 
-// ===================================================================================================== RNG (seeded)
+// RNG (seeded)
 inline uint32_t mix32(uint32_t x){x+=0x9e3779b9u;x=(x^(x>>16))*0x85ebca6bu;x=(x^(x>>13))*0xc2b2ae35u;return x^(x>>16);}
 inline uint32_t seed_for(uint32_t profile,uint32_t id,uint32_t generation){
     return mix32(profile*0x01000193u^mix32(id)^(generation*0x27d4eb2du));
@@ -89,7 +89,7 @@ struct Rng{
     int pick(int n){return n>0?int(next()%uint32_t(n)):0;}
 };
 
-// ===================================================================================================== INI rows
+// INI rows
 struct Kv{std::string k,v;};
 struct Sec{std::string name;std::vector<Kv> kv;
     const char* get(const char* key)const{for(auto& e:kv)if(e.k==key)return e.v.c_str();return nullptr;}};
@@ -153,21 +153,21 @@ inline const char* att_name(Att a){static const char* n[]={"READY","TELL","LOCK"
 
 struct Volume{
     Shape shape=Shape::None;char node[24]{},node2[24]{};
-    float radius=0,lo=0,hi=0;                 // band, metres above the creature's floor (rings/lines: grounded only)
+    float radius=0,lo=0,hi=0; // band, metres above the creature's floor (rings/lines: grounded only)
     float reach_lo=0,reach_hi=0,arc_from=0,arc_to=0; // authored swept sector (deg, + = left of the locked heading)
-    float half_x=0,y0=0,y1=0;                 // creature-space box (plow), swept along the travel
-    float fwd=0,r0=0,r1=0,width=0;            // ring (static r0..r1) / expanding ring (r0 -> r1 over the window, width)
-    float speed=0,length=0,live=0,vdeg=0;     // tremor line(s); vdeg > 0 = two lines in a V (Oberon)
+    float half_x=0,y0=0,y1=0; // creature-space box (plow), swept along the travel
+    float fwd=0,r0=0,r1=0,width=0; // ring (static r0..r1) / expanding ring (r0 -> r1 over the window, width)
+    float speed=0,length=0,live=0,vdeg=0; // tremor line(s); vdeg > 0 = two lines in a V (Oberon)
     float range=0,half_deg=0,pitch_lo=0,pitch_hi=0; // cone (ichor)
-    bool has_emit=false;float efwd=0,eup=0;      // cone apex fallback (model space) when no landmark track is loaded
-    bool sub=false;TV s0,s1;                  // optional sub-window "@a..b" (attack time) inside the beat window
+    bool has_emit=false;float efwd=0,eup=0; // cone apex fallback (model space) when no landmark track is loaded
+    bool sub=false;TV s0,s1; // optional sub-window "@a..b" (attack time) inside the beat window
     bool grounded()const{return shape==Shape::Ring||shape==Shape::RingX||shape==Shape::Line;}
     float top()const{return grounded()?GROUNDED_M:hi;}
 };
 struct Seg{char clip[17]{};TV cut;bool has_cut=false,loop=false;uint32_t ms=0;};
 struct Beat{TV lock,a0,a1;Volume vol[MAX_VOL];int nvol=0;uint8_t dc=0,kind=0;uint16_t fx_ms=0;
-    uint8_t vdc[MAX_VOL]{},vkind[MAX_VOL]{};uint16_t vfx[MAX_VOL]{};bool vgr[MAX_VOL]{};}; // BOMA-H7: per-volume k2, grounded-only rider
-struct CueRow{TV t;uint8_t kind=0;uint16_t index=0;int16_t fwd_cm=0;uint16_t dur_ms=0;uint8_t mode=0;}; // mode 7 = tremor line (repair v002)
+    uint8_t vdc[MAX_VOL]{},vkind[MAX_VOL]{};uint16_t vfx[MAX_VOL]{};bool vgr[MAX_VOL]{};}; // Per-volume k2, grounded-only rider
+struct CueRow{TV t;uint8_t kind=0;uint16_t index=0;int16_t fwd_cm=0;uint16_t dur_ms=0;uint8_t mode=0;}; // mode 7 = tremor line
 struct Attack{
     std::string id,creature,authored,counters;int index=0,cr=-1;Kind kind=Kind::Melee;int stage=1;bool enabled=true;
     Seg seg[MAX_SEG];int nseg=0;
@@ -192,7 +192,7 @@ struct Attack{
     TV tick[MAX_TICK];int nticks=0;uint16_t spell=0;
     bool has_cast=false;TV cast_at; // cone: native add_cast time (spray start - conjure time); absent = at commit
     bool area=false,grab_followup=false;
-    uint8_t reaction=0; // RANCOR01: 0 none, 1 light stagger, 2 heavy knockdown; K2 validates the row.
+    uint8_t reaction=0; // 0 none, 1 light stagger, 2 heavy knockdown; K2 validates the row.
     int beats()const{return nbeat;}
     kja_tank02::Fire tank_fire() const {
         using F=kja_tank02::Fire;
@@ -219,12 +219,12 @@ struct Creature{
     int heavy_rank=9;float aggr_start=35,aggr_hit=10,aggr_rear=6,aggr_close_ps=4,aggr_far_ps=5,aggr_phase=20,aggr_red_done=15;
     float phase_hp[2]={66,33};float rest[3][2]={{1.8f,2.6f},{1.4f,2.f},{1.2f,1.8f}};float red_gap[3]={8,6,6};int red_per_60=4;
     int breather_every=0;float breather[2]={2.5f,3.5f};
-    // RANCOR01: table pressure after native recovery; no retiming of measured limb contacts.
+    // Table pressure after native recovery; no retiming of measured limb contacts.
     int tame_troop_damage_milli=1000; // DESIGN: scale own accepted natural-weapon damage against troops only
     int chain_max=1;float chain_gap=0;std::string choke_clip,shake_clip;
     bool rider_large()const{return (profile>=KJA_CR_P_ZAKKEG&&profile<=KJA_CR_P_BORHEK)||kja_og::extended(profile)||tank();}
     bool tank() const {return profile==KJA_CR_P_TANKDROID;}
-    int ichor_vfx_variant=-1; // CREATURE02 integration v001 (rancor hook H-R3): kcr_p_ichor spray VFX variant 0/1; -1 = no local 31
+    int ichor_vfx_variant=-1; // 1 = no local 31
     float unreach_up=2,reposition_s=4,bellow_s=10;uint8_t tempo_a=2;
     std::vector<std::string> clips,sounds;std::vector<uint16_t> vfx;
     std::string landmarks; // optional per-creature track directory; other profiles keep their existing source
@@ -233,7 +233,7 @@ struct Creature{
     std::string loco_clip[6]; // hold, walk, run, bellow, stagger, pivot
     Wall wall=Wall::Skid;float wall_window=2.74f,daze_s=3.2f,stagger_s=1.6f;
     bool coordinated=false;
-    int pack=0;               // 0 solo, 1 brood unit, 2 alpha
+    int pack=0; // 0 solo, 1 brood unit, 2 alpha
     float anti_hug_m=0,anti_hug_s=.6f,close_front_m=3.5f,far_m=9.f;
     bool bellow_first=true;float bellow_len=1.67f;
     bool borhek_gp1110=true,face_pressure=false; // gp1110=0 in creature.borhek restores the input rows
@@ -242,9 +242,9 @@ struct Creature{
     int clip_index(const char* n)const{for(size_t i=0;i<clips.size();++i)if(!_stricmp_portable(clips[i].c_str(),n))return int(i);return -1;}
     static int _stricmp_portable(const char* a,const char* b){for(;;++a,++b){int x=*a,y=*b;if(x>='A'&&x<='Z')x+=32;if(y>='A'&&y<='Z')y+=32;
         if(x!=y)return x-y;if(!x)return 0;}}
-    // CREATURE02 framework repair v002: match_model may list exact alternatives "top|supermodel" (e.g. kja_rnc140|c_rancor) because
     // whether gob+0x84 names the scaled top model or its supermodel is ASSUMED until L0. Label AND tag stay exact, so a stock
     // creature on the same supermodel never matches. model_hash stays the hash of the whole lower-case list (both sides parse it).
+
     bool tag_ok(const char* tag)const{
         if(!tag||!*tag)return false;
         if(!tank()&&!kja_cr_profile_stock(profile))return !_stricmp_portable(match_tag.c_str(),tag);
@@ -261,7 +261,7 @@ struct Global{float recent_action_s=0,circle_step_deg=0,circle_gap_m=0,circle_sp
     float rest_mult[3]={1.4f,1.f,.82f},cooldown_mult[3]={1.4f,1.f,.85f},aggr_mult[3]={.7f,1.f,1.2f};
     uint32_t strike_grace_ms=250,special_gap_ms=8000,phase_window=6;float decide_hz=4;bool damage_disabled=true;
     bool phase_qualified=false; // L1 gate: until the live phase-observer qualification passes, every strike answers DRY
-    uint32_t shake_gap_ms=1500;float shake_range_m=9.f; // C12: shake 6002 at most once per 1.5 s per creature, within 7-10 m
+    uint32_t shake_gap_ms=1500;float shake_range_m=9.f; // Shake 6002 at most once per 1.5 s per creature, within 7-10 m
     int tame_player_share_pct=20;float tame_engagement_m=30; // DESIGN, shared JA/K2 threat range
     std::string landmarks;uint16_t ichor_spell=0;};
 struct Table{
@@ -276,7 +276,7 @@ struct Table{
                 &&c.model_ok(model)&&kja_cr_profile_known(c.profile)&&live_attacks(i)>0)return int(i);}
         return -1;
     }
-    // repair v002: a creature row with no enabled attack (Borhek behind its rebuild gate) never attaches: it stays on native AI
+
     int live_attacks(size_t c)const{int n=0;if(c<cr.size())for(int a:cr[c].attacks)n+=a>=0&&size_t(a)<at.size()&&at[size_t(a)].enabled;return n;}
 };
 inline uint16_t profile_id(const std::string& n){
@@ -289,7 +289,7 @@ inline uint16_t profile_id(const std::string& n){
     if(n=="tankdroid")return KJA_CR_P_TANKDROID;
     return n=="fixture"?uint16_t(KJA_CR_P_FIXTURE):uint16_t(0);
 }
-// ---- parsing helpers --------------------------------------------------------------------------------------------
+// parsing helpers --------------------------------------------------------------------------------------------
 inline bool parse_volume(const std::string& s0,Volume& v,std::string& err){
     v=Volume{};std::string s=s0;const size_t at=s0.find('@');
     if(at!=std::string::npos){if(!tvrange(s0.substr(at+1),v.s0,v.s1)){err="volume @window";return false;}v.sub=true;s=s0.substr(0,at);}
@@ -312,7 +312,7 @@ inline bool parse_volume(const std::string& s0,Volume& v,std::string& err){
     if(k=="none"){v.shape=Shape::None;return true;} // e.g. a rampage charge whose hull blocks but never damages
     err="unknown volume '"+s+"'";return false;
 }
-// Volumes of one beat are joined with '+'; a '+' that starts "+D" (the delay variant inside an @window) is not a separator:
+// Volumes of one beat are joined with '+'; a '+' that starts "+D" (the delay variant inside an @window) is not a separator.
 // only a '+' followed by a shape keyword splits.
 inline std::vector<std::string> split_volumes(const std::string& s){
     static const char* kw[]={"arc:","node:","cap:","box:","ringx:","ring:","line:","cone:","none"};
@@ -365,7 +365,7 @@ inline bool parse_cues(const std::string& s,const Creature& c,Attack& a,std::str
         if(!tv(tail,q.t)){err="cue time";return false;}
         if(kind=="sound"){q.kind=uint8_t(KJA_CR_CK_SOUND);int idx=-1;for(size_t i=0;i<c.sounds.size();++i)if(c.sounds[i]==id)idx=int(i);
             if(idx<0){err="cue sound not in the creature allowlist: "+id;return false;}q.index=uint16_t(idx);}
-        else if(kind=="tremor"){ // repair v002 (VFX lane hook H-CUE-5): "tremor:<id>[+fwd m][^yaw deg]@t" = kja_cr_cue mode 7 line
+        else if(kind=="tremor"){
             // (scaled KJA_CR_TREMOR_SEG140/135/160 rows). Rides the VFX_AT record: mode byte 7, dur_ms = yaw*10 + 1800 (layout unchanged)
             q.kind=uint8_t(KJA_CR_CK_VFX_AT);q.mode=7;std::string body=id;float yaw=0,f=0,v=0;const size_t cy=body.find('^');
             if(cy!=std::string::npos){if(!num(body.substr(cy+1),yaw)||yaw<-180||yaw>180){err="tremor yaw";return false;}body=body.substr(0,cy);}
@@ -454,12 +454,12 @@ inline bool parse_table(const std::string& text,Table& t){
                 else if(e.k=="aggr_rear"&&num(x,v))r.aggr_rear=v;else if(e.k=="aggr_close_ps"&&num(x,v))r.aggr_close_ps=v;
                 else if(e.k=="aggr_far_ps"&&num(x,v))r.aggr_far_ps=v;else if(e.k=="aggr_phase"&&num(x,v))r.aggr_phase=v;
                 else if(e.k=="aggr_red_done"&&num(x,v))r.aggr_red_done=v;
-                else if(e.k=="ichor_vfx_variant"){if(!num(x,v)||v<0||v>1)return fail(s.name,"ichor_vfx_variant");r.ichor_vfx_variant=int(v);} // H-R3
+                else if(e.k=="ichor_vfx_variant"){if(!num(x,v)||v<0||v>1)return fail(s.name,"ichor_vfx_variant");r.ichor_vfx_variant=int(v);}
                 else if(e.k=="phase_hp"){auto l=split(x,',');if(l.size()!=2||!num(l[0],r.phase_hp[0])||!num(l[1],r.phase_hp[1]))return fail(s.name,"phase_hp");}
                 else if(e.k=="rest_p1"||e.k=="rest_p2"||e.k=="rest_p3"){const int p=e.k[6]-'1';if(!range(x,r.rest[p][0],r.rest[p][1]))return fail(s.name,e.k);}
                 else if(e.k=="red_gap"){auto l=split(x,',');for(size_t i=0;i<3&&i<l.size();++i)if(!num(l[i],r.red_gap[i]))return fail(s.name,"red_gap");}
                 else if(e.k=="red_per_60s"&&num(x,v))r.red_per_60=int(v);
-                else if(e.k=="breather_every"){ // CRCADENCE01: finite integral count; never truncate a fractional cadence.
+                else if(e.k=="breather_every"){ // Finite integral count; never truncate a fractional cadence.
                     if(!num(x,v)||v<0||v>65535||std::floor(v)!=v)return fail(s.name,"breather_every");r.breather_every=int(v);}
                 else if(e.k=="breather"){if(!range(x,r.breather[0],r.breather[1])||r.breather[0]<0||r.breather[1]<r.breather[0])return fail(s.name,"breather");}
                 else if(e.k=="chain_max"){if(!num(x,v)||v<1||v>3||std::floor(v)!=v)return fail(s.name,"chain_max");r.chain_max=int(v);}
@@ -612,10 +612,10 @@ inline bool parse_table(const std::string& text,Table& t){
             if(!tv(locks[size_t(b)],B.lock)||!tvrange(actives[size_t(b)],B.a0,B.a1))return fail(s.name,"lock/active value");
             auto vv=split_volumes(vols[size_t(b)]);if(vv.empty()||vv.size()>MAX_VOL)return fail(s.name,"volumes per beat");
             for(auto& one:vv){if(!parse_volume(one,B.vol[B.nvol],err))return fail(s.name,err);++B.nvol;}
-            if(!dcs.empty()){ // BOMA-H7: "[route:]dc:fx[:g]" per beat; the route token (claw/cast/none) is skipped (it was read as the DC,
+            if(!dcs.empty()){ // "[route:]dc:fx[:g]" per beat; the route token (claw/cast/none) is skipped (it was read as the DC.
                               // so every rider parsed as dc 0 / fx = DC); '+' = per-volume entries (last one repeats); ":g" = rider only
                               // while the target is grounded (<= 0.20 m), else the strike rolls damage only
-                const auto k2parts=split(dcs[size_t(b)<dcs.size()?size_t(b):dcs.size()-1],'+'); // integration v001: renamed (C4456)
+                const auto k2parts=split(dcs[size_t(b)<dcs.size()?size_t(b):dcs.size()-1],'+');
                 for(int v=0;v<std::max(1,B.nvol)&&v<MAX_VOL;++v){const auto f=split(k2parts[std::min(size_t(v),k2parts.size()-1)],':');size_t o=0;float dc=0,fx=0;
                     if(!f.empty()&&!num(f[0],dc)){o=1;dc=0;}
                     if(!(f.size()>o&&num(f[o],dc)))dc=0;if(!(f.size()>o+1&&num(f[o+1],fx)))fx=0;
@@ -632,11 +632,11 @@ inline bool parse_table(const std::string& text,Table& t){
                A.seg[0].has_cut||std::strcmp(A.seg[0].clip,clip)||A.nd[0]||A.nd[1])
                 return fail(s.name,"tank projectile row contract");
         }else if(A.tempo_cost<A.nbeat)A.tempo_cost=A.nbeat;
-        if(A.red&&A.ticket!=Tk::Special)A.ticket=Tk::Red; // a red special (ichor) keeps its special ticket; red is A.red
+        if(A.red&&A.ticket!=Tk::Special)A.ticket=Tk::Red; // Red is A.red
         A.index=int(t.at.size());t.cr[size_t(ci)].attacks.push_back(A.index);t.at.push_back(A);
     }
-    // BORHEK_GP1110 v001: scoped source overlay of the effective rows, shared on BOTH sides before hashing.
-    // Charger HeadButt montage: 2.10 s whole exchange; contact .811667..1.044886. See REPORT values table.
+    // Scoped source overlay of the effective rows, shared on BOTH sides before hashing.
+    // Charger HeadButt montage: 2.10 s whole exchange; contact .811667..1.044886.
     // Our OWN rig controls contact: gore m0a1 .37..47, headbutt m0a2 .00..08; no JFO motion is copied.
     const int bi=t.find_creature("borhek");
     if(bi>=0){Creature& c=t.cr[size_t(bi)];
@@ -648,8 +648,8 @@ inline bool parse_table(const std::string& text,Table& t){
                 if(a.id!="gore"&&a.id!="headbutt")continue;
                 if(a.stage!=1||!a.enabled||a.nbeat!=1||a.red)return fail("creature.borhek","GP1110 baseline melee shape changed; rebase required");
                 std::string err;const bool gore=a.id=="gore";
-                // The signed-off playtest clip entries retain GP1110's locomotion.
                 // All other rows still use the measured baseline combat timing.
+
                 if (a.nseg == 2 && !std::strcmp(a.seg[0].clip, gore ? "kjabor_gore" : "kjabor_butt") &&
                     a.seg[0].has_cut && !a.seg[0].loop && !std::strcmp(a.seg[1].clip, "creadyr") &&
                     a.seg[1].loop) continue;
@@ -669,23 +669,23 @@ inline bool load_file(const char* path,std::string& text){
     FILE* f=std::fopen(path,"rb");if(!f)return false;char buf[4096];size_t n;text.clear();
     while((n=std::fread(buf,1,sizeof buf,f))>0)text.append(buf,n);std::fclose(f);return true;
 }
-// Director spawn rule (2026-10-08, overrides plan R1): creatures spawn on the GROUND only (floor large slots), never on
 // platforms; humanoids may use platforms. Slots stay data ([spawn.*]) because KIT04 replaces plcaa's layout.
+
 inline bool spawn_allowed(const Creature* c,const SpawnSlot& s){
     if(!c)return s.kind!="small"||true; // humanoids: every kind
     if(s.kind=="platform"||s.kind=="small"||s.top>GROUNDED_M)return false;
     for(auto& k:c->slot_kinds)if(k==s.kind)return true;
     return false;
 }
-// repair v002 - RUNTIME ground-only gate (K2 attach, before arming). arena = the K2 module resref; (x, y) = the creature's
+// Arena = the K2 module resref; (x, y) = the creature's
 // feet; above_floor = feet height over the arena floor (NaN = unknown). Returns the slot that refuses the creature, or
-// nullptr. CRINT01: a ground-only creature is refused at any measured raised position when this arena has a floor datum.
+// nullptr. A ground-only creature is refused at any measured raised position when this arena has a floor datum.
 // Otherwise the authored refusal circles remain applicable. A floor datum returned for global raised admission is not
 // the creature's actual spawn position. A creature on the floor beside a dais, or with unknown height/module, is not
 // refused. The current merged terminal is the first enforcement; this independently guards attachment.
 inline const SpawnSlot* spawn_refusal(const std::vector<SpawnSlot>& slots,const Creature& c,const char* arena,float x,float y,float above_floor){
     if(!arena||!*arena)return nullptr;const SpawnSlot* worst=nullptr;
-    // CRINT01: ground-only applies to every raised position, not three hand-entered circles.
+    // Ground-only applies to every raised position, not three hand-entered circles.
     // An arena floor datum and a successful height probe are required; unknown module/height still falls back.
     bool platforms=false;for(const auto& kind:c.slot_kinds)platforms|=kind=="platform";
     if(!platforms&&std::isfinite(above_floor)&&above_floor>=2.f*GROUNDED_M){
@@ -698,10 +698,10 @@ inline const SpawnSlot* spawn_refusal(const std::vector<SpawnSlot>& slots,const 
     return worst;
 }
 
-// ===================================================================================================== landmark tracks
-// Text format written by tools/landmarks_to_text_v001.py from the landmark sampler JSON (kja.creature02.landmarks.v001,
-// 60 Hz, model space, sampled on the SCALED model; never multiplied after sampling):
-//   track <clip> <hz> <samples>        then per node:   node <name>   followed by <samples> lines "x y z"
+// landmark tracks
+// Text format written by tools/landmarks_to_text_v001.py from the landmark sampler JSON (kja.creature02.landmarks.v001.
+// 60 Hz, model space, sampled on the SCALED model; never multiplied after sampling).
+// track <clip> <hz> <samples> then per node: node <name> followed by <samples> lines "x y z"
 struct Track{
     std::string clip;float hz=60;int n=0;std::vector<std::string> nodes;std::vector<V3> p;
     int node(const char* name)const{for(size_t i=0;i<nodes.size();++i)if(!Creature::_stricmp_portable(nodes[i].c_str(),name))return int(i);return -1;}
@@ -715,7 +715,7 @@ struct TrackSet{
     std::vector<Track> tracks;
     const Track* find(const char* clip)const{for(auto& t:tracks)if(!Creature::_stricmp_portable(t.clip.c_str(),clip))return &t;return nullptr;}
     bool load_text(const std::string& text,std::string& err){
-        // CRCONTACT01: malformed/truncated data must never become zero-filled contact geometry.
+        // Malformed/truncated data must never become zero-filled contact geometry.
         // Parse atomically. No caller can retain a partly loaded track after a refusal.
         tracks.clear();err.clear();std::vector<Track> parsed;size_t i=0;Track* cur=nullptr;int k=-1,row=0;
         auto fail=[&](const char* why){err=why;tracks.clear();return false;};
@@ -745,17 +745,17 @@ struct TrackSet{
     }
 };
 
-// ===================================================================================================== world services
+// world services
 struct Collider{V3 feet{0,0,0};float radius=.45f,height=1.78f,above_floor=0;}; // the player's REAL collider (K2 metres)
 struct Services{
     void* ctx=nullptr;
-    bool (*los)(void*,V3 from,V3 to)=nullptr;                          // MASK_SOLID world trace is clear
+    bool (*los)(void*,V3 from,V3 to)=nullptr; // MASK_SOLID world trace is clear
     float (*step)(void*,V3 from,V3 to,float radius,V3* landed)=nullptr; // one traced travel step: fraction 0..1
-    float (*lane)(void*,V3 from,float yaw,float dist,float radius)=nullptr; // free distance along a hull-width lane
+    float (*lane)(void*,V3 from,float yaw,float dist,float radius)=nullptr; // free distance along a hull-width feature
     int trace_calls=0,steps=0;float max_step=0;
     float (*floor)(void*,V3)=nullptr;
     bool (*on_screen)(void*,V3)=nullptr; // per actor, existing JA view-angle check; not a wire field
-    bool (*rider)(void*,int)=nullptr; // RANCOR01: actual ground entity, never inferred from target height
+    bool (*rider)(void*,int)=nullptr; // Actual ground entity, never inferred from target height
     bool v105_ai=true,v105_red=true;
     float poise_scale=1.f;
     bool creature_knockdown=true;
@@ -775,13 +775,13 @@ inline MoveResult travel(Services& s,V3 from,V3 to,float radius){
     return r;
 }
 
-// ===================================================================================================== contact
+// contact
 struct ContactCtx{V3 feet{0,0,0};float yaw=0;float floor_z=0;const Track* track=nullptr;float clip_t0=0,clip_t1=0;
     float frac0=0,frac1=0;V3 travel_from{0,0,0},travel_to{0,0,0};float chest=2.f;};
 inline bool band_ok(const Volume& v,const Collider& c,float floor_z){const float f=c.feet.z-floor_z;return f<=v.hi&&f+c.height>=v.lo;}
 inline bool los_ok(Services& s,V3 a,V3 b){++s.trace_calls;return !s.los||s.los(s.ctx,a,b);}
-// One volume, swept over the interval the caller passes (clip times for node/cap, window fractions for arc/ring/line,
-// travel endpoints for box). true = qualified; *point = contact point (K2 metres).
+// One volume, swept over the interval the caller passes (clip times for node/cap, window fractions for arc/ring/line.
+// travel endpoints for box). True = qualified; *point = contact point (K2 metres).
 inline bool hit_volume(const Volume& v,const ContactCtx& x,const Collider& c,Services& svc,V3* point){
     const V3 axis_lo=c.feet+V3{0,0,c.radius},axis_hi=c.feet+V3{0,0,std::max(c.radius,c.height-c.radius)};
     const V3 centre=c.feet+V3{0,0,c.height*.5f};
@@ -799,7 +799,7 @@ inline bool hit_volume(const Volume& v,const ContactCtx& x,const Collider& c,Ser
     case Shape::Node:case Shape::Cap:{
         if(!band_ok(v,c,x.floor_z)||!x.track)return false;
         const int a=x.track->node(v.node),b=v.shape==Shape::Cap?x.track->node(v.node2):a;if(a<0||b<0)return false;
-        // CRCONTACT02: Track::at is piecewise linear at k/hz. An arbitrary phase
+        // Track::at is piecewise linear at k/hz. An arbitrary phase
         // start plus 1/hz may straddle a corner and invent a chord through it.
         if(!std::isfinite(x.track->hz)||x.track->hz<=0||!std::isfinite(x.clip_t0)||!std::isfinite(x.clip_t1)||x.clip_t1<x.clip_t0)return false;
         float t=clampf(x.clip_t0,0,x.track->length()),end=clampf(x.clip_t1,0,x.track->length());
@@ -855,7 +855,7 @@ inline bool hit_volume(const Volume& v,const ContactCtx& x,const Collider& c,Ser
         if(!emitter_valid)return false;
         const V3 to=centre-emit;const float d=len(to);if(d>v.range+c.radius||d<1e-4f)return false;
         const float pitch=-std::atan2(-to.z,len2d(to))/DEG; // actual elevation of the target from the emitter
-        const float down=-pitch;                              // degrees below horizontal
+        const float down=-pitch; // degrees below horizontal
         const float horiz=std::fabs(bearing(emit,x.yaw,c.feet))/DEG;
         const float pad=std::atan2(c.radius,d)/DEG;
         if(horiz>v.half_deg+pad)return false;
@@ -866,9 +866,9 @@ inline bool hit_volume(const Volume& v,const ContactCtx& x,const Collider& c,Ser
     }
 }
 
-// ===================================================================================================== natural TEMPO
+// natural TEMPO
 // TEMPO01 family `natural` (C8): A tokens per 3 s on UNPAUSED time; free tokens are capped at A minus the outstanding
-// reservations, so reservations never raise the rate. A combo reserves all beat tokens at commit (never truncated);
+// reservations, so reservations never raise the rate. A combo reserves all beat tokens at commit (never truncated).
 // a single reserves one at lock. A reserved token is always paid (a reserved sequence never reaches VF_TEMPO, D4); an
 // unreserved strike with an empty bucket is a forced MISS (VF_TEMPO, no die). New reservation auto-refunds the old one.
 struct NaturalTempo{
@@ -892,14 +892,14 @@ struct NaturalTempo{
     void refund(uint32_t seq){if(!live(seq))return;free+=double(res.n-res.used);res.live=false;++refunds;
         const double cap=double(a);if(free>cap)free=cap;}
     bool take_single(){if(free+1e-6>=1.0){free-=1.0;if(free<0)free=0;return true;}++forced_miss;return false;}
-    // repair v002: a token already PAID (consume or take_single) for a strike that then made no roll (R_ITEM / R_NATIVE) goes
     // back to the free pool, capped at A minus the outstanding reservation (never raises the rate, never adds a roll)
+
     void give_back(){free+=1.0;const double cap=std::max(0.0,double(a)-double(outstanding()));if(free>cap)free=cap;++refunds;}
     uint16_t free_milli()const{return uint16_t(clampf(float(free*1000.0),0,65535));}
 };
 
-// ===================================================================================================== K2 strike ledger
-// Validates JA strikes before any token or roll (D2): producer session, host epoch, slot identity (object, generation,
+// K2 strike ledger
+// Validates JA strikes before any token or roll (D2): producer session, host epoch, slot identity (object, generation.
 // owner epoch), target identity, monotonic sequence, the (owner epoch, clip_seq, beat) key once only, the clip lease the
 // contact was qualified on, the phase window, and the unpaused age. Pure: the K2 layer supplies the context.
 struct LedgerSlot{uint32_t object_id=0,generation=0,owner_epoch=0,clip_seq=0,phase_seq=0;bool armed=false;uint16_t profile=0;bool custom_target=false;uint32_t target=0,target_generation=0;};
@@ -909,7 +909,7 @@ struct Ledger{
     uint32_t session=0,last_seq=0;uint64_t keys[64]{};int nkeys=0,next=0;uint32_t rejects=0;
     void reset(){*this=Ledger{};}
     // (owner epoch, slot, clip lease, beat): owner epochs are per slot, so the slot is part of the key (two creatures with the
-    // same epoch and clip counter must never collide; found by P02's mixed encounter, 2026-10-09).
+    // same epoch and clip counter must never collide; found by P02's mixed encounter.
     static uint64_t key(uint32_t epoch,uint8_t slot,uint32_t clip_seq,uint8_t beat){
         return (uint64_t(epoch)<<32)|(uint64_t(clip_seq&0xFFFFFFu)<<8)|(uint64_t(slot&15u)<<4)|uint64_t(beat&15u);}
     bool seen(uint64_t k)const{for(int i=0;i<nkeys;++i)if(keys[i]==k)return true;return false;}
@@ -943,11 +943,11 @@ struct Ledger{
     }
 };
 
-// ===================================================================================================== coordinator
+// coordinator
 // One instance for the whole encounter (Game AI Uncovered p.47, centralised tokens). Pure; the JA glue steps creatures
 // in HEAVY rank order (1 = rancor first) so the higher priority creature always asks first.
 struct Coordinator{
-    kja_klor::Pack klor; // KLOR01: one hostile arena pack, distinct from brood/alpha tickets
+    kja_klor::Pack klor;
     struct Claim{bool live=false;int rank=9;uint32_t target=0;bool red=false,pounce=false,melee=false,special=false,in_red=false;
         double contact=-1;};
     struct TState2{uint32_t id=0;double last_contact=-1e9,evade_until=-1e9,getup_until=-1e9;double punish_until[KJA_CR_SLOTS];
@@ -970,13 +970,13 @@ struct Coordinator{
         TState2& s=t(target);
         if(!followup&&downed(target,now))return DOWNED;
         if(now<s.evade_until)return EVADE;
-        for(int i=0;i<int(KJA_CR_SLOTS);++i)if(i!=slot&&now<s.punish_until[i])return PUNISH; // C7: 0 melee and 0 gap tickets
+        for(int i=0;i<int(KJA_CR_SLOTS);++i)if(i!=slot&&now<s.punish_until[i])return PUNISH;
         if(red){if(red_slot>=0&&red_slot!=slot)return RED_BUSY;if(!on_screen)return RED_OFFSCREEN;if(pack==1&&alpha_present)return RED_ALPHA;}
         if(pounce){if(!on_screen)return POUNCE_OFFSCREEN;for(int i=0;i<int(KJA_CR_SLOTS);++i)if(i!=slot&&claim[i].live&&claim[i].pounce&&claim[i].target==target)return POUNCE_BUSY;}
         if(special)for(int i=0;i<int(KJA_CR_SLOTS);++i)if(i!=slot&&claim[i].live&&claim[i].special)return SPECIAL_BUSY;
         int holders=0;
         for(int i=0;i<int(KJA_CR_SLOTS);++i){if(i==slot||!claim[i].live||claim[i].target!=target)continue;
-            if(claim[i].in_red&&claim[i].rank<=rank+8)return HEAVY_RED; // any creature's red TELL..ACTIVE: 0 melee tickets for others
+            if(claim[i].in_red&&claim[i].rank<=rank+8)return HEAVY_RED; // Any creature's red TELL..ACTIVE.
             if(claim[i].melee)++holders;
             if(claim[i].contact>=0&&std::fabs(claim[i].contact-eta)<spacing[difficulty])return SPACING;}
         if(melee&&holders>=((pack==3||coordinated)?1:melee_cap[difficulty]))return MELEE_CAP;
@@ -994,7 +994,7 @@ struct Coordinator{
     int melee_holders(uint32_t target)const{int n=0;for(auto& c:claim)if(c.live&&c.melee&&c.target==target)++n;return n;}
 };
 
-// ===================================================================================================== brain
+// brain
 struct Target{bool valid=false,weapon_firing=false;uint32_t id=0,generation=0;Collider col;float floor_z=0;bool down=false,held=false,evaded=false,
     guarding=false,on_screen=true,reachable=true,airborne=false,follow_only=false,covered=false;};
 struct StrikeOut{bool valid=false;int beat=0,attack_id=-1;uint32_t token=0,sequence_id=0,clip_seq=0,phase_ms=0,phase_seq=0;V3 contact{0,0,0};
@@ -1035,7 +1035,7 @@ struct SegAt{int seg=0;float t=0;};
 struct Exec{
     uint32_t souls_target=0,souls_target_generation=0;
     bool closing=false;V3 close_target{0,0,0}; // committed point, never updated after the tell starts
-    double travel_move_clock=-1; // one gait budget per simulation frame, including repeated windows() calls
+    double travel_move_clock=-1; // one gait budget per simulation frame, including repeated windows calls
     V3 tank_aim{};
     uint8_t tank_pulses_sent=0;
     uint16_t tank_views_sent=0;
@@ -1075,7 +1075,7 @@ struct Brain{
     bool perched=false,descended=false;
     uint32_t clip_seq=0,reserve_seq=0,special_seq=0;uint16_t cue_seq=0;uint16_t cur_clip=NO_CLIP;uint32_t cur_ms=0;bool cur_loop=false;
     double clip_req_at=0;
-    // CRCUE01: fixed FIFO; two protocol slots are retransmitted until the native consumer acknowledges them.
+    // Fixed FIFO; two protocol slots are retransmitted until the native consumer acknowledges them.
     // One attack has <= MAX_CUE rows, plus one offscreen warning and <= two older in-flight cues.
     static constexpr int CUE_PENDING_CAP=MAX_CUE+int(KJA_CR_CUES)+1;
     bool res_cancel=false;uint8_t res_tokens=0;CueOut cues[CUE_PENDING_CAP];uint8_t cue_count=0;
@@ -1084,7 +1084,7 @@ struct Brain{
     float lane_free=1e9f,want_yaw=0,want_speed=0;V3 move_dir{0,0,0};bool pivoting=false,confused=false,offscreen_waited=false;
     int pending=-1;uint32_t pending_seq=0;double pending_since=0;float last_dv=-1.f;double reposition_until=-1;
     uint32_t pending_target=0,pending_target_generation=0;
-    // PT1CREATURE01: generation-scoped follow hysteresis and leader travel direction.
+    // Generation-scoped follow hysteresis and leader travel direction.
     uint32_t follow_id=0,follow_gen=0;V3 follow_at{0,0,0},follow_dir{1,0,0};bool follow_moving=false;
     double pain_after=-1;
     enum class Reaction { None, Stagger, Down, GetUp };
@@ -1100,7 +1100,7 @@ struct Brain{
     void init(const Table* t,int creature,int slot_,uint32_t id_,uint32_t gen,uint32_t epoch,V3 f,float y,int diff,uint32_t seed,uint32_t slot_kind=0){
         *this=Brain{};T=t;cr=creature;slot=slot_;id=id_;generation=gen;owner_epoch=epoch;feet=f;yaw=y;difficulty=diff;
         profile=C().profile;rng.seed(seed?seed:seed_for(profile,id_,gen));aggression=C().aggr_start;
-        perched=slot_kind==1&&false; // director spawn rule: creatures never perch (grants from platform slots are refused upstream)
+        perched=slot_kind==1&&false;
         for(auto& c:cooldown_until)c=-1;
     }
     // Lifecycle (S3/S4/S5, plan 1.3.11): brain state is never saved; load/area/owner change = a fresh READY brain.
@@ -1118,7 +1118,7 @@ struct Brain{
         q.kind=kind;q.index=index;q.fwd_cm=fwd_cm;q.dur_ms=dur;q.mode=mode;cues[cue_count++]=q;return true;
     }
     void acknowledge_cues(uint16_t done){
-        // Only the published prefix may be acknowledged. Exact equality also handles 65535 -> 1,
+        // Only the published prefix may be acknowledged. Exact equality also handles 65535 -> 1.
         // and rejects stale/ahead ACKs without clearing effects that K2 has never seen.
         for(int i=0;i<std::min<int>(cue_count,KJA_CR_CUES);++i)if(done&&cues[i].seq==done){
             const int n=i+1;for(int j=n;j<cue_count;++j)cues[j-n]=cues[j];
@@ -1128,7 +1128,7 @@ struct Brain{
     void reserve(uint8_t n){++reserve_seq;res_tokens=n;res_cancel=false;x.reserve_req=reserve_seq;x.reserve_pending=true;}
     void refund(){if(x.reserved||x.reserve_pending){res_cancel=true;x.reserved=false;x.reserve_pending=false;}}
     float rest_mult()const{return T->g.rest_mult[difficulty];}
-    // ---- time conversion at commit (D applied): attack-time value -> (segment, clip time)
+    // time conversion at commit (D applied): attack-time value -> (segment, clip time)
     SegAt conv(const TV& v)const{
         const float t=v.at(x.D);int k=0;for(int i=0;i<x.nseg;++i)if(t>=x.nominal[i]-1e-6f)k=i;
         return SegAt{k,t-x.nominal[k]};
@@ -1139,7 +1139,7 @@ struct Brain{
     float phase_eff()const{return x.done?x.clip_len+float(clock()-x.done_clock):x.phase;}
     float att_time()const{return x.seg_start+phase_eff();}
     bool seg_loop()const{return x.seg>=0&&x.seg<x.nseg&&x.seg_row[x.seg].loop;}
-    // ---- the step ----------------------------------------------------------------------------------------------
+    // the step ----------------------------------------------------------------------------------------------
     StepOut step(const StepIn& in,Services& svc,Coordinator& co);
     int select(const StepIn& in,Coordinator& co,float dist,float brg);
     bool valid_attack(int a,const StepIn& in,Coordinator& co,float dist,float brg,bool check_coord,bool paid_combo=false);
@@ -1191,7 +1191,7 @@ inline bool Brain::valid_attack(int a,const StepIn& in,Coordinator& co,float dis
     const Attack& A=T->at[size_t(a)];const double now=clock();
     if(cue_count>KJA_CR_CUES)return false; // reserve space for the complete next attack before committing
     if(!A.enabled||A.stage!=1)return false;
-    if(hp_bucket>=A.hp_below||difficulty<A.min_difficulty)return false;                     // v2 rows ship disabled until their authored clips exist
+    if(hp_bucket>=A.hp_below||difficulty<A.min_difficulty)return false; // v2 rows ship disabled until their authored clips exist
     const bool bounded=commit_window(A);
     // RANCORSCOOP own-model sweep: do not commit the closing gamble beyond
     // the already required hit range. All contact, phase and turn gates remain.
@@ -1219,10 +1219,10 @@ inline bool Brain::valid_attack(int a,const StepIn& in,Coordinator& co,float dis
         case TState::Down:if(!in.tgt.down)return false;break;default:break;}
     if(A.red){
         if(!in.v105_red)return false;
-        if(last_was_red)return false;                                 // no two reds in a row
+        if(last_was_red)return false; // no two reds in a row
         if(now-last_red_t<C().red_gap[phase-1])return false;
         int n60=0;for(int i=0;i<std::min(nred,16);++i)if(now-red_t[i]<60.0)++n60;if(n60>=C().red_per_60)return false;
-        if(aggression<30)return false;                                // WARY: singles only
+        if(aggression<30)return false; // WARY: singles only
         if(A.trig){const bool t1=dwell_total()>=A.trig_dwell,t2=aggression>=A.trig_aggr;if(!(t1||t2))return false;
             if(engaged_at<0||now-engaged_at<A.trig_after)return false;}
     }
@@ -1318,7 +1318,7 @@ inline void Brain::commit(int a,const StepIn& in,Coordinator& co){
 }
 inline bool Brain::contact(int b,const StepIn& in,Services& svc,Coordinator& co,StepOut& o,float t0,float t1,V3 from,V3 to){
     (void)co;const Attack& A=T->at[size_t(x.a)];const Beat& B=A.beat[b];
-    // SOULS01: actual roll/dodge or airborne physics defeats a RED window; no block/parry input.
+    // Actual roll/dodge or airborne physics defeats a RED window; no block/parry input.
     // This is sampled throughout ACTIVE. Landing back inside the volume before it closes can still be hit.
     if(T->g.souls01&&A.red&&(in.tgt.evaded||in.tgt.airborne))return false;
     if(T->g.souls01&&svc.los){
@@ -1343,8 +1343,8 @@ inline bool Brain::contact(int b,const StepIn& in,Services& svc,Coordinator& co,
     StrikeOut& s=o.strike[o.nstrike++];s=StrikeOut{};s.valid=true;s.beat=b;s.attack_id=x.a;
     const bool combo=A.combo();s.token=(combo||x.reserved)?x.token:0u;s.sequence_id=combo?x.token:0u;
     s.clip_seq=x.seg_clip_seq;s.phase_ms=uint32_t(std::max(0.f,phase_eff())*1000.f+.5f);s.phase_seq=x.phase_seq;s.contact=pt;
-    s.dc=B.vdc[vh];s.kind=B.vkind[vh];s.fx_ms=B.vfx[vh];s.clip_id=cur_clip; // BOMA-H7: the volume that qualified
-    if(B.vgr[vh]&&in.tgt.col.above_floor>GROUNDED_M){s.dc=0;s.kind=uint8_t(KJA_CR_EK_DAMAGE);} // BOMA-H7: grounded-only rider
+    s.dc=B.vdc[vh];s.kind=B.vkind[vh];s.fx_ms=B.vfx[vh];s.clip_id=cur_clip; // The volume that qualified
+    if(B.vgr[vh]&&in.tgt.col.above_floor>GROUNDED_M){s.dc=0;s.kind=uint8_t(KJA_CR_EK_DAMAGE);} // Grounded-only rider
     s.flags=(A.area?uint32_t(KJA_CR_SF_AREA_PRIMARY):0u)|(A.grab_followup?uint32_t(KJA_CR_SF_GRAB_FOLLOWUP):0u);
     if(!combo)x.reserved=false; // K2 consumes the single's reservation with this strike
     emit(EV_QUALIFY);return true;
@@ -1464,9 +1464,9 @@ inline void Brain::wall_outcome(Coordinator& co,const StepIn& in){
     const Creature& c=C();const Attack& A=T->at[size_t(x.a)];const double now=clock();
     x.traveling=false;x.speed=0;x.closed=uint8_t((1u<<A.nbeat)-1);emit(EV_WALL);float window=A.rec_whiff.base;bool open=false;
     switch(c.wall){
-    case Wall::Glance:yaw=wrap(yaw+20.f*DEG);window=c.wall_window;open=true;break;   // zakkeg plate glance: never a stun
-    case Wall::Daze:window=c.daze_s;open=true;break;                                // borhek: the 3.2 s daze (Borhek only)
-    case Wall::Stagger:window=c.stagger_s;open=false;break;                          // rancor: 1.6 s cspasm, no OPEN
+    case Wall::Glance:yaw=wrap(yaw+20.f*DEG);window=c.wall_window;open=true;break; // zakkeg plate glance: never a stun
+    case Wall::Daze:window=c.daze_s;open=true;break; // borhek: the 3.2 s daze (Borhek only)
+    case Wall::Stagger:window=c.stagger_s;open=false;break; // rancor: 1.6 s cspasm, no OPEN
     default:break;}
     if(A.whiff_clip.empty()&&!c.loco_clip[4].empty()&&c.wall!=Wall::Skid&&c.wall!=Wall::Stampede)request_clip(c.loco_clip[4].c_str(),0,false);
     x.wall=int(c.wall);x.wall_until=now+window;
@@ -1486,7 +1486,7 @@ inline void Brain::exec_charge(const StepIn& in,Services& svc,Coordinator& co,St
     bool wall=false;
     if(svc.lane){++svc.trace_calls;const float free=svc.lane(svc.ctx,feet,yaw,go+A.stop_short+.5f,c.hull_r);
         if(free<go+A.stop_short){go=std::max(0.f,free-A.stop_short);wall=true;}}
-    // CRENC01: a charge whose travel has no damage volume must brake into its authored arrival strike.
+    // A charge whose travel has no damage volume must brake into its authored arrival strike.
     // Otherwise it runs past the target, then the forward-only arrival test can never succeed.
     bool arrival_only=A.has_arrive&&A.nbeat>1;
     for(int v=0;v<A.beat[0].nvol;++v)arrival_only&=A.beat[0].vol[v].shape==Shape::None;
@@ -1506,7 +1506,7 @@ inline void Brain::exec_charge(const StepIn& in,Services& svc,Coordinator& co,St
         else if(contact(0,in,svc,co,o,0,0,from,feet)){x.hit|=1u;x.any_hit=true;co.contact(slot,in.tgt.id,now);
             x.closed=uint8_t((1u<<A.nbeat)-1);x.traveling=false;x.speed=0;return;}
     }
-    if(wall&&c.wall!=Wall::Stampede){wall_outcome(co,in);return;}       // boma Stampede brakes short and never ends in a wall
+    if(wall&&c.wall!=Wall::Stampede){wall_outcome(co,in);return;} // boma Stampede brakes short and never ends in a wall
     const bool passed=in.tgt.valid&&to_local(feet,yaw,in.tgt.col.feet).y<-A.brake_extra;
     const bool arrival_ready=arrival_only&&in.tgt.valid&&len2d(in.tgt.col.feet-feet)<=A.arrive_r+1e-3f
         &&std::fabs(bearing(feet,yaw,in.tgt.col.feet))/DEG<=A.arrive_arc;
@@ -1519,7 +1519,7 @@ inline void Brain::exec_charge(const StepIn& in,Services& svc,Coordinator& co,St
             x.closed|=1u;++x.nseg;x.seg_start+=phase_eff();x.seg=x.nseg-1;x.acked=false;x.done=false;x.phase=0;x.pe_last=0;x.arrive_seg=true;
             request_clip(A.arrive.clip,A.arrive.ms,false);x.seg_clip_seq=clip_seq;return;}
     }
-    if(c.wall==Wall::Stampede&&x.pass+1<A.max_passes&&in.tgt.valid){ // re-charge only on a clear lane at >= min_range
+    if(c.wall==Wall::Stampede&&x.pass+1<A.max_passes&&in.tgt.valid){ // re-charge only on a clear feature at >= min_range
         const float d=len2d(in.tgt.col.feet-feet);float free=1e9f;
         if(svc.lane){++svc.trace_calls;free=svc.lane(svc.ctx,feet,wrap(yaw+bearing(feet,yaw,in.tgt.col.feet)),d,c.hull_r);}
         if(d>=A.min_range&&free>=d-.5f){++x.pass;x.red_hold=A.red;x.charge_dist=0;x.heading_locked=false;x.locked=0;x.closed=0;x.hit=0;
@@ -1534,8 +1534,8 @@ inline void Brain::exec(const StepIn& in,Services& svc,Coordinator& co,StepOut& 
         cancel(co,EV_CANCEL_TARGET);return; // commitment cannot transfer across a party/control swap, even after lock
     }
     const float dt=in.paused?0.f:clampf(in.dt,0,MAX_FRAME_S);
-    if(in.ack_fresh&&(k.creature_status&KJA_CR_ST_FREEZE)){cancel(co,EV_CANCEL_STATUS,true);stagger_until=now+.3;return;} // C19
-    if(in.ack_fresh&&k.item_revision!=x.item_rev){cancel(co,EV_ITEM_CHANGED);return;}                                   // D8
+    if(in.ack_fresh&&(k.creature_status&KJA_CR_ST_FREEZE)){cancel(co,EV_CANCEL_STATUS,true);stagger_until=now+.3;return;}
+    if(in.ack_fresh&&k.item_revision!=x.item_rev){cancel(co,EV_ITEM_CHANGED);return;} // D8
     if(C().tank()&&in.rider&&A.tank_fire()!=kja_tank02::Fire::None){
         cancel(co,EV_CANCEL_TARGET);return;
     }
@@ -1682,12 +1682,12 @@ inline void Brain::locomotion(const StepIn& in,Services& svc,float dist,float br
             if(!c.tank()){move_dir=rightv(yaw);want_speed=c.walk;}}
         else if(unreach_since>=0){hug_since=-1;
             if(T->g.rancor01&&dist>close_reach){loco=Loco::Creep;move_dir=fwd(want_yaw);want_speed=c.walk;}
-            else loco=Loco::Hold;}                         // pace facing the player; never climbs
+            else loco=Loco::Hold;} // pace facing the player; never climbs
         else if(c.anti_hug_m>0&&dist<c.anti_hug_m&&bd<35){if(hug_since<0)hug_since=now;
             if(now-hug_since>=c.anti_hug_s){loco=Loco::Backstep;move_dir=fwd(yaw)*-1.f;want_speed=2.5f;pivoting=true;}}
-        // repair v002: hugged OFF-axis inside the dead zone, the circle branch strafed sideways faster than the 40 deg/s turn,
-        // so a x1.40 rancor / x1.35 oberon orbited a player at 3.5 m for 60 s without one commit (integration's anti-hug check,
+        // so a x1.40 rancor / x1.35 oberon orbited a player at 3.5 m for 60 s without one commit (integration's anti-hug check.
         // added after its CTest run, failed). Pivot in place to face first; the backstep above then opens the scoop range.
+
         else if(c.anti_hug_m>0&&dist<c.anti_hug_m){hug_since=-1;loco=Loco::Reposition;pivoting=true;}
         else if(bd>115){hug_since=-1;loco=Loco::Reposition;pivoting=true;}
         else if((c.face_pressure||(oberon_tracking&&kja_og::extended(c.profile)))&&bd>35){hug_since=-1;loco=Loco::Reposition;pivoting=true;} // face before advancing
@@ -1698,7 +1698,7 @@ inline void Brain::locomotion(const StepIn& in,Services& svc,float dist,float br
     }
     const V3 before=feet;const bool wanted_move=want_speed>0;
     if(wanted_move&&dt>0){const MoveResult m=travel(svc,feet,feet+move_dir*(want_speed*dt),c.hull_r);feet=m.end;}
-    // PT1CREATURE01: collision/ledge refusal is zero speed, never the requested run speed.
+    // Collision/ledge refusal is zero speed, never the requested run speed.
     speed=dt>0?len2d(feet-before)/dt:0.f;
     if(speed<=kja_pt1cr::StoppedMps){speed=want_speed=0;if(wanted_move)loco=Loco::Hold;}
     if(c.face_pressure&&speed==0&&!c.loco_clip[0].empty())clip=c.loco_clip[0].c_str();
@@ -1709,7 +1709,7 @@ inline void Brain::locomotion(const StepIn& in,Services& svc,float dist,float br
     else if(want_speed>0&&!c.loco_clip[1].empty())clip=c.loco_clip[1].c_str();
     if(*clip)request_clip(clip,0,true); // K2 sets the loop's playback rate from speed (playback = speed x length / stride)
 }
-// KLOR01: distribute fixed cohort sectors around the moving player. World traces remain
+// Distribute fixed cohort sectors around the moving player. World traces remain
 // Services::travel-owned; packmates add a conservative swept-disc exclusion.
 inline void Brain::klor_locomotion(const StepIn& in,Services& svc,Coordinator& co,float dt){
     const Creature& c=C();want_speed=speed=0;loco=Loco::Hold;
@@ -1745,7 +1745,7 @@ inline void Brain::klor_locomotion(const StepIn& in,Services& svc,Coordinator& c
 }
 inline void Brain::idle(const StepIn& in,Services& svc,Coordinator& co,float dist,float brg,float dt){
     const Creature& c=C();const kja_cr_ack& k=in.ack;const double now=clock();
-    confused=in.ack_fresh&&(k.creature_status&KJA_CR_ST_CONFUSION); // C19: confusion freezes new commits
+    confused=in.ack_fresh&&(k.creature_status&KJA_CR_ST_CONFUSION); // Confusion freezes new commits
     if(in.ack_fresh&&(k.creature_status&KJA_CR_ST_FREEZE)){att=Att::Stagger;stagger_until=now+.3;if(pending>=0){res_cancel=true;pending=-1;}}
     const bool natural=in.v105_ai&&(creatureai01::applies(c.profile)||kja_cr_profile_stock(c.profile));
     if(natural&&in.tgt.valid)brg=bearing(feet,yaw,in.tgt.col.feet); // substeps already advanced yaw
@@ -1780,7 +1780,7 @@ inline void Brain::idle(const StepIn& in,Services& svc,Coordinator& co,float dis
         if(!first_sight_done&&dist<=c.perception&&(!T->g.sound01||
            los_ok(svc,feet+V3{0,0,c.h_tell*.5f},in.tgt.col.feet+V3{0,0,in.tgt.col.height*.5f}))){
             first_sight_done=true;
-            // CRSOUND01: reliable FIFO mode2 is an actor-scoped first-sight event,
+            // Reliable FIFO mode2 is an actor-scoped first-sight event.
             // including creatures whose existing behavior has no bellow animation.
             if(T->g.sound01&&!c.sounds.empty())push_cue(KJA_CR_CK_SOUND,0,0,0,2);
             if(c.bellow_first){start_bellow();return;}}
@@ -1908,12 +1908,12 @@ inline StepOut Brain::step(const StepIn& in,Services& svc,Coordinator& co){
         acknowledge_cues(k.cue_seq_done);
         const int hp=k.hp_bucket,ph=phase_of(hp);
         if(ph>phase){if(!in_punish())aggression=clampf(aggression+c.aggr_phase*T->g.aggr_mult[difficulty],0,100);roars_pending+=ph-phase;phase=ph;}
-        hp_bucket=hp; // P12: phases come from the K2 HP bucket only and never go back (it never heals)
+        hp_bucket=hp; // Phases come from the K2 HP bucket only and never go back (it never heals)
         if(!damage_init){damage_init=true;last_damage_seq=k.damage_seq;}
         else if(k.damage_seq!=last_damage_seq){const uint32_t n=std::min<uint32_t>(k.damage_seq-last_damage_seq,4u);last_damage_seq=k.damage_seq;
-            if(!in_punish()){const bool rear=in.tgt.valid&&std::fabs(bearing(feet,yaw,in.tgt.col.feet))>115*DEG;   // C7
+            if(!in_punish()){const bool rear=in.tgt.valid&&std::fabs(bearing(feet,yaw,in.tgt.col.feet))>115*DEG; // C7
                 aggression=clampf(aggression+float(n)*(c.aggr_hit+(rear?c.aggr_rear:0.f))*T->g.aggr_mult[difficulty],0,100);}
-            // PT1CREATURE01: JA-style damage-weighted pain, only over an idle pose.
+            // JA-style damage-weighted pain, only over an idle pose.
             // Do not interrupt a paid attack, roar, native status or held/captured body.
             const uint32_t choice=((k.damage_seq*1664525u+id*1013904223u)>>8)%201u;
             const bool stop_open=x.a>=0&&x.whiff_pose&&clock()<open_until;
@@ -2026,7 +2026,7 @@ inline StepOut Brain::step(const StepIn& in,Services& svc,Coordinator& co){
     if(tick_reaction(in)){fill(o);return o;}
     if(x.a>=0)exec(in,svc,co,o);
     if(x.a<0)idle(in,svc,co,dist,brg,dt);
-    // PT1CREATURE01: reservation/chain waits must not retain a previous gait loop.
+    // Reservation/chain waits must not retain a previous gait loop.
     // Attack segments, roar, native status and capture poses retain their own clocks.
     if(x.a<0&&cur_loop&&speed<=kja_pt1cr::StoppedMps&&
        (att==Att::Ready||att==Att::Rest||pending>=0||chain_wait)&&cur_clip<c.clips.size()){
@@ -2037,9 +2037,9 @@ inline StepOut Brain::step(const StepIn& in,Services& svc,Coordinator& co){
     fill(o);return o;
 }
 
-// ===================================================================================================== JA encounter
+// JA encounter
 // The whole JA side minus engine services: grant handling (unknown profile / rows mismatch = refused, new owner epoch or
-// K2 host epoch = a fresh READY brain), rank-ordered stepping (HEAVY priority asks first), intent + strike assembly,
+// K2 host epoch = a fresh READY brain), rank-ordered stepping (HEAVY priority asks first), intent + strike assembly.
 // verdict bookkeeping. kja_creature_CREATURE02_v001.inl only adds traces, the player's collider and the proxy body.
 struct Encounter{
     bool playfix12v_rancor=false; // local policy choice, never a shared wire field
@@ -2078,7 +2078,7 @@ struct Encounter{
         const bool peer=kja_cr_peer_ok(k2.version,k2.caps);
         const bool rows=peer&&T&&k2.rows_hash==T->hash;
         if(peer&&!rows)ja.flags|=KJA_CR_J_ROWS_REFUSED;
-        if(rows&&host_epoch&&k2.host_epoch!=host_epoch)reset_all();   // load: brain state is never saved (S3)
+        if(rows&&host_epoch&&k2.host_epoch!=host_epoch)reset_all(); // load: brain state is never saved (S3)
         if(rows)host_epoch=k2.host_epoch;
         player.id=k2.player_id;player.generation=k2.player_generation;
         ja.refused_slots=0;co.alpha_present=false;
@@ -2086,7 +2086,7 @@ struct Encounter{
             const bool granted=g.object_id&&(g.state==KJA_CR_G_ARMED||g.state==KJA_CR_G_ACQUIRED)&&!(g.flags&KJA_CR_GF_NATIVE_FALLBACK);
             if(!rows||!granted){if(live[i])drop(i);continue;}
             const int cr=kja_cr_profile_known(g.profile_id)?T->find_profile(g.profile_id):-1;
-            if(cr<0||g.rows_hash!=T->hash||g.model_hash!=T->cr[size_t(cr)].model_hash){ja.refused_slots|=1u<<i;++refused;if(live[i])drop(i);continue;} // P14
+            if(cr<0||g.rows_hash!=T->hash||g.model_hash!=T->cr[size_t(cr)].model_hash){ja.refused_slots|=1u<<i;++refused;if(live[i])drop(i);continue;}
             Brain& b=brain[i];
             if(!live[i]||b.id!=g.object_id||b.owner_epoch!=g.owner_epoch||b.generation!=g.generation){
                 if(live[i])co.release(i);
@@ -2171,7 +2171,7 @@ struct Encounter{
     }
 };
 
-// ===================================================================================================== contract checker
+// contract checker
 // Roster contracts (FINAL_SPECS C2/C3 + the delayed-lunge cue): red onset -> earliest contact >= 1.00 s (charges: the
 // earliest contact at min range from the plow front and the acceleration), every beat's lock >= 0.30 s before its
 // active window, rings/lines grounded only, delayed-lunge sound cue >= 0.70 s before contact, <= 3 cone ticks, special
@@ -2198,7 +2198,7 @@ inline std::vector<std::string> check_contract(const Table& t){
             if(gap>0&&gap<CUE_MIN_S-1e-4f){std::snprintf(buf,sizeof buf,"%s: delayed-lunge cue->contact %.3f s < 0.70",row.c_str(),gap);bad.push_back(buf);}break;}}
         if(A.nticks>MAX_TICK)bad.push_back(row+": more than 3 ticks");
         if(A.kind==Kind::Cone&&A.cooldown<8.f-1e-4f)bad.push_back(row+": special cooldown < 8 s");
-        if(A.kind==Kind::Cone){ // director exception (ichor): <= 3 ticks, all inside the active window, cast before the first tick
+        if(A.kind==Kind::Cone){
             if(A.nticks<1)bad.push_back(row+": cone without ticks");if(A.ticket!=Tk::Special)bad.push_back(row+": cone must hold the special ticket");
             for(int i=0;i<A.nticks;++i){const float tt=A.tick[i].at(Dmin);if(tt<A.beat[0].a0.at(Dmin)-1e-4f||tt>A.beat[0].a1.at(Dmin)+1e-4f)bad.push_back(row+": tick outside the active window");
                 if(A.has_cast&&A.cast_at.at(Dmin)>tt+1e-4f)bad.push_back(row+": cast_at after a tick");}}

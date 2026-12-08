@@ -89,7 +89,7 @@ void handoff_native_wait(const kja::HostState& h,kja_k2_block& k){
     kja_script_state s{KJA_SCRIPT_TAG,KJA_SCRIPT_FOLLOW_VALID|KJA_SCRIPT_BLOCKED|KJA_SCRIPT_RESUMING,KJA_SCRIPT_RESUME,control.script_epoch};
     kja_put_script(&k,&s);handoff.publish(frame,h.yaw);
 }
-// TRASK52 (Dec 2 2026, director: "JKA waits for Trask"): the KOTOR I new-game opening (module 001ebo) keeps JKA live mode off until
+// The KOTOR I new-game opening (module 001ebo) keeps JKA live mode off until
 // Trask's first line (end_trask01's first node sets End_TraskTalk to 1). A laptop new game with JKA mode on showed the player standing
 // before the bunk wake-up and Trask never starting his scripted talk (he had to be clicked); the opening only works with the classic
 // player. Read through the stock GetGlobalNumber on the idle VM, at most 4 times a second and only in 001ebo; a busy VM keeps the
@@ -112,7 +112,55 @@ inline bool trask52_hold(){
     return false;
 #endif
 }
+// Early-engage / party-switch stale grace (patch_playfix57b_v002 docstring).
+struct Playfix57B{bool loaded=false,managed=false;uint32_t stale_ms=750,window_ms=3000,player=0;uint64_t engaged=0,switched=0,grace_bad=0;unsigned graces=0;};
+Playfix57B pf57b;
+bool pf57b_valid_id(uint32_t id){return id!=0&&id<0x7f000000u;}
+void pf57b_config(){
+    pf57b.loaded=true;wchar_t ini[MAX_PATH];path(ini,L"kja_bridge.ini");
+    pf57b.stale_ms=uint32_t(std::clamp(int(GetPrivateProfileIntW(L"kja",L"playfix57_stale_ms",750,ini)),0,3000));
+    pf57b.window_ms=uint32_t(std::clamp(int(GetPrivateProfileIntW(L"kja",L"playfix57_stale_window_ms",3000,ini)),0,10000));
+    log("PLAYFIX57B config v002 stale_ms=%u window_ms=%u handoff_stale_ms=%u (stale grace after JKA engage or a party switch; 0 = off)",
+        pf57b.stale_ms,pf57b.window_ms,handoff.health.stale_ms);
+}
+void pf57b_track(uint64_t ticks){
+    if(!pf57b.loaded)pf57b_config();
+    const uint32_t id=polled_equipment.player_id;
+    if(handoff.managed!=pf57b.managed){
+        pf57b.managed=handoff.managed;
+        if(handoff.managed){pf57b.engaged=ticks;pf57b.switched=0;pf57b.grace_bad=0;pf57b.player=id;}
+    }else if(handoff.managed&&pf57b_valid_id(id)&&id!=pf57b.player){
+        if(pf57b_valid_id(pf57b.player))pf57b.switched=ticks;
+        pf57b.player=id;
+    }
+}
+bool pf57b_stale_grace(uint64_t ticks){
+    if(!pf57b.stale_ms||pf57b.stale_ms<=handoff.health.stale_ms||!handoff.managed||!pf57b.managed)return false;
+    const uint64_t since=ticks>=pf57b.engaged?ticks-pf57b.engaged:~0ull;
+    const uint64_t party=pf57b.switched&&ticks>=pf57b.switched?ticks-pf57b.switched:~0ull;
+    const uint64_t age=handoff.health.bad_ms(ticks);
+    if((since>=pf57b.window_ms&&party>=pf57b.window_ms)||age>=pf57b.stale_ms)return false;
+    if(pf57b.grace_bad!=handoff.health.bad_since){
+        pf57b.grace_bad=handoff.health.bad_since;++pf57b.graces;
+        log("PLAYFIX57 stale_grace age=%llu engaged_ms=%llu party_ms=%lld key=%s player=%08x stale_ms=%u window_ms=%u #%u",
+            (unsigned long long)age,(unsigned long long)since,party==~0ull?-1ll:(long long)party,
+            since<pf57b.window_ms?"engage":"party",pf57b.player,pf57b.stale_ms,pf57b.window_ms,pf57b.graces);
+    }
+    return true;
+}
 void handoff_step(kja::HostState& h,bool header,const kja_ja_block* j,uint64_t now,uint64_t freq,kja_k2_block& k,kja::Pose& p){
+    if(!pf57b.loaded){pf57b_config();control.pf57_stale_ms=pf57b.stale_ms;control.pf57_window_ms=pf57b.window_ms;
+        log("PLAYFIX57B v003 config int04 stale_ms=%u window_ms=%u (plain-mode peer grace after JKA engage or a K2 player id change; 0 = off)",
+            control.pf57_stale_ms,control.pf57_window_ms);}
+    control.pf57_party=polled_equipment.player_id;
+    {static uint32_t pf57_logged=0,pf57_held_logged=0;
+     if(control.pf57_graces!=pf57_logged){pf57_logged=control.pf57_graces;
+        log("PLAYFIX57 stale_grace int04 age=%.1f engaged_ms=%.0f party_ms=%.0f key=%s player=%08x stale_ms=%u window_ms=%u #%u",
+            control.pf57_age,control.pf57_since,control.pf57_party_ms,
+            control.pf57_since>=0&&control.pf57_since<double(control.pf57_window_ms)?"engage":"party",
+            control.pf57_player,control.pf57_stale_ms,control.pf57_window_ms,control.pf57_graces);}
+     if(control.pf57_held!=pf57_held_logged){pf57_held_logged=control.pf57_held;
+        log("PLAYFIX57 stale_grace held #%u (heartbeat back inside the grace: no drop)",control.pf57_held);}}
     if(control.requested&&((!scene_safe_guard.decision.allows()&&!handoff.managed)||trask52_hold())){
         handoff_native_wait(h,k);return;
     }
@@ -124,6 +172,7 @@ void handoff_step(kja::HostState& h,bool header,const kja_ja_block* j,uint64_t n
     const uint64_t ticks=handoff.clock_ms();
     handoff.health.observe(kja_handoff::inspect_peer(header,j,now,freq),ticks);
     const bool peer=handoff.health.sample.good();
+    pf57b_track(ticks);
     const bool dead=header&&j&&handoff.health.sample.dead;
     if(peer&&!handoff.health.retake_hold(ticks))handoff.suppressed_logged=false;
     if(!h.player_valid){
@@ -151,7 +200,7 @@ void handoff_step(kja::HostState& h,bool header,const kja_ja_block* j,uint64_t n
     else if(h.gui)reason=HandoffReason::menu;
     else if(h.paused||!h.foreground)reason=HandoffReason::pause;
     if((handoff.off_pending||!control.requested)&&!dead){reason=HandoffReason::off;forced=false;}
-    if(reason==HandoffReason::none&&!peer&&handoff.health.expired(ticks)){reason=HandoffReason::stale;forced=true;}
+    if(reason==HandoffReason::none&&!peer&&handoff.health.expired(ticks)&&!pf57b_stale_grace(ticks)){reason=HandoffReason::stale;forced=true;}
     if(handoff.tx.pending&&reason==HandoffReason::none)reason=handoff.tx.request.reason;
     if(handoff.managed&&h.native_qualified&&reason==HandoffReason::none&&!peer){
         // Keep ownership/input alive; never send a bad pose through Authority's

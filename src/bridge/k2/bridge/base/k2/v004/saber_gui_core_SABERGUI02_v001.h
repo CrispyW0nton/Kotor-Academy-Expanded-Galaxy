@@ -1,25 +1,25 @@
 #pragma once
-// SABERGUI02 v002 (review fixes, Claude 2026-10-07): drag button = the engine's left-button latch, cursor in panel space
-// (panel_cursor), grant never in the 001EBO droid prologue (prologue_module). File name kept (v001 is integrated in k2/v004).
-// SABERGUI02 v001 pure model (Claude, 2026-10-07, card SABERGUI02 = PROGRAM.md round 17 item 15): SABERGUI01 v002's model of
+// Drag button = the engine's left-button latch, cursor in panel space
+// (panel_cursor), grant never in the 001EBO droid prologue (prologue_module). File name kept.
 // the full lightsaber customization screen (chargen step 5 "Lightsaber", screen A of
-// research/c010_content_v001/saber_claude/GUI_IMPL_SPEC_v001.md, and the workbench Customize mode) plus:
-//  * mouse drag-to-rotate for the live 3D preview (Drag: yaw from horizontal motion, pitch from vertical motion, clamped),
-//    with JKA's idle spin (ui_shared.cpp Item_Model_Paint: yaw = refdef.time/20 = 50 deg/s) resuming 2 s after release;
-//  * square_fit: crystal / hilt icons keep a square shape under BindControl's non-uniform x/y scaling (1920x1040);
-//  * the design -> save-globals mapping (KJA_SBR_* of cards/SABER01b_r17_v001.md + the TECH_PLAN_v003 numeric mirror +
-//    the vanilla 003EBO_PC_Hilt / 003EBO_PC_Lightsaber that 262TEL/950COR a_createpcsaber read);
-//  * the playtest grant decision (stock template per family/colour, or the SABERSHIP01 UTI kja_lsb_/kja_dsb_<MV>);
-//  * ApplyOnce: the in-process design captured at chargen OK is applied once in the new game (globals at the first playable
-//    frame, grant when the Exile is the controlled creature), dropped by any save load (PrepareSaveLoad), never repeated.
+// * mouse drag-to-rotate for the live 3D preview (Drag: yaw from horizontal motion, pitch from vertical motion, clamped).
+// with JKA's idle spin (ui_shared.cpp Item_Model_Paint: yaw = refdef.time/20 = 50 deg/s) resuming 2 s after release.
+// * square_fit: crystal / hilt icons keep a square shape under BindControl's non-uniform x/y scaling (1920x1040).
+// * the design -> save-globals mapping (KJA_SBR_* of cards/SABER01b_r17_v001.md + the TECH_PLAN_v003 numeric mirror +
+// the vanilla 003EBO_PC_Hilt / 003EBO_PC_Lightsaber that 262TEL/950COR a_createpcsaber read).
+// * ApplyOnce: the in-process design captured at chargen OK is applied once in the new game (globals at the first playable
+// frame, grant when the Exile is the controlled creature), dropped by any save load (PrepareSaveLoad), never repeated.
 // No windows.h, no engine pointer: the native layer (saber_gui_native_SABERGUI02_v001.h) only binds tags, forwards events
 // and copies these views onto native controls. Offline suite: tests_saber_gui_SABERGUI02_v001.cpp.
 //
 // S-MV: every ModelVariation comes from a TABLE (StockMv / the hilt rows below), never from arithmetic on a hilt or colour
-// ordinal. The hilt rows are the v004 content workflow's install manifest
-// research/c010_content_v001/v004_addon/saber_ship_v001/install_manifest_sbs_v001.json (sha256 c1781216...a4952): 8 hilts x
+// ordinal.
 // all 10 native colours, models w_lghtsbr_NNN / w_dblsbr_NNN, icons iw_*_NNN, UTIs kja_lsb_NNN / kja_dsb_NNN. A row is offered
 // only when Catalog::probe finds its model in the effective resources (content not installed = Standard only).
+
+
+
+
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -33,12 +33,12 @@ namespace kja_sabergui {
 enum class Type : uint8_t { lightsaber=0, short_lightsaber=1, double_bladed=2, two_lightsabers=3 };
 enum class Family : uint8_t { single=0, short_blade=1, staff=2 };
 constexpr int type_count=4, colour_count=10, row_count=7, hand_count=2;
-constexpr int standard=0;   // hilt id 0 = the native Standard hilt of the family; 1.. = hilt_rows()[id-1]
+constexpr int standard=0; // hilt id 0 = the native Standard hilt of the family; 1.. = hilt_rows[id-1]
 
 inline Family family_of(Type t) {
     return t==Type::short_lightsaber?Family::short_blade:(t==Type::double_bladed?Family::staff:Family::single);
 }
-// CSWBaseItem +0xAC (camerahook / upcrystals column selector, CSWGuiUpgrade::UpdateItemPreview / OnInstallComponentPicked):
+// CSWBaseItem +0xAC (camerahook / upcrystals column selector, CSWGuiUpgrade::UpdateItemPreview / OnInstallComponentPicked).
 // 41 = Long (LongMdlVar), 40 = Short, 39 = Double [C 0x008CDB00, 0x008CD2C0].
 inline bool family_from_hook(int hook,Family& f) {
     if(hook==41){f=Family::single;return true;} if(hook==40){f=Family::short_blade;return true;}
@@ -50,8 +50,8 @@ inline const char* type_text(Type t) {
     case Type::double_bladed:return "Double-Bladed Lightsaber";case Type::two_lightsabers:return "Two Lightsabers";}
     return "";
 }
-// Colour index = SABER01b / a_createpcsaber order. Names: K2's own crystal names ("Crystal, Cyan" strref 130467 for 0;
-// the content lane's item titles use the same words).
+// Colour index = SABER01b / a_createpcsaber order. Names: K2's own crystal names ("Crystal, Cyan" strref 130467 for 0.
+// the content feature's item titles use the same words).
 inline const char* colour_name(int c) {
     static const char* n[colour_count]={"Cyan","Red","Green","Blue","Yellow","Violet","Orange","Silver","Bronze","Viridian"};
     return c>=0&&c<colour_count?n[c]:"";
@@ -72,7 +72,7 @@ inline int stock_mv(Family f,int c) {
     return c>=0&&c<colour_count&&unsigned(f)<3?t[unsigned(f)][c]:-1;
 }
 struct HiltRow { const char* key; const char* name; Family family; uint8_t mv[colour_count]; const char* description; };
-// install_manifest_sbs_v001.json rows (display order = director-approved names, GUI_IMPL_SPEC 3.3; not identity).
+// install_manifest_sbs_v001.json rows.
 inline const std::array<HiltRow,8>& hilt_rows() {
     static const std::array<HiltRow,8> r{{
         {"single_1","Arbiter",Family::single,{128,129,130,131,132,133,134,135,136,137},"A black-gripped hilt under a steel emitter shroud."},
@@ -90,10 +90,10 @@ inline const char* standard_description(){return "A plain steel hilt of common J
 inline const char* model_prefix(Family f){return f==Family::single?"w_lghtsbr":(f==Family::short_blade?"w_shortsbr":"w_dblsbr");}
 inline std::string resref(const char* prefix,int mv){char b[24]{};std::snprintf(b,sizeof b,"%s_%03d",prefix,mv);return b;}
 
-// ------------------------------------------------------------------------------------------------ catalog (effective data)
+// catalog (effective data)
 class Catalog {
-    std::array<std::array<bool,colour_count>,3> stock_{};          // stock model present per family/colour
-    std::vector<std::array<bool,colour_count>> conv_;               // converted row present per hilt/colour
+    std::array<std::array<bool,colour_count>,3> stock_{}; // stock model present per family/colour
+    std::vector<std::array<bool,colour_count>> conv_; // converted row present per hilt/colour
 public:
     Catalog(){for(auto& f:stock_)f.fill(true);conv_.assign(hilt_rows().size(),{});}
     // exists(model_resref) -> true when the MDL resolves through the engine's effective resources.
@@ -135,7 +135,7 @@ public:
         if(hilt==standard)return std::string(fam[unsigned(f)])+"_native";const auto* r=row(f,hilt);
         return r?std::string(fam[unsigned(f)])+"_"+r->key:std::string();
     }
-    // Item MV -> {hilt, colour} by table lookup only (D3). False = special (Heart, Mantle, ...) or unknown.
+    // Item MV -> {hilt, colour} by table lookup only (D3). False = special (Heart, Mantle,...) or unknown.
     bool reverse(Family f,int mv,int& hilt,int& c) const {
         for(int k=0;k<colour_count;++k)if(stock_mv(f,k)==mv){hilt=standard;c=k;return true;}
         for(size_t h=0;h<hilt_rows().size();++h){const auto& r=hilt_rows()[h];if(r.family!=f)continue;
@@ -151,11 +151,11 @@ inline int fallback_colour(const Catalog& cat,Family f,int hilt,int current) {
     for(int c:strip)if(cat.available(f,hilt,c))return c;
     return -1;
 }
-// Recommended (spec 3.6): Lightsaber + Standard + class colour. classes.2da: 3 Jedi Guardian Blue, 4 Jedi Consular Green,
+// Recommended (spec 3.6): Lightsaber + Standard + class colour. Classes.2da: 3 Jedi Guardian Blue, 4 Jedi Consular Green.
 // 5 Jedi Sentinel Yellow; any other class Blue [I: convention].
 inline int class_colour(int class_id){return class_id==4?2:(class_id==5?4:3);}
 
-// ------------------------------------------------------------------------------------------------ design
+// design
 struct Design {
     Type type=Type::lightsaber;
     std::array<int,hand_count> hilt{{standard,standard}};
@@ -174,7 +174,7 @@ inline bool resolve(const Catalog& cat,const Design& d,std::vector<Item>& out) {
         i.key=cat.key(f,i.hilt);i.model=cat.model(f,i.hilt,i.colour);i.icon=cat.icon(f,i.hilt,i.colour);out.push_back(i);}
     return true;
 }
-// RACE01-UI SaberDesign / SABER01b global_plan form: single 0 (includes Short, D1), dual 1, staff 2.
+// UI SaberDesign / SABER01b global_plan form: single 0 (includes Short, D1), dual 1, staff 2.
 struct Choice { int form=0; std::string hilt1, hilt2; int colour1=0, colour2=0; bool valid=false; };
 inline Choice to_choice(const Catalog& cat,const Design& d) {
     Choice c;std::vector<Item> items;if(!resolve(cat,d,items))return c;
@@ -184,11 +184,11 @@ inline Choice to_choice(const Catalog& cat,const Design& d) {
     c.valid=true;return c;
 }
 
-// ------------------------------------------------------------------------------------------------ turntable (spec 5)
-// Same rules as SABER01b HiltPaneState: 50 deg/s (one turn per 7.2 s, JKA refdef.time/20), dt in (0, 0.25] else ignored,
+// turntable (spec 5)
+// Same rules as SABER01b HiltPaneState: 50 deg/s (one turn per 7.2 s, JKA refdef.time/20), dt in (0, 0.25] else ignored.
 // NaN/inf/negative rejected, wrap [0,360), drag pauses and resumes 2 s (visible time) after release, hidden = no advance.
 // v2 (SABERGUI02): a pitch the player drags (clamped to +-max_pitch; the idle spin never changes it), reset with the yaw on a
-// type/hilt change. pitch==0 keeps the v002 pose path byte-for-byte (no extra quaternion).
+// type/hilt change.
 struct Turntable {
     float rate=50.f, yaw=30.f, start=30.f, pause=0.f, pitch=0.f, max_pitch=75.f;
     bool visible=true, dragging=false;
@@ -207,19 +207,19 @@ struct Turntable {
     void release(){if(dragging){dragging=false;pause=2.f;}}
 };
 
-// ------------------------------------------------------------------------------------------------ mouse drag (SABERGUI02)
-// Input each frame (v002 review fixes, [C] exact EXE + engine analysis):
-//  * button: the engine's left-button latch g_LeftMouseButtonDown 0x00A7FCC0 (CClientExoAppInternal::HandleLMouseDown
-//    0x007B3569 writes 1, HandleLMouseUp 0x007B3689 writes 0). v001 read CSWGuiManager +0x1C bit 0, which is NOT the held
-//    button: HandleLMouseDown 0x004131E0 stores (arg & 1) there and the caller passes (action value == -1), and
-//    CExoInputInternal::HandleMouseMessage 0x0072E030 queues 1 for WM_LBUTTONDOWN and -1 only for WM_LBUTTONDBLCLK, so a
-//    normal press clears it and the v001 drag could never start;
-//  * cursor: CSWGuiManager +0x00 x, +0x04 y (HandleMouseMove 0x00412C00) are SCREEN pixels; control extents are PANEL
-//    pixels. panel_cursor() applies exactly CSWGuiPanel::HitCheckMouse 0x0040EAE0's transform before the view test.
+// mouse drag (SABERGUI02)
+// Input each frame:
+// * button: the engine's left-button latch g_LeftMouseButtonDown 0x00A7FCC0 (CClientExoAppInternal::HandleLMouseDown
+// 0x007B3569 writes 1, HandleLMouseUp 0x007B3689 writes 0).
+// button: HandleLMouseDown 0x004131E0 stores (arg & 1) there and the caller passes (action value == -1), and
+// CExoInputInternal::HandleMouseMessage 0x0072E030 queues 1 for WM_LBUTTONDOWN and -1 only for WM_LBUTTONDBLCLK, so a
+// * cursor: CSWGuiManager +0x00 x, +0x04 y (HandleMouseMove 0x00412C00) are SCREEN pixels; control extents are PANEL
+// pixels. panel_cursor applies exactly CSWGuiPanel::HitCheckMouse 0x0040EAE0's transform before the view test.
 // A drag starts only on the press edge with the cursor inside the 3D view (a press that began on a crystal or a row never
 // rotates; a button already held when the screen opens never starts one). While held, motion anywhere rotates: one full view
 // width = yaw_per_width degrees, one full view height = pitch_per_height degrees (signs from the INI). Release ends it; a
 // jump larger than the view (cursor warp, alt-tab) is ignored for that frame.
+
 struct DragInput { int x=0, y=0; bool down=false; };
 struct DragStep { float dyaw=0.f, dpitch=0.f; bool began=false, ended=false, active=false; };
 class Drag {
@@ -247,20 +247,20 @@ inline std::array<int,2> panel_cursor(const PanelFrame& f,int x,int y){
     if(!((f.flags>>3)&1u)){if((f.flags>>4)&1u)ax+=(f.manager_w-640)/2;if((f.flags>>4)&2u)ay+=(f.manager_h-480)/2;}
     return {x-ax,y-ay};
 }
-// The K2 droid prologue (T3-M4 aboard the Ebon Hawk) is module 001EBO. The playtest grant never runs there, whatever
+// The K2 droid prologue (T3-M4 aboard the Ebon Hawk) is module 001EBO.
 // PLAYDROID01 reports (it may be off, faulted, or not yet classified on the first frames of the module).
 inline bool prologue_module(const char* m){
     const char* p="001ebo";if(!m)return false;
     for(int i=0;;++i){char c=m[i];if(c>='A'&&c<='Z')c=char(c+32);if(c!=p[i])return false;if(!c)return true;}
 }
 
-// ------------------------------------------------------------------------------------------------ screen A (chargen step)
+// screen A (chargen step)
 struct RowView { int hilt=-1; std::string text, icon; bool visible=false, selected=false; };
 struct StepView {
     std::string type, crystal, hilt_name, description;
     bool hands=false; int hand=0;
     std::array<RowView,row_count> rows{};
-    std::array<bool,colour_count> crystal_enabled{}, crystal_selected{};   // by strip slot
+    std::array<bool,colour_count> crystal_enabled{}, crystal_selected{}; // by strip slot
     std::string model[hand_count];
 };
 enum class Event : uint8_t { none, type_changed, hand_changed, hilt_changed, colour_changed, recommended, ok, cancel, refused };
@@ -271,7 +271,7 @@ class StepModel {
     int hand_=0, class_id_=-1;
     bool reset_yaw_=false;
     bool colour_ok(int h,int c) const {return cat_.available(family_of(cur_.type),cur_.hilt[size_t(h)],c);}
-    void fix_hand(int h) {   // keep the design consistent after a type change (hilt in the family list, colour available)
+    void fix_hand(int h) { // keep the design consistent after a type change (hilt in the family list, colour available)
         const Family f=family_of(cur_.type);auto list=cat_.hilts(f);int& hilt=cur_.hilt[size_t(h)];
         bool listed=false;for(int x:list)listed|=x==hilt;if(!listed)hilt=standard;
         int c=fallback_colour(cat_,f,hilt,cur_.colour[size_t(h)]);if(c<0)c=3;cur_.colour[size_t(h)]=c;
@@ -302,7 +302,7 @@ public:
     Event select_slot(int slot){return slot<0||slot>=colour_count?Event::refused:select_colour(strip[size_t(slot)]);}
     Event select_colour(int c) {
         if(!colour_ok(hand_,c))return Event::refused;if(cur_.colour[size_t(hand_)]==c)return Event::none;
-        cur_.colour[size_t(hand_)]=c;return Event::colour_changed;   // a colour change keeps the yaw
+        cur_.colour[size_t(hand_)]=c;return Event::colour_changed; // a colour change keeps the yaw
     }
     // OK: the design becomes the step result; Cancel: back to the last OK'd design (or none) byte-identical.
     Design ok(){cur_.valid=true;saved_=cur_;has_saved_=true;done_=true;return saved_;}
@@ -333,7 +333,7 @@ public:
     }
 };
 
-// ------------------------------------------------------------------------------------------------ workbench Customize
+// workbench Customize
 enum class CustomizeState : uint8_t { refused_item, special, no_choice, ready };
 inline const char* name(CustomizeState s){switch(s){case CustomizeState::refused_item:return "refused_item";
     case CustomizeState::special:return "special";case CustomizeState::no_choice:return "no_choice";case CustomizeState::ready:return "ready";}return "?";}
@@ -384,9 +384,9 @@ public:
     }
 };
 
-// ------------------------------------------------------------------------------------------------ save globals (SABERGUI02)
-// Names and coding: cards/SABER01b_r17_v001.md (globalcat intents KJA_SBR_FORM/HILT1/HILT2/COL1/COL2/APPLIED, marker 0 untouched,
-// 1 partial, 2 complete; nonzero never reapplies), GUI_IMPL_SPEC_v001 6.3 (FORM 0 single incl. Short, 1 dual, 2 staff; HILT2/COL2
+// save globals (SABERGUI02)
+// Names and coding: cards/SABER01b_r17_v001.md (globalcat intents KJA_SBR_FORM/HILT1/HILT2/COL1/COL2/APPLIED, marker 0 untouched.
+// 1 partial, 2 complete; nonzero never reapplies), GUI_IMPL_SPEC_v001 6.3 (FORM 0 single incl. Short, 1 dual, 2 staff.
 // dual only), saber_story TECH_PLAN_v003 5 / SCRIPT_v003 3 numeric mirror (TYPE 0 none, 1 Lightsaber, 2 Short, 3 Two
 // Lightsabers, 4 Double-Bladed; H1/H2 append-only hilt index; DUALHILT/DUALCOL 0 n/a, 1 same, 2 different) and the vanilla
 // 003EBO_PC_Hilt (0 single, 1 short, 2 double) / 003EBO_PC_Lightsaber (colour index) that 262TEL a_createpcsaber maps
@@ -434,11 +434,11 @@ inline bool global_plan(const Catalog& cat,const Design& d,std::vector<GlobalVal
     return true;
 }
 
-// ------------------------------------------------------------------------------------------------ playtest grant (SABERGUI02)
 // Standard hilts: the native family/colour template (SABER01b stock_templates_private_v001: the 30 descriptors, = the
 // templates 262TEL a_createpcsaber creates). Converted hilts: the SABERSHIP01 UTI whose resref digits are the MV
 // (kja_lsb_<MV> on base item 8, kja_dsb_<MV> on base item 9; install_manifest_sbs_v001.json, 80 rows, tag = resref).
 // Short is Standard-only. Two Lightsabers = two single items (main hand first); Double-Bladed = one staff item.
+
 inline const char* stock_template(Family f,int c){
     static const char* t[3][colour_count]={
         {"g_w_lghtsbr10","g_w_lghtsbr02","g_w_lghtsbr03","g_w_lghtsbr01","g_w_lghtsbr04","g_w_lghtsbr05","g_w_lghtsbr08","g_w_lghtsbr09","g_w_lghtsbr07","g_w_lghtsbr11"},
@@ -460,17 +460,17 @@ inline bool grant_plan(const Catalog& cat,const Design& d,std::vector<GrantItem>
     return !out.empty();
 }
 
-// ------------------------------------------------------------------------------------------------ apply once (SABERGUI02)
-// Route: RACE01-UI's ChargenChoices hand-off is not in the v004 bridge (it includes CHARGEN05 v003, no RACE01UI native), so
+// apply once (SABERGUI02)
 // the smallest safe direct route is used: the design OK'd in chargen is captured in this process and armed by the native Play
 // handler wrapper; nothing else arms it.
-//  * globals: at the first frame of the new game where the world and the player object exist and the VM is idle and free
-//    (the TESTKIT01 gate: no dialogue/cutscene/menu/pause/Classic, stock handlers), any controlled creature (globals are
-//    game-wide, so the T3-M4 prologue is fine);
-//  * grant (playtest INI only): at the first such frame where the controlled creature is the Exile (not PLAYDROID01's T3-M4).
+// * globals: at the first frame of the new game where the world and the player object exist and the VM is idle and free
+// (the TESTKIT01 gate: no dialogue/cutscene/menu/pause/Classic, stock handlers), any controlled creature (globals are
+// game-wide, so the T3-M4 prologue is fine).
+// * grant: at the first such frame where the controlled creature is the Exile (not PLAYDROID01's T3-M4).
 // Each step is attempted exactly once (success or failure); the KJA_SBR_APPLIED marker in the save makes the globals step
-// idempotent across processes too. drop(): a save load (PrepareSaveLoad's rising edge, SaveLoadWatch), a new chargen, a
+// idempotent across processes too. drop: a save load (PrepareSaveLoad's rising edge, SaveLoadWatch), a new chargen, a
 // chargen cancel. A design that was never armed is never applied.
+
 struct SaveLoadWatch {bool loading=false;bool step(bool now){const bool rise=now&&!loading;loading=now;return rise;}};
 struct ApplyFacts { bool world=false, vm_free=false, exile=false; };
 enum class ApplyAction : uint8_t { none, globals, grant };
@@ -501,22 +501,22 @@ public:
     void grant_finished(){if(s_==State::globals_done)s_=State::done;}
 };
 
-// ------------------------------------------------------------------------------------------------ preview ownership
+// preview ownership
 // The scene array owns its models (AddModel_2 appends, RemoveModelAt(i,1) deletes) [C 0x00418360 / 0x00418430]. Slot 0 is
-// the room (upgitem_light); our sabers occupy slots 1..n. Every change removes our slots from the top down before adding,
-// so no model of ours survives a change, Cancel, OK, exit or the panel destructor. Ops: int count(); bool remove(int slot);
+// the room (upgitem_light); our sabers occupy slots 1..n. Every change removes our slots from the top down before adding.
+// so no model of ours survives a change, Cancel, OK, exit or the panel destructor. Ops: int count; bool remove(int slot).
 // bool add(const std::string& model) (true = a model was appended); void pose(int slot,float yaw,int hand,int hands).
 template<class Ops> class Preview {
     Ops& ops_;int owned_=0;
 public:
     explicit Preview(Ops& o):ops_(o){}
     int owned() const {return owned_;}
-    bool clear() {   // top-down so slot indices stay valid
+    bool clear() { // top-down so slot indices stay valid
         bool ok=true;while(owned_>0){const int slot=owned_;if(ops_.count()<=slot||!ops_.remove(slot)){ok=false;owned_=0;break;}--owned_;}
         return ok;
     }
     bool show(const std::string* models,int n,float yaw) {
-        if(!clear())return false;if(ops_.count()<1)return false;   // the room must be slot 0
+        if(!clear())return false;if(ops_.count()<1)return false; // the room must be slot 0
         for(int i=0;i<n;++i){if(models[i].empty()||!ops_.add(models[i]))break;++owned_;}
         for(int i=0;i<owned_;++i)ops_.pose(i+1,yaw,i,owned_);
         return owned_==n;
@@ -524,7 +524,7 @@ public:
     void turn(float yaw){for(int i=0;i<owned_;++i)ops_.pose(i+1,yaw,i,owned_);}
 };
 
-// ------------------------------------------------------------------------------------------------ step gate (CUSTPNL)
+// step gate (CUSTPNL)
 // Native stages: 0 Portrait, 1 Abilities, 2 Skills, 3 Feats, 4 Name, 5 Play [C CSWGuiCustomPanel +0x2120].
 // Our step is the current step while stage == 4 and the design is not OK'd; Name/Play are held disabled then (gate on).
 struct StepGate {
@@ -534,14 +534,14 @@ struct StepGate {
     static bool can_open(int stage){return stage>=4;}
 };
 
-// ------------------------------------------------------------------------------------------------ live geometry (v002)
+// live geometry
 // Rects are {x,y,w,h} exactly as the engine stores them (control +4), i.e. AFTER BindControl's resolution scaling
 // (x,w * sx and y,h * sy, two independent ratios [C 0x0040F6E9..0x0040F789]). Every clone rect is derived from live native
-// rects, never from 800x600 constants, so a scaled GUI keeps the native proportions (review v001 #2).
+// rects, never from 800x600 constants, so a scaled GUI keeps the native proportions.
 using Rect4=std::array<int,4>;
 struct StepRects {Rect4 feats{},button{},number{},circle{};};
 // custpnl_p [C]: Feats (BTN_STEPNAME4 442,452 268x28) spans the half-row pair Name (BTN_STEPNAME5 442,484 116) | Play
-// (BTN_STEPNAME6 594,484 116) one row below; LBL_NUM6 (560,483 32x28) and LBL_6 (561,483 30x30) sit between them. Our step
+// (BTN_STEPNAME6 594,484 116) one row below; (560,483 32x28) and LBL_6 (561,483 30x30) sit between them. Our step
 // takes Play's column on the Feats row, Feats keeps Name's column, number/circle are LBL_NUM6/LBL_6 moved by (Feats.y-Play.y).
 // False = the arrangement differs (a GUI mod already split Feats, or moved the pair): the step stays hidden.
 inline bool step_rects(const Rect4& feats,const Rect4& name,const Rect4& play,const Rect4& num6,const Rect4& lbl6,StepRects& out){
@@ -549,7 +549,7 @@ inline bool step_rects(const Rect4& feats,const Rect4& name,const Rect4& play,co
     for(const Rect4* r:all)if((*r)[2]<=0||(*r)[3]<=0)return false;
     if(name[1]!=play[1]||feats[1]>=play[1]||name[0]+name[2]>play[0])return false;
     const int tol=feats[2]/50+2;
-    if(feats[0]>name[0]+tol||feats[0]+feats[2]<play[0]+play[2]-tol)return false;   // Feats no longer spans Name..Play
+    if(feats[0]>name[0]+tol||feats[0]+feats[2]<play[0]+play[2]-tol)return false; // Feats no longer spans Name..Play
     const int dy=feats[1]-play[1];
     out.feats={name[0],feats[1],name[2],feats[3]};out.button={play[0],feats[1],play[2],feats[3]};
     out.number={num6[0],num6[1]+dy,num6[2],num6[3]};out.circle={lbl6[0],lbl6[1]+dy,lbl6[2],lbl6[3]};
@@ -567,7 +567,7 @@ inline bool customize_split(const Rect4& as,const Rect4& ok,SplitRects& out){
     out.ok={ok[0],ok[1],scale_150_304(ok[2]),ok[3]};
     return true;
 }
-// SABERGUI02: BindControl scales x by W/800 and y by H/600 independently [C 0x0040F6E9..0x0040F789; g_GuiLayoutScalingMode
+// BindControl scales x by W/800 and y by H/600 independently [C 0x0040F6E9..0x0040F789; g_GuiLayoutScalingMode
 // 0xA1B9F0 is only written inside CSWGuiMainInterface's ctor, so chargen/workbench panels stretch]. At 1920x1040 a 38x38 icon
 // becomes 91x66; square_fit keeps an icon square (side = min(w,h)), centred in its scaled cell. Square input = unchanged.
 inline Rect4 square_fit(const Rect4& r){
@@ -575,14 +575,14 @@ inline Rect4 square_fit(const Rect4& r){
     return {r[0]+(r[2]-s)/2,r[1]+(r[3]-s)/2,s,s};
 }
 
-// ------------------------------------------------------------------------------------------------ preview tilt (v002)
+// preview tilt
 // SGROLL03 correction: Q4 is the bridge's own {x,y,z,w} maths ONLY. The engine's memory order is {w,x,y,z} (Gob::Gob
-// 0x00458B70 stores 1.0f at +0xB0; SetQuaternionFromAxisAngle 0x005195A0; BuildTransformMatrixFromQuaternion 0x00518390);
-// the AddRoom {0,0,0,1} that v002 read as "x,y,z,w identity" is a 180 deg turn about Z in that order. Convert with
-// to_engine()/from_engine() (saber_gui_roll_SGROLL03_v001.h) at every engine boundary.
+// 0x00458B70 stores 1.0f at +0xB0; SetQuaternionFromAxisAngle 0x005195A0; BuildTransformMatrixFromQuaternion 0x00518390).
+// Convert with
+// to_engine/from_engine (saber_gui_roll_SGROLL03_v001.h) at every engine boundary.
 // quat_mul(a,b) = Hamilton a*b: rotates by b first, then by a. The preview composes tilt*yaw so the turntable yaw stays the
-// saber's own spin axis and the tilt (INI pitch/roll, default 0 = the v001 pose, no multiply) lays the spinning saber over.
-// Whether the engine's handedness makes this a body-frame spin is [I] (first playtest frame).
+// saber's own spin axis and the tilt lays the spinning saber over.
+// Whether the engine's handedness makes this a body-frame spin is [I].
 struct Q4 {float x,y,z,w;};
 inline Q4 quat_mul(const Q4& a,const Q4& b){
     return {a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y, a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,

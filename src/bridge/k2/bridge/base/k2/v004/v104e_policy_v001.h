@@ -19,7 +19,7 @@ constexpr bool world_pause(uint8_t mask, bool autopause, bool world_input) {
 
 constexpr bool suppress_autopause(bool live, unsigned enable, unsigned reason) {
     return live && enable == 1 &&
-        (reason == 1 || reason == 5 || reason == 7 || reason == 8 || reason == 9 || reason == 11);
+           (reason == 1 || reason == 5 || reason == 7 || reason == 8 || reason == 9 || reason == 11);
 }
 
 // 00898f60 installs the dismiss-only callback for these IDs. Leave the

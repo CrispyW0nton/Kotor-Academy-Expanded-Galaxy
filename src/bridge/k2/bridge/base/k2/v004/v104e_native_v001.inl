@@ -6,8 +6,8 @@ using Tutorial = uint32_t(__thiscall*)(uintptr_t, uint8_t, uint32_t, uint32_t, u
 using Options = uintptr_t(__thiscall*)(uintptr_t);
 using Seen = uint32_t(__thiscall*)(uintptr_t, uint8_t);
 using MarkSeen = void(__thiscall*)(uintptr_t, uint8_t, int);
-using Live = bool(*)();
-using Log = void(*)(const char*, ...);
+using Live = bool (*)();
+using Log = void (*)(const char*, ...);
 
 inline AutoPause stock_autopause = nullptr;
 inline Tutorial stock_tutorial = nullptr;
@@ -40,11 +40,9 @@ inline bool mark_tutorial(uintptr_t in_game_gui, uint8_t id, bool& already_seen)
         const auto app = *reinterpret_cast<const uintptr_t*>(0x00a1b4a4);
         const auto client = app ? *reinterpret_cast<const uintptr_t*>(app + 4) : 0;
         const auto ci = client ? *reinterpret_cast<const uintptr_t*>(client + 4) : 0;
-        if (!ci || !in_game_gui || *reinterpret_cast<const uintptr_t*>(ci + 0x40) != in_game_gui)
-            return false;
+        if (!ci || !in_game_gui || *reinterpret_cast<const uintptr_t*>(ci + 0x40) != in_game_gui) return false;
         const auto options = reinterpret_cast<Options>(0x0072fb00)(client);
-        if (!options || !(*reinterpret_cast<const uint32_t*>(options + 0x1c) & 2u))
-            return false;
+        if (!options || !(*reinterpret_cast<const uint32_t*>(options + 0x1c) & 2u)) return false;
         already_seen = reinterpret_cast<Seen>(0x007cfa10)(in_game_gui, id) != 0;
         if (already_seen) return true;
         reinterpret_cast<MarkSeen>(0x007cfa70)(in_game_gui, id, 1);
@@ -54,8 +52,8 @@ inline bool mark_tutorial(uintptr_t in_game_gui, uint8_t id, bool& already_seen)
     }
 }
 
-inline uint32_t __fastcall tutorial(uintptr_t in_game_gui, void*, uint8_t id,
-                                    uint32_t target, uint32_t item, uint32_t flags) {
+inline uint32_t __fastcall tutorial(uintptr_t in_game_gui, void*, uint8_t id, uint32_t target, uint32_t item,
+                                    uint32_t flags) {
     if (kja_v104e::suppress_tutorial(live(), id)) {
         bool already_seen = false;
         if (mark_tutorial(in_game_gui, id, already_seen)) {
@@ -67,22 +65,21 @@ inline uint32_t __fastcall tutorial(uintptr_t in_game_gui, void*, uint8_t id,
 }
 
 inline bool install(DWORD game_thread, Live owner, Log log) {
-    // The bridge has already passed the existing hosted-EXE gate. Both
-    // prefixes contain whole nonrelative instructions from Steam 817494.
+    // The bridge has already passed the existing hosted-EXE gate. Both prefixes contain whole nonrelative instructions
+    // from Steam 817494.
     using kja_headtex_native::HookSite;
     using kja_headtex_native::make_trampoline;
     using kja_headtex_native::relative_jump;
     using kja_intfix03::bytes;
     using kja_intfix03::write_site;
-    HookSite auto_site{0x0079e420, 6, {0x55,0x8b,0xec,0x83,0xec,0x0c}, {}};
-    HookSite tutorial_site{0x007cfb10, 6, {0x55,0x8b,0xec,0x83,0xec,0x14}, {}};
-    constexpr uint8_t helper[] = {0x55,0x8b,0xec,0x83,0xec,0x08,0x89,0x4d,0xf8};
-    if (!game_thread || !owner || !log ||
-        !bytes(auto_site.address, auto_site.before, auto_site.size) ||
+    HookSite auto_site{0x0079e420, 6, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x0c}, {}};
+    HookSite tutorial_site{0x007cfb10, 6, {0x55, 0x8b, 0xec, 0x83, 0xec, 0x14}, {}};
+    constexpr uint8_t helper[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x08, 0x89, 0x4d, 0xf8};
+    if (!game_thread || !owner || !log || !bytes(auto_site.address, auto_site.before, auto_site.size) ||
         !bytes(tutorial_site.address, tutorial_site.before, tutorial_site.size) ||
-        !bytes(0x0072fb00, helper, sizeof helper) ||
-        !bytes(0x007cfa10, helper, sizeof helper) ||
-        !bytes(0x007cfa70, helper, sizeof helper)) return false;
+        !bytes(0x0072fb00, helper, sizeof helper) || !bytes(0x007cfa10, helper, sizeof helper) ||
+        !bytes(0x007cfa70, helper, sizeof helper))
+        return false;
 
     auto* auto_thunk = make_trampoline(auto_site);
     auto* tutorial_thunk = make_trampoline(tutorial_site);

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+//  SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include "sblive01_story_peer_v001.h"
 #include "travel_terminal_v001.h"
@@ -623,7 +623,7 @@ private:
             return result;
         }
         const auto wait = WaitForSingleObject(process, 0);
-        if (space_window251::loadingFrom) space_window251::loadingProcess = process; // LOADBAR355
+        if (space_window251::loadingFrom) space_window251::loadingProcess = process;
         if (wait == WAIT_TIMEOUT && embedding.window()) {
             const auto window = ownedWindow(host);
             const auto state = embedding.poll(window, childPid, window == GetForegroundWindow());
@@ -631,7 +631,7 @@ private:
             if (state != space_window251::Pulse::failed) return result;
             space_window251::endLoading(embedding.window());
             const auto* written = dxun() ? L"terminal_v001.wire" : L"space_result_v001.json";
-            if (!absent(offer.visit / written)) {       // RESULT355: the result is there, the program is on its way out
+            if (!absent(offer.visit / written)) { // The result is there, the program is on its way out
                 if (!closing355) closing355 = GetTickCount64();
                 if (GetTickCount64() - closing355 < 20000) return result;
             }

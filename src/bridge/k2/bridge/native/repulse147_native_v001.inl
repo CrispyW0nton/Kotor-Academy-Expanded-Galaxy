@@ -1,5 +1,5 @@
-// Repulse only. K2 action 269 writes XYZ, then the stock effect-60 consumer
-// reads float slot 3 as distance and calls TestMovementPath with direct-line testing.
+// Repulse only. K2 action 269 writes XYZ, then the stock effect-60 consumer reads float slot 3 as distance and calls
+// TestMovementPath with direct-line testing.
 namespace kja_repulse147_native {
 constexpr uintptr_t call_site = 0x0067798b;
 constexpr uintptr_t setter = 0x005e4ec0;
@@ -21,7 +21,9 @@ inline void __fastcall centre_z(uintptr_t effect, uintptr_t, int index, float va
         const auto ints = *reinterpret_cast<const int* const*>(effect + 0x34);
         if (count < 2 || !ints || ints[0] != 1 || ints[1] != 0) return;
         set(effect, 3, classic_distance_m);
-        if (report) report("POWERSET147 native_repulse spell=%u caster=%08x max_m=%.2f collision=retail", spell, creator, double(classic_distance_m));
+        if (report)
+            report("POWERSET147 native_repulse spell=%u caster=%08x max_m=%.2f collision=retail", spell, creator,
+                   double(classic_distance_m));
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 

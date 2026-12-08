@@ -15,8 +15,8 @@ struct Key {
     uint32_t projectile = 0, actor = 0, generation = 0, lease = 0, cue = 0, hand = 0;
 
     bool operator==(const Key& k) const {
-        return projectile == k.projectile && actor == k.actor && generation == k.generation &&
-               lease == k.lease && cue == k.cue && hand == k.hand;
+        return projectile == k.projectile && actor == k.actor && generation == k.generation && lease == k.lease &&
+               cue == k.cue && hand == k.hand;
     }
 };
 
@@ -47,16 +47,17 @@ struct Flight {
     size_t head = 0, count = 0;
     bool drawn = false;
 
-    const Sample& recent(size_t age = 0) const {
-        return trail[(head + trail.size() - age) % trail.size()];
-    }
+    const Sample& recent(size_t age = 0) const { return trail[(head + trail.size() - age) % trail.size()]; }
 
     bool moving_now() const { return count && moving(recent().velocity); }
 
     void sample(const kja_vfx_event& e, uint64_t stamp) {
         const bool moved = moving(e.velocity);
         if (count && moved != moving_now()) count = 0;
-        if (moved) { moving_velocity = e.velocity; moving_sim_ms = e.sim_ms; }
+        if (moved) {
+            moving_velocity = e.velocity;
+            moving_sim_ms = e.sim_ms;
+        }
         if (count) head = (head + 1) % trail.size();
         trail[head] = {e.position, e.velocity, stamp};
         if (count < trail.size()) ++count;
@@ -100,7 +101,10 @@ struct Tracks {
     void burst(const kja_vfx_event& e, uint64_t stamp) {
         auto* slot = &bursts.front();
         for (auto& b : bursts) {
-            if (!b.kind) { slot = &b; break; }
+            if (!b.kind) {
+                slot = &b;
+                break;
+            }
             if (b.born < slot->born) slot = &b;
         }
         *slot = {key(e), e.position, e.kind == KJA_VFX_FIRE ? e.velocity : e.normal, stamp, e.kind};
@@ -124,15 +128,15 @@ struct Tracks {
         }
         auto* flight = find(id);
         if (!flight || !newer(e.sequence, flight->sequence) ||
-            (e.sim_ms != flight->sim_ms && !newer(e.sim_ms, flight->sim_ms)) ||
-            stamp < flight->recent().stamp) return false;
+            (e.sim_ms != flight->sim_ms && !newer(e.sim_ms, flight->sim_ms)) || stamp < flight->recent().stamp)
+            return false;
         if (e.kind == KJA_VFX_END || e.kind == KJA_VFX_IMPACT) {
             *flight = {};
             if (e.kind == KJA_VFX_IMPACT) burst(e, stamp);
             return true;
         }
-        // The reflect sample changes the frame of the next trail segment.
-        // Retain the same identity and never connect across the turn.
+        // The reflect sample changes the frame of the next trail segment. Retain the same identity and never connect
+        // across the turn.
         if (e.kind == KJA_VFX_DEFLECT) flight->count = 0;
         flight->sample(e, stamp);
         return true;

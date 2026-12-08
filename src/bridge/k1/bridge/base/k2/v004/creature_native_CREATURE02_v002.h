@@ -1,42 +1,42 @@
 #pragma once
 #include "mdcomp13s1_state_v003.h"
-// CREATURE02 v002 = v001 + CREATURE13M (Claude 2026-11-14, director 13l: borhek "didn't really hit me or knock me down once",
-// zakkeg "died way too quickly", "improve their combat in our souls style"). Changes, each behind a compiled-root switch (default 1):
-//  * red13m: a red-flash row whose evasion guard was NOT passed is an AUTOMATIC K2 hit (souls01_red: record 0x5c=3, K2's own
-//    damage path scaled by the row's souls_damage_milli) instead of RANCOR01's ordinary d20 (v001 :551), then the KNOCK
-//    knockdown (large creatures only, 6 s attacker cooldown, victim immunity) - the director's rule. `RED13M auto_hit` / `evaded`.
-//  * knock_hit diagnostics: every refusal names its gate once (`KNOCK02 refused ... reason=`), v001 was silent.
-//  * ride13m: per-creature rider dwell from the rows key rider_ms (ack.reserved, the wire field JA already reads), a red-flash
-//    buck tell on the creature when it rears with the player on its back (`RIDE13M buck_tell`), and the throw-off knockdown
-//    refused while the player evades (acrobatic / in air / Force jump / wall move) or inside the knockdown cooldown.
-//  * CRSOUND01 v002 per-bank readiness (live_bank) and TOUGH01 v002 rules.
-//  CREATURE13M delivery v002 (review_v001 must-fix 1-2 + should-fix):
-//  * a red auto-hit (K2 result 3) reaches RANCOR02's capture hook like a d20 hit (result 1/2) did: red_lunge first_bite /
-//    combo_continue and the red_rush smack work again (`RED13M capture`).
-//  * buck tell gate = min(dwell-250, buck_tell_floor_ms 1000): TOPSTAB13M's hastened shake (2.0 s after two stamped stabs)
-//    is told too (`RIDE13M buck_tell ... gate_ms= hastened=`).
-//  * `RED13M evaded ... reason=evading|down|stale|hit_cooldown|unbound|no_guard` (only `evading` is a real evasion).
-//  * a red non-final beat of a multi-beat row never knocks down (the final bite does): `RED13M knock_deferred`.
-//  * tamed / allied beasts keep the v001 d20 + TAMEFEEL route for their reds (the red rule concerns hostile creatures).
-// CREATURE02 v001 K2 native layer (Claude 2026-10-08, framework lane F2; IMPLEMENTATION_PLAN_v001.md 1.3 items 1-12).
+// zakkeg "died way too quickly", "improve their combat in our souls style"). Changes, each behind a compiled-root switch (default 1).
+// * red13m: a red-flash row whose evasion guard was NOT passed is an AUTOMATIC K2 hit (souls01_red: record 0x5c=3, K2's own
+// damage path scaled by the row's souls_damage_milli) instead of RANCOR01's ordinary d20, then the KNOCK
+// Knockdown (large creatures only, 6 s attacker cooldown. `RED13M auto_hit` / `evaded`.
+// * knock_hit diagnostics: every refusal names its gate once (`KNOCK02 refused...
+// * ride13m: per-creature rider dwell from the rows key rider_ms (ack.reserved, the wire field JA already reads), a red-flash
+// buck tell on the creature when it rears with the player on its back (`RIDE13M buck_tell`), and the throw-off knockdown
+// refused while the player evades (acrobatic / in air / Force jump / wall move) or inside the knockdown cooldown.
+// * a red auto-hit (K2 result 3) reaches RANCOR02's capture hook like a d20 hit (result 1/2) did: red_lunge first_bite /
+// combo_continue and the red_rush smack work again (`RED13M capture`).
+// * buck tell gate = min(dwell-250, buck_tell_floor_ms 1000): TOPSTAB13M's hastened shake (2.0 s after two stamped stabs)
+// is told too (`RIDE13M buck_tell... gate_ms= hastened=`).
+// * `RED13M evaded... Reason=evading|down|stale|hit_cooldown|unbound|no_guard` (only `evading` is a real evasion).
+// * a red non-final beat of a multi-beat row never knocks down (the final bite does): `RED13M knock_deferred`.
 // Two parts:
-//  * kja_cr02_native::Layer: the portable, offline-tested core. Every native action goes through Ops (function pointers
-//    + ctx), so tests_CREATURE02_v001.cpp drives it with a mock native world (the mock-native harness) and the bridge
-//    binds the real engine calls below. It never stores a native pointer: only object ids, clip names and counters.
-//  * kja_cr02_bridge (only with KJA_CREATURE02_BRIDGE, i.e. inside bridge_v004.cpp): the real Ops, the per-frame driver
-//    and the refuse/suppress/clip-owner predicates. Off unless [kja] creature02=<rows file> names a file.
+// * kja_cr02_native::Layer: the portable, offline-tested core. Every native action goes through Ops (function pointers
+// + ctx), so tests_CREATURE02_v001.cpp drives it with a mock native world (the mock-native harness) and the bridge
+// binds the real engine calls below. It never stores a native pointer: only object ids, clip names and counters.
+// * kja_cr02_bridge (only with KJA_CREATURE02_BRIDGE, i.e. inside bridge_v004.cpp): the real Ops, the per-frame driver
+// and the refuse/suppress/clip-owner predicates. Off unless [kja] creature02=<rows file> names a file.
 // Safety order (FEASIBILITY, unchanged): acquire -> suppress native queued attacks -> confirm clip -> arm (the LIVE
 // refuse/suppress/round gates must already refuse this creature) -> qualify (JA) -> consume token -> K2 roll ->
 // recover. Any failure cancels tokens and cues BEFORE ownership is released.
 // K2 owns d20, HP, damage, saves, status and death (C1). One accepted strike = at most one native roll.
+
+
+
+
+
 #include "../../protocol/kja_creature_policy_CREATURE02_v001.h"
 #include "../../protocol/kja_souls01_v001.h"
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <string>
-#include "creature_sound_CRSOUND01_v002.h"   // CREATURE13M: per-bank readiness, own c_borhek bank
-#include "creature_toughness_TOUGH01_v002.h" // CREATURE13M: donor rows by live base (zakkeg v001 70 / v002 264)
+#include "creature_sound_CRSOUND01_v002.h" // Per-bank readiness, own c_borhek bank
+#include "creature_toughness_TOUGH01_v002.h" // Donor rows by live base
 #include "hitfx_policy_HITFX01_v001.h"
 #include "creature_knock_KNOCK01_v001.h"
 
@@ -44,17 +44,17 @@ namespace kja_cr02_native {
 using kja_cr02::V3;
 struct Facts{bool valid=false;uint32_t area=0;int hp=0,max_hp=0;uint32_t status=0;V3 feet{0,0,0};float yaw=0;};
 enum Cursor{CUR_FAULT=-1,CUR_NONE=0,CUR_PLAYING=1};
-enum CueMode{CUE_RED_ON=1,CUE_OPEN_ON=2,CUE_CLEAR=3,CUE_VFX_AT=4,CUE_SHAKE=5,CUE_TREMOR=7}; // 7: repair v002 (kja_cr_cue mode 7, ms = yaw*10+1800)
-// ICHOR contract with kcr_p_ichor.nss (rancor lane build_v001/rancor/nss, MEASURED from that source): local number 30 on
-// the CASTER = (seq << 3) | tick bits 0-2, seq 1..15 (never 0 while armed), 0 = disarmed; engine-faithful (index <= 31,
+enum CueMode{CUE_RED_ON=1,CUE_OPEN_ON=2,CUE_CLEAR=3,CUE_VFX_AT=4,CUE_SHAKE=5,CUE_TREMOR=7};
+// ICHOR contract with kcr_p_ichor.nss: local number 30 on
+// the CASTER = (seq << 3) | tick bits 0-2, seq 1..15 (never 0 while armed), 0 = disarmed; engine-faithful (index <= 31.
 // value 0..127). Written BEFORE the native add_cast; the impact script polls it every 0.15 s for 3 s, applies each tick
-// bit once (<= 3 per spray, Reflex DC 15 acid 3d6) and stops on another seq or 0. One special ticket, >= 8 s apart.
+// bit once (<= 3 per spray, Reflex DC 15 acid 3d6) and stops on another seq or 0.
 constexpr int ICH_LOCAL=30;
 inline uint8_t ich_seq(uint32_t special_seq){return uint8_t(((special_seq-1u)%15u)+1u);}
 inline int ich_value(uint32_t special_seq,uint8_t ticks){return int((uint32_t(ich_seq(special_seq))<<3)|(ticks&7u));}
-// CREATURE02 integration v001, rancor hook H-R3 (kcr_p_ichor v003): local 31 on the caster = variant | (phase_index << 1), values
 // 0..5 (phase_index 0..2 = P1..P3 from the same K2 HP bucket the JA brain uses, never going back inside one grant). Written
 // BEFORE local 30 and the add_cast; cleared to 0 with local 30. A row without ichor_vfx_variant never writes it (NSS reads P1).
+
 constexpr int ICH_LOCAL_VFX=31;
 inline int ich_pack31(int variant,int phase_index){return (variant&1)|((phase_index<0?0:phase_index>2?2:phase_index)<<1);}
 inline int ich_phase_index(int hp,int max_hp,const float phase_hp[2]){
@@ -66,36 +66,36 @@ struct Ops{
     bool (*capture_combo)(void*,const kja_cr_strike&)=nullptr;
     bool (*capture_contact)(void*,const kja_cr_strike&,const kja_cr02::Attack*,bool)=nullptr;
     bool (*opposition)(void*,const kja_cr_strike&)=nullptr;
-    bool (*knock)(void*,uint32_t,unsigned)=nullptr; // KNOCK01: native timed EffectKnockdown
-    bool (*hit_feedback)(void*,const kja_cr_strike&,int,bool)=nullptr; // HITFX01: post-K2 player hit, true = owns the impact sound
+    bool (*knock)(void*,uint32_t,unsigned)=nullptr; // Native timed EffectKnockdown
+    bool (*hit_feedback)(void*,const kja_cr_strike&,int,bool)=nullptr; // Post-K2 player hit, true = owns the impact sound
     void* ctx=nullptr;
     bool (*facts)(void*,uint32_t id,Facts&)=nullptr;
     bool (*identity)(void*,uint32_t id,char* label,size_t nl,char* tag,size_t nt,char* model,size_t nm)=nullptr;
-    float (*length)(void*,uint32_t id,const char* clip)=nullptr;            // native clip length, 0 = no such clip
-    bool (*play)(void*,uint32_t id,const char* clip,uint32_t ms)=nullptr;   // creature-gated DROID01 play (0 = native length)
-    bool (*stop)(void*,uint32_t id)=nullptr;                                // removes only our owned run
+    float (*length)(void*,uint32_t id,const char* clip)=nullptr; // native clip length, 0 = no such clip
+    bool (*play)(void*,uint32_t id,const char* clip,uint32_t ms)=nullptr; // creature-gated DROID01 play (0 = native length)
+    bool (*stop)(void*,uint32_t id)=nullptr; // removes only our owned run
     int  (*cursor)(void*,uint32_t id,const char* clip,float* t,float* len)=nullptr; // owned transition's own cursor
-    bool (*creature_item)(void*,uint32_t id,uint32_t* item)=nullptr;        // the engine-selected creature weapon
+    bool (*creature_item)(void*,uint32_t id,uint32_t* item)=nullptr; // the engine-selected creature weapon
     int  (*roll)(void*,const kja_cr_strike&,uint8_t* result,uint8_t* natural,int16_t* damage,bool* killed)=nullptr; // 1 hit 0 miss -1 rejected
     int (*red_roll)(void*,const kja_cr_strike&,int scale_milli,uint8_t*,uint8_t*,int16_t*,bool*)=nullptr;
     bool (*red_effect)(void*,uint32_t target)=nullptr;
     bool (*stagger)(void*,uint32_t target)=nullptr; // RANCOR01 short K2 status; no damage
     bool (*effect)(void*,uint32_t attacker,uint32_t target,int dc,int fx_ms)=nullptr; // MELEE01 kja_ml_effect, per strike
-    bool (*cue)(void*,uint32_t id,int mode,int vfx,int ms,int fwd_cm)=nullptr;        // kja_cr_cue through RunScript
-    bool (*sound)(void*,const char* resref,V3 at)=nullptr;                           // VFX01 sound() 0x70ba90
-    int  (*add_cast)(void*,int slot,uint32_t caster,uint32_t spell,uint32_t target)=nullptr; // >0 queued (ENEMY01 pending cast)
-    bool (*near_player)(void*,uint32_t id,float range_m)=nullptr;                     // shake range check (C12)
-    bool (*set_local)(void*,uint32_t id,int index,int value)=nullptr;          // SetLocalNumber (routine 682), 0..127
+    bool (*cue)(void*,uint32_t id,int mode,int vfx,int ms,int fwd_cm)=nullptr; // kja_cr_cue through RunScript
+    bool (*sound)(void*,const char* resref,V3 at)=nullptr; // VFX01 sound 0x70ba90
+    int  (*add_cast)(void*,int slot,uint32_t caster,uint32_t spell,uint32_t target)=nullptr; // 0 queued (ENEMY01 pending cast)
+    bool (*near_player)(void*,uint32_t id,float range_m)=nullptr; // shake range check (C12)
+    bool (*set_local)(void*,uint32_t id,int index,int value)=nullptr; // SetLocalNumber (routine 682), 0..127
     bool (*suppress_native)(void*,uint32_t id)=nullptr;
     bool (*gates_installed)(void*)=nullptr;
-    bool (*gate_probe)(void*,uint32_t id,bool* refuse,bool* suppress)=nullptr;       // the LIVE predicates on this creature
+    bool (*gate_probe)(void*,uint32_t id,bool* refuse,bool* suppress)=nullptr; // the LIVE predicates on this creature
     uint32_t (*player)(void*,uint32_t* status)=nullptr;
     void (*log)(void*,const char*)=nullptr;
     bool (*retime_loop)(void*,uint32_t id,const char* clip,uint32_t ms)=nullptr; // preserve the gait cursor on speed changes
     bool (*present_death)(void*,uint32_t id,uint32_t generation,uint32_t owner_epoch)=nullptr; // BORHEK_GP1110 presentation only
     bool (*seed_pose)(void*,uint32_t,uint32_t,uint32_t,V3&,float&)=nullptr; // EPOCHKEEP01 before acquisition
-    void (*toughness)(void*,uint32_t,const kja_cr02::Creature&)=nullptr; // TOUGH01, matched KJA pool before facts/grant
-    bool (*above_floor)(void*,uint32_t id,float* metres)=nullptr; // repair v002: feet over the arena floor (spawn gate); absent = unknown
+    void (*toughness)(void*,uint32_t,const kja_cr02::Creature&)=nullptr; // Matched KJA pool before facts/grant
+    bool (*above_floor)(void*,uint32_t id,float* metres)=nullptr; // Absent = unknown
 };
 // Validate the advertised contact against the parsed row and acknowledged native clip.
 // The first SOULS01 table has one beat and no variable-delay/loop segments (checked at intake).
@@ -132,7 +132,7 @@ enum class St:uint8_t{Free,Acquired,Suppressed,ClipConfirmed,Armed};
 inline const char* st_name(St s){static const char* n[]={"free","acquired","suppressed","clip_confirmed","armed"};return n[unsigned(s)];}
 struct Slot{ // ids and counters only (S3: no raw pointers persist)
     double knock_after=0; // KNOCK01 attacker cooldown, simulation milliseconds
-    uint32_t buck_clip=0;double on_back_since=-1; // RIDE13M: buck tell once per shake clip; player-on-back clock (unpaused)
+    uint32_t buck_clip=0;double on_back_since=-1; // Buck tell once per shake clip; player-on-back clock (unpaused)
     kja_crsound::State audio; // CRSOUND01 scoped to this exact owner/generation
     St st=St::Free;int cr=-1;uint32_t id=0,generation=0,owner_epoch=0;
     uint16_t souls_attack=0xffff;int souls_segment=-1;float souls_delay=0;
@@ -151,14 +151,14 @@ struct Counters{uint32_t rolls=0,dry=0,tempo=0,rejects=0,cues=0,sounds=0,plays=0
 struct Layer{
     kja_cr_ack klor_dead[KJA_CR_SLOTS]{}; // KLOR01 epoch-scoped death tombstones, cleared on reuse/reset
     bool knock01=true; kja_knock01::Victim knock_victims[32]{};
-    bool red13m=true;  // CREATURE13M: failed red evasion = automatic K2 heavy hit + KNOCK knockdown, no d20 (compiled-root switch)
-    bool ride13m=true; // CREATURE13M: rows rider_ms dwell, buck red tell, evasion / cooldown on the throw-off knockdown
+    bool red13m=true; // Failed red evasion = automatic K2 heavy hit + KNOCK knockdown, no d20 (compiled-root switch)
+    bool ride13m=true; // Rows rider_ms dwell, buck red tell, evasion / cooldown on the throw-off knockdown
     uint32_t rider_row_ms[64]{}; // per Table::cr row (rows key rider_ms, 1000..60000), 0 = [kja] creature_rider_ms
     uint32_t red_autos=0,red_evades=0,knock_refusals=0,bucks=0,bucks_evaded=0;
     double knock_log_after[KJA_CR_SLOTS]{};int knock_log_why[KJA_CR_SLOTS]{};
     uint32_t rider_for(int cr)const{return ride13m&&cr>=0&&cr<64&&rider_row_ms[cr]?rider_row_ms[cr]:rider_ms;}
-    // CREATURE13M v002: on-back time before a shake-clip Bellow is told. JA shakes at the dwell OR, with TOPSTAB13M's haste,
-    // 2.0 s after the second stamped stab; JA never shakes before 1.0 s (ride_ms clamp 1000). 0 = the v001 gate (dwell-250).
+    // On-back time before a shake-clip Bellow is told. JA shakes at the dwell OR, with TOPSTAB13M's haste.
+    // 2.0 s after the second stamped stab; JA never shakes before 1.0 s (ride_ms clamp 1000).
     uint32_t buck_tell_floor_ms=1000;
     double buck_tell_gate_ms(int cr)const{const double dwell=double(rider_for(cr))-250.0;
         return buck_tell_floor_ms&&double(buck_tell_floor_ms)<dwell?double(buck_tell_floor_ms):dwell;}
@@ -187,7 +187,7 @@ struct Layer{
     kja_souls01::Guard souls_guard;uint32_t souls_hits=0,souls_evades=0,souls_effect_failures=0;Slot s[KJA_CR_SLOTS];kja_cr02::Ledger ledger;kja_cr_k2 out{};
     uint32_t host_epoch=0,area=0,player_id=0,player_gen=1,player_status=0,frame_no=0,verdict_head=0,ack_strike=0,ja_session=0;
     double unpaused_ms=0,last_frame_ms=0;bool paused=false;uint64_t freq=1;Counters n;
-    char arena[33]{}; // repair v002: K2 module resref (bridge sets it each frame from output.module_name); "" = no spawn gate
+    char arena[33]{}; // "" = no spawn gate
     struct Stamp{uint64_t qpc=0;double unpaused=0;};Stamp stamps[64];int nst=0,ist=0;
     void log(const char* fmt,...){if(!ops.log)return;char b[512];va_list a;va_start(a,fmt);vsnprintf(b,sizeof b,fmt,a);va_end(a);ops.log(ops.ctx,b);}
     bool sound_event(Slot& x,kja_crsound::Event e,const char* cause){
@@ -273,8 +273,8 @@ struct Layer{
                     !kja_cr02::Creature::_stricmp_portable(c.match_tag.c_str(),tag)&&c.model_ok(model)&&T.live_attacks(size_t(q))>0)m=q;}
             }
         }else if(m>=0&&kja_og::extended(T.cr[size_t(m)].profile))m=-1;
-        // P14: unknown = -1 = stays on native AI
-        if(m<0)for(const kja_cr02::Creature& c:T.cr)if(!kja_cr02::Creature::_stricmp_portable(c.match_label.c_str(),label)){ // repair v002: say WHY (L0/L1b)
+        // Unknown = -1 = stays on native AI
+        if(m<0)for(const kja_cr02::Creature& c:T.cr)if(!kja_cr02::Creature::_stricmp_portable(c.match_label.c_str(),label)){
             log("CREATURE02 identity refused id=%08x label=%s tag=%s model=%s (row %s wants tag=%s model=%s, live attacks %d): stays native",
                 id,label,tag,model,c.id.c_str(),c.match_tag.c_str(),c.match_model.c_str(),T.live_attacks(size_t(&c-T.cr.data())));break;}
         return m;
@@ -284,7 +284,7 @@ struct Layer{
     bool attach(int i,uint32_t id,uint32_t gen,uint32_t epoch){
         if(!enabled||i<0||i>=int(KJA_CR_SLOTS)||s[i].st!=St::Free||!epoch)return false;
         const int cr=match(id);if(cr<0){++n.identity_refused;return false;}
-        if(arena[0]&&ops.facts){Facts f{};float h=NAN;  // repair v002: director ground-only rule at RUN time (not only in the tests)
+        if(arena[0]&&ops.facts){Facts f{};float h=NAN;
             if(ops.facts(ops.ctx,id,f)&&f.valid){if(ops.above_floor&&!ops.above_floor(ops.ctx,id,&h))h=NAN;
                 if(const kja_cr02::SpawnSlot* z=kja_cr02::spawn_refusal(T.spawn,T.cr[size_t(cr)],arena,f.feet.x,f.feet.y,h)){++n.spawn_refused;
                     log("CREATURE02 spawn refused slot=%s.%s kind=%s top=%.1f id=%08x profile=%s feet=(%.2f,%.2f) above_floor=%.2f: creatures spawn on the ground only",
@@ -298,7 +298,7 @@ struct Layer{
         klor_dead[i]=kja_cr_ack{};
         Slot& x=s[i];x=Slot{}; // fresh owner epoch = fresh sequence space (stale intents fail the identity echo)
         x.st=St::Acquired;x.cr=cr;x.id=id;x.generation=gen;x.owner_epoch=epoch;x.tempo.reset(float(T.cr[size_t(cr)].tempo_a));
-        // CRSPAWN01 v001 (Claude 2026-11-10; s12rc3 driven test): the slot started at (0,0,0), the grant carried that to JA and the Souls
+        // The slot started at (0,0,0), the grant carried that to JA and the Souls
         // brain began at the map origin; K2 then refused every position ("ja transform rejected jump=50.39m") and the body idled at its
         // spawn. Seed the slot from the K2 object, which is where the body stands when the native AI is suppressed.
         if(seed.valid){x.feet=seed_feet;x.yaw=seed_yaw;
@@ -333,7 +333,7 @@ struct Layer{
     void release_all(const char* why){for(int i=0;i<int(KJA_CR_SLOTS);++i)release(i,why);for(auto& d:klor_dead)d=kja_cr_ack{};ledger.reset();
         for(auto& v:knock_victims)v={};
         // RANCORSCOOP: ownership retirement is not a producer-ring restart.
-        // Keep the consumed ordinal; strikes() resets it only on an actual producer session/head reset.
+        // Keep the consumed ordinal; strikes resets it only on an actual producer session/head reset.
         if(testfix12l_logs&&ack_strike)log("RANCORSCOOP ring_watermark reason=%s session=%u consumed=%u",why,ja_session,ack_strike);
     }
     double unpaused_at(uint64_t qpc)const{ // map a JA qpc onto the K2 unpaused clock (strike age, S1/S2)
@@ -343,7 +343,7 @@ struct Layer{
         double extra=paused?0.0:double(qpc-best->qpc)*1000.0/double(freq?freq:1);
         return best->unpaused+extra;
     }
-    void clear31(const Slot& x){if(x.cr>=0&&size_t(x.cr)<T.cr.size()&&T.cr[size_t(x.cr)].ichor_vfx_variant>=0)ops.set_local(ops.ctx,x.id,ICH_LOCAL_VFX,0);} // H-R3
+    void clear31(const Slot& x){if(x.cr>=0&&size_t(x.cr)<T.cr.size()&&T.cr[size_t(x.cr)].ichor_vfx_variant>=0)ops.set_local(ops.ctx,x.id,ICH_LOCAL_VFX,0);}
     void disarm_special(Slot& x,const char* why){
         if(!x.special_armed)return;x.special_armed=false;if(ops.set_local){ops.set_local(ops.ctx,x.id,ICH_LOCAL,0);clear31(x);}++n.disarms;
         log("CREATURE02 ichor disarm id=%08x seq=%u why=%s",x.id,x.special_handled,why);}
@@ -414,7 +414,7 @@ inline void Layer::observe(int i){
         return;}
     // a natural end inside this frame (ASSUMED engine behaviour: a finished 0x4B run leaves the list) vs a replacement
     if(r==CUR_NONE&&x.len>0&&x.phase+x.last_dt*x.rate>=x.len-.06f){x.phase=x.len;x.clip_state=KJA_CR_CS_DONE;x.playing=false;++x.phase_seq;return;}
-    x.clip_state=KJA_CR_CS_INTERRUPTED;x.playing=false; // replaced by a native clip (knockdown, death, ...) or faulted
+    x.clip_state=KJA_CR_CS_INTERRUPTED;x.playing=false; // replaced by a native clip (knockdown, death,...) or faulted
     disarm_special(x,"interrupted");
 }
 inline void Layer::apply_intent(int i,const kja_cr_intent& in){
@@ -432,7 +432,7 @@ inline void Layer::apply_intent(int i,const kja_cr_intent& in){
         else if(rider_ms&&C.rider_large()&&rider_known&&pl.area==area&&!(x.status&KJA_CR_ST_FREEZE)&&
            pl.feet.z>x.feet.z+C.h_tell*.5f&&dx*dx+dy*dy<(C.hull_r+2.f)*(C.hull_r+2.f)){
             sound_event(x,kja_crsound::Shake,"accepted_shake_release");
-            // RIDE13M: the buck is a red-flash attack: a rider who evades (jumps / rolls / Force jumps / wall-runs off) is not
+            // The buck is a red-flash attack: a rider who evades (jumps / rolls / Force jumps / wall-runs off) is not
             // knocked down, and knockdowns never chain (attacker 6 s cooldown + the shared Souls get-up guard).
             const bool evaded=ride13m&&kja_souls01::evading(souls_target_flags);
             const bool cooling=ride13m&&(unpaused_ms<x.knock_after||!souls_guard.can_knockdown(unpaused_ms));
@@ -442,7 +442,7 @@ inline void Layer::apply_intent(int i,const kja_cr_intent& in){
                 unsigned(in.reserved2),int(fx),rider_for(x.cr),int(evaded),int(cooling));
         }
     }
-    // RIDE13M buck tell: the player has been on this creature's back for its dwell and it rears (Bellow on its shake clip):
+    // RIDE13M buck tell: the player has been on this creature's back for its dwell and it rears (Bellow on its shake clip).
     // a red flash (the K2 red-tell VFX through the same cue route as every red row) so the throw-off reads as a red attack.
     if(ride13m&&rider_ms&&T.g.rancor01&&C.rider_large()&&!paused&&(x.status&KJA_CR_ST_HOSTILE)&&!(x.status&kja_tame::StatusTamed)&&!(tame_override&&tame_allied[i])){
         Facts pl{};const bool on_back=ops.facts&&ops.facts(ops.ctx,player_id,pl)&&pl.valid&&pl.hp>0&&pl.area==area&&
@@ -485,7 +485,7 @@ inline void Layer::apply_intent(int i,const kja_cr_intent& in){
             x.loop_ms=ms;x.rate=rate;
         }
     }
-    // BORHEK_GP1110: request_clip deliberately deduplicates loops, so speed changes used to leave the FIRST rate forever.
+    // request_clip deliberately deduplicates loops, so speed changes used to leave the FIRST rate forever.
     // Retime only genuine gaits; a looping ready/recovery pose never inherits walk speed.
     if(borhek_gp1110&&C.borhek_gp1110&&C.profile==KJA_CR_P_BORHEK&&x.playing&&x.loop&&x.clip_id<C.clips.size()&&x.len>0&&in.speed_cms){
         const char* name=C.clips[x.clip_id].c_str();const bool run=!kja_cr02::Creature::_stricmp_portable(name,C.loco_clip[2].c_str());
@@ -526,7 +526,7 @@ inline void Layer::apply_intent(int i,const kja_cr_intent& in){
                                     x.id, int(cue), tell_ms);
             }if(open){ops.cue(ops.ctx,x.id,CUE_OPEN_ON,0,4000,0);++n.cues;}}
         x.red=red;x.open=open;}
-    sound_intent(x,in); // CRSOUND01: state edges after native clip acceptance
+    sound_intent(x,in); // State edges after native clip acceptance
     for(const kja_cr_cue& q:in.cues){if(!q.cue_seq||int16_t(uint16_t(q.cue_seq-x.cue_done))<=0)continue;
         if((sound_enabled||hammerfall)&&paused&&q.kind==KJA_CR_CK_SOUND)break; // leave FIFO unacknowledged until resume
         x.cue_done=q.cue_seq;
@@ -549,15 +549,15 @@ inline void Layer::apply_intent(int i,const kja_cr_intent& in){
                 else if(move&&(name=="kjs_red01"||!move->red))sound_event(x,
                     move->id=="breath"?kja_crsound::BreathTell:kja_crsound::Tell,"brain_cue_once");
             }else{ops.sound(ops.ctx,name.c_str(),x.feet);++n.sounds;}}}
-        else if(q.kind==KJA_CR_CK_SHAKE){ // C12: one shake per gap per creature, only within range of the player
+        else if(q.kind==KJA_CR_CK_SHAKE){ // One shake per gap per creature, only within range of the player
             if(q.vfx_id<C.vfx.size()&&ops.cue&&unpaused_ms-x.shake_at>=double(T.g.shake_gap_ms)
                 &&(!ops.near_player||ops.near_player(ops.ctx,x.id,T.g.shake_range_m))){
                 x.shake_at=unpaused_ms;ops.cue(ops.ctx,x.id,CUE_SHAKE,C.vfx[q.vfx_id],int(T.g.shake_range_m*1000.f),0);++n.cues;}
             else ++n.shakes_refused;}
         else if(q.kind==KJA_CR_CK_VFX_AT){if(q.vfx_id<C.vfx.size()&&ops.cue){
             ops.cue(ops.ctx,x.id,q.mode==7?CUE_TREMOR:CUE_VFX_AT,C.vfx[q.vfx_id],q.dur_ms,q.fwd_cm);++n.cues;}}}
-    // special queue (director exception, Oberon ichor): one native add_cast per spray, >= special_gap_ms apart, paid by
-    // ONE natural token at spray start (rancor lane k2.tempo_cost=1; an empty bucket = presentation-only spray, C8).
+    // special queue: one native add_cast per spray, >= special_gap_ms apart, paid by
+    // ONE natural token at spray start.
     // Order: the local is armed BEFORE add_cast; a refused cast disarms it again. Tick bits go through the same local.
     if(in.special_seq&&in.special_seq!=x.special_handled&&in.special_kind==1){
         x.special_handled=in.special_seq;x.special_ticks=0;disarm_special(x,"new_spray");
@@ -567,7 +567,7 @@ inline void Layer::apply_intent(int i,const kja_cr_intent& in){
         const bool valid_target=(!tame_override||(tame_targets[i].valid&&!tame_targets[i].follow))
             &&(!ops.opposition||ops.opposition(ops.ctx,cast_check));
         if(valid_target&&gap&&T.g.ichor_spell&&ops.add_cast&&ops.set_local&&x.st==St::Armed&&live_damage()&&x.tempo.take_single()){
-            const kja_cr02::Creature& Cv=T.cr[size_t(x.cr)]; // H-R3: phase + variant for kcr_p_ichor v003, written before local 30
+            const kja_cr02::Creature& Cv=T.cr[size_t(x.cr)];
             x.ich_phase=uint8_t(std::max(int(x.ich_phase),ich_phase_index(x.hp,x.max_hp,Cv.phase_hp)));
             const bool v31=Cv.ichor_vfx_variant<0||ops.set_local(ops.ctx,x.id,ICH_LOCAL_VFX,ich_pack31(Cv.ichor_vfx_variant,x.ich_phase));
             if(v31&&ops.set_local(ops.ctx,x.id,ICH_LOCAL,ich_value(in.special_seq,0))){x.special_armed=true;
@@ -650,8 +650,8 @@ inline void Layer::strikes(const kja_cr_ja& ja){
                 else{uint8_t result=0,natural=0;int16_t damage=0;bool killed=false;
                     const kja_cr02::Attack* move=T.g.souls01?&T.at[size_t(st.attack_id)]:nullptr;
                     const bool red=move&&souls_enabled&&move->red;
-                    // CREATURE13M v002: the automatic red route is for hostile creatures; a tamed / allied beast's red keeps
-                    // the v001 d20 + TAMEFEEL troop scale (CB01 forbids combining souls01_red with the tame scale).
+                    // The automatic red route is for hostile creatures; a tamed / allied beast's red keeps
+
                     const bool auto_red=red13m&&!((x.status&kja_tame::StatusTamed)||(tame_override&&st.slot<KJA_CR_SLOTS&&tame_allied[st.slot]));
                     auto* guard=&souls_guard;
                     if(st.target!=player_id){guard=nullptr;
@@ -668,13 +668,13 @@ inline void Layer::strikes(const kja_cr_ja& ja){
                         const bool target_fresh=st.target==player_id?souls_target_fresh:npc_ok;
                         const uint32_t evasion=st.target==player_id?souls_target_flags:0u;
                         if(!guard||!(continuation?(target_fresh&&!kja_souls01::evading(evasion)):guard->allow(unpaused_ms,target_fresh,evasion,down))){r=0;++souls_evades;
-                            if(auto_red){++red_evades; // v002: only reason=evading is a real evasion; the others are guard refusals
+                            if(auto_red){++red_evades; // Only reason=evading is a real evasion; the others are guard refusals
                                 const char* why=!guard?"no_guard":kja_souls01::evading(evasion)?"evading":(!continuation&&down)?"down":
                                     !target_fresh?"stale":(!continuation&&unpaused_ms<guard->hit_after)?"hit_cooldown":"unbound";
                                 log("RED13M evaded attacker=%08x target=%08x move=%s seq=%u flags=%08x down=%d reason=%s",st.attacker,st.target,move->id.c_str(),st.seq,evasion,int(down),why);}}
                         else if(T.g.rancor01&&!auto_red){r=ops.roll?ops.roll(ops.ctx,st,&result,&natural,&damage,&killed):-1;++n.rolls;}
                         else if(ops.red_roll){r=ops.red_roll(ops.ctx,st,move->souls_damage_milli,&result,&natural,&damage,&killed);
-                            // CREATURE13M: no d20 for a designated red move; K2's damage path with its mitigation, scaled by the row.
+                            // No d20 for a designated red move; K2's damage path with its mitigation, scaled by the row.
                             if(auto_red&&r>=0){++red_autos;log("RED13M auto_hit attacker=%08x target=%08x move=%s seq=%u result=%u damage=%d scale_milli=%d killed=%d",
                                 st.attacker,st.target,move->id.c_str(),st.seq,unsigned(result),int(damage),move->souls_damage_milli,int(killed));}}
                     }else{r=ops.roll?ops.roll(ops.ctx,st,&result,&natural,&damage,&killed):-1;++n.rolls;}
@@ -693,15 +693,15 @@ inline void Layer::strikes(const kja_cr_ja& ja){
                                 if(knocked){v.flags|=KJA_CR_VF_KNOCKDOWN;++n.effects;}else ++souls_effect_failures;}
                             guard->applied(unpaused_ms,knocked);
                             log("SOULS01 red hit attacker=%08x target=%08x move=%s seq=%u damage=%d knockdown=%d",st.attacker,st.target,move->id.c_str(),st.seq,int(damage),
-                                knock01?-1:int(knocked)); // -1: decided by the KNOCK route below (its own KNOCK01 hit / KNOCK02 refused line)
+                                knock01?-1:int(knocked)); // 1: decided by the KNOCK route below (its own KNOCK01 hit / KNOCK02 refused line)
                         }
-                        // CREATURE13M v002 (review must-fix 1): a red auto-hit is K2 result 3 (souls01_red record 0x5c=3); it is a
+                        // A red auto-hit is K2 result 3 (souls01_red record 0x5c=3); it is a
                         // landed contact exactly like a d20 hit, so RANCOR02 sees it (red_lunge first_bite, red_rush smack).
                         const bool red_auto_hit=red&&auto_red&&result==3;
                         const bool captured=r==1&&(result==1||result==2||red_auto_hit)&&ops.capture_contact&&ops.capture_contact(ops.ctx,st,move,killed);
                         if(red_auto_hit&&ops.capture_contact){++red_captures;
                             log("RED13M capture attacker=%08x target=%08x move=%s seq=%u beat=%u result=3 captured=%d calls=%u",st.attacker,st.target,move->id.c_str(),st.seq,unsigned(st.beat),int(captured),red_captures);}
-                        // v002: a red non-final beat never knocks down (the final bite does; the continuation bite skips the guard).
+                        // A red non-final beat never knocks down (the final bite does; the continuation bite skips the guard).
                         const bool knock_beat=!(red&&move&&int(st.beat)+1<move->beats());
                         if(!knock_beat&&r==1&&knock01&&!killed&&!captured){++red_deferred;
                             log("RED13M knock_deferred attacker=%08x target=%08x move=%s seq=%u beat=%u beats=%d",st.attacker,st.target,move->id.c_str(),st.seq,unsigned(st.beat),move->beats());}
@@ -719,7 +719,7 @@ inline void Layer::strikes(const kja_cr_ja& ja){
                         }
                         if(knock01&&knock_beat&&r==1&&(result==1||result==2||result==3)&&move&&!killed&&!captured){
                             const bool kd=knock_hit(x,st,*move,v);
-                            if(kd&&red&&guard)guard->applied(unpaused_ms,true);} // CREATURE13M: the red knockdown arms the shared get-up guard
+                            if(kd&&red&&guard)guard->applied(unpaused_ms,true);} // The red knockdown arms the shared get-up guard
                         const bool borhek_heavy=!knock01&&!T.g.rancor01&&borhek_gp1110&&move&&T.cr[size_t(x.cr)].borhek_gp1110&&
                             T.cr[size_t(x.cr)].profile==KJA_CR_P_BORHEK&&move->id=="gore";
                         if(r==1&&!red&&borhek_heavy&&!killed&&guard&&guard->can_knockdown(unpaused_ms)){
@@ -739,7 +739,7 @@ inline void Layer::strikes(const kja_cr_ja& ja){
             const bool same_owner=st.slot<KJA_CR_SLOTS&&st.producer_session==ja_session&&st.host_epoch==host_epoch&&
                 s[st.slot].st!=St::Free&&s[st.slot].id==st.attacker&&s[st.slot].generation==st.attacker_generation&&s[st.slot].owner_epoch==st.owner_epoch;
             if(same_owner&&st.token&&s[st.slot].tempo.live(st.token)){s[st.slot].tempo.refund(st.token);++n.token_refunds;}
-            if(paid&&same_owner){s[st.slot].tempo.give_back();++n.token_refunds;}} // repair v002: R_ITEM/R_NATIVE after the token was paid
+            if(paid&&same_owner){s[st.slot].tempo.give_back();++n.token_refunds;}}
         v.status=status;v.ordinal=++verdict_head;out.verdicts[v.ordinal%KJA_CR_VERDICTS]=v;
     }
 }
@@ -752,7 +752,7 @@ inline void Layer::frame(const kja_cr_ja* ja,bool ja_fresh,double dt_ms,bool is_
         {static unsigned long long tfx12n_last=0ull;if(testfix12l_logs&&area_id!=0x7f000000u&&(qpc-tfx12n_last)>=freq){tfx12n_last=qpc;log("TESTFIX12L creature_epoch old=%u next=%u area=%08x/%08x paused=%d cause=combat_host_epoch (not a load detector)",host_epoch,epoch,area,area_id,int(is_paused));}}
         release_all("host_epoch"); // also changes when CB01 loses/regains JA ownership or a modal opens
     }
-    if(area&&area_id!=area)release_all("area");                   // S4
+    if(area&&area_id!=area)release_all("area"); // S4
     host_epoch=epoch;area=area_id;
     uint32_t pst=0;const uint32_t pid=ops.player?ops.player(ops.ctx,&pst):0;
     if(pid!=player_id){player_id=pid;++player_gen;}player_status=pst;
@@ -766,11 +766,11 @@ inline void Layer::frame(const kja_cr_ja* ja,bool ja_fresh,double dt_ms,bool is_
     for(int i=0;i<int(KJA_CR_SLOTS);++i){Slot& x=s[i];if(x.st==St::Free)continue;++x.frames;
         Facts f{};const bool ok=ops.facts&&ops.facts(ops.ctx,x.id,f);
         if(!ok||!f.valid){release(i,"lost");continue;}
-        if(f.hp<=0||(f.status&KJA_CR_ST_DEAD)){if(!x.audio.dead){x.audio.dead=true;sound_event(x,kja_crsound::Death,"k2_death_once");}release(i,"death");continue;}      // S5: native death plays
+        if(f.hp<=0||(f.status&KJA_CR_ST_DEAD)){if(!x.audio.dead){x.audio.dead=true;sound_event(x,kja_crsound::Death,"k2_death_once");}release(i,"death");continue;} // S5: native death plays
         if(f.area!=area_id){release(i,"area");continue;}
         if(!(f.status&(KJA_CR_ST_HOSTILE|kja_tame::StatusTamed))){release(i,"hostility");continue;}
         x.status=f.status;x.hp=f.hp;x.max_hp=f.max_hp;x.last_dt=is_paused?0.f:float(std::min(dt_ms,250.0)*.001);
-        if(f.status&KJA_CR_ST_FREEZE)disarm_special(x,"status"); // C19: knockdown/stun/... ends the spray
+        if(f.status&KJA_CR_ST_FREEZE)disarm_special(x,"status"); // Knockdown/stun/... Ends the spray
         if(x.hp_last>=0&&f.hp<x.hp_last){++x.damage_seq;x.damage_last=uint16_t(std::min(65535,x.hp_last-f.hp));sound_event(x,kja_crsound::Pain,"k2_hp_decrease");}
         x.hp_last=f.hp;
         uint32_t item=0;if(ops.creature_item&&ops.creature_item(ops.ctx,x.id,&item)&&item!=x.item){x.item=item;++x.item_rev;}
@@ -778,11 +778,11 @@ inline void Layer::frame(const kja_cr_ja* ja,bool ja_fresh,double dt_ms,bool is_
     }
     const bool ja_ok=(!epochkeep01||!is_paused)&&ja&&ja_fresh&&kja_cr_peer_ok(ja->version,ja->caps)&&ja->rows_hash==T.hash;
     if(ja&&ja_fresh&&ja->rows_hash!=T.hash)++n.rows_refused;
-    if(ja_ok)strikes(*ja);   // strikes FIRST: they were qualified on the lease that is current before JA's newest clip request
+    if(ja_ok)strikes(*ja); // strikes FIRST: they were qualified on the lease that is current before JA's newest clip request
     for(int i=0;i<int(KJA_CR_SLOTS);++i){Slot& x=s[i];if(x.st==St::Free)continue;
         if(ja_ok&&(x.st==St::Armed||x.st==St::ClipConfirmed))apply_intent(i,ja->intents[i]);
         if((!epochkeep01||!is_paused)&&(!ops.capture_busy||!ops.capture_busy(ops.ctx,x.id)))observe(i);
-        if(ja_ok)sound_phase(x); // CRSOUND01: owned K2 cursor, never a wall-clock attack timer
+        if(ja_ok)sound_phase(x); // Owned K2 cursor, never a wall-clock attack timer
         x.tempo.advance(is_paused?0.0:dt_ms,is_paused);}
     publish(qpc);
 }
@@ -802,8 +802,8 @@ inline void Layer::publish(uint64_t qpc){
         if(!rancor_commit_window)g.flags|=kja_cr02::RANCORSCOOP_LEGACY;
         if(!oberon_tracking)g.flags|=kja_og::TrackingOff;
         if(tame_override)kja_tame::encode(g,tame_targets[i],tame_allied[i]);g.feet=kja_vec3{x.feet.x,x.feet.y,x.feet.z};g.yaw=x.yaw;
-        // RIDE13M: rows rider_ms per creature (JA: ack.reserved = ride ms). A tamed / allied beast never bucks its rider (director
-        // Nov 13: 'hard to stay on the zakkeg while it was tamed ... it was still shaking me off'): 0 = no shake on the JA side.
+        // Rows rider_ms per creature (JA: ack.reserved = ride ms). A tamed / allied beast never bucks its rider
+        // It was still shaking me off'): 0 = no shake on the JA side.
         a.reserved=T.g.rancor01&&rider_ms&&!(ride13m&&((x.status&kja_tame::StatusTamed)||(tame_override&&tame_allied[i])))?rider_for(x.cr):0;
         a.owner_epoch=x.owner_epoch;a.clip_seq=x.clip_seq;a.clip_id=x.clip_id;a.clip_state=x.clip_state;a.phase_ms=uint32_t(std::max(0.f,x.phase)*1000.f+.5f);
         a.clip_len_ms=uint32_t(x.len*1000.f+.5f);a.phase_seq=x.phase_seq;a.creature_status=x.status;a.player_status=player_status;

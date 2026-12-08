@@ -3,7 +3,7 @@
 #include <cstdint>
 
 namespace kja_animwire01 {
-// v016–v019 hold Force Slam art; enable only with the newly approved paired providers.
+// Enable only with the newly approved paired providers.
 inline constexpr bool slamAssetsApproved = false;
 enum class Rig : uint32_t { none, human, hk };
 constexpr uint32_t rigShift = 29;
@@ -13,8 +13,12 @@ constexpr uint32_t slamMask = 15u << slamShift;
 constexpr uint32_t slamReady = 1u << 31;
 constexpr uint32_t slamRecovery = 1u << 28;
 
-inline Rig rig(uint32_t flags) { return Rig((flags & rigMask) >> rigShift); }
-inline uint32_t rigBits(Rig value) { return uint32_t(value) << rigShift; }
+inline Rig rig(uint32_t flags) {
+    return Rig((flags & rigMask) >> rigShift);
+}
+inline uint32_t rigBits(Rig value) {
+    return uint32_t(value) << rigShift;
+}
 
 enum class Slam : uint32_t { none, hi, md, lo, gd, down, getup };
 struct Variant {
@@ -42,15 +46,16 @@ inline const Variant* variant(Slam value) {
 inline Slam clearance(Rig family, float metres) {
     constexpr float human[] = {5.67f, 3.77f, 2.57f, 1.88f, .79f};
     constexpr float hk[] = {6.34f, 4.44f, 3.28f, 2.20f, 1.20f};
-    if (!std::isfinite(metres) || metres < 0 || (family != Rig::human && family != Rig::hk))
-        return Slam::none;
+    if (!std::isfinite(metres) || metres < 0 || (family != Rig::human && family != Rig::hk)) return Slam::none;
     const auto* heights = family == Rig::hk ? hk : human;
     for (unsigned i = 0; i < 5; ++i)
         if (heights[i] + .10f <= metres) return Slam(i + 1);
     return Slam::none;
 }
 
-inline uint32_t slamBits(Slam value) { return uint32_t(value) << slamShift; }
+inline uint32_t slamBits(Slam value) {
+    return uint32_t(value) << slamShift;
+}
 inline Slam slamPose(uint32_t status) {
     const auto value = Slam((status & slamMask) >> slamShift);
     return value <= Slam::getup ? value : Slam::none;
@@ -76,12 +81,17 @@ struct FireClock {
     bool offered = false;
 
     // A clip can expose several markers. Each shot still needs a brain offer.
-    bool step(int now, unsigned wanted, bool offer, bool permitted, unsigned single,
-              unsigned burst, unsigned peek) {
-        if (!permitted || (clip && now < began)) { *this = {}; return false; }
+    bool step(int now, unsigned wanted, bool offer, bool permitted, unsigned single, unsigned burst, unsigned peek) {
+        if (!permitted || (clip && now < began)) {
+            *this = {};
+            return false;
+        }
         const int duration = clip == peek ? 1300 : clip == burst ? 1000 : 500;
         if (clip && now - began >= duration) *this = {};
-        if (!clip && offer) { began = now; clip = wanted; }
+        if (!clip && offer) {
+            began = now;
+            clip = wanted;
+        }
         if (!clip) return false;
         const int elapsed = now - began;
         const int marks[] = {clip == peek ? 433 : 100, clip == peek ? 700 : 367, 633};

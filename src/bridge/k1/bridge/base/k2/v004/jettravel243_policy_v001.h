@@ -11,14 +11,21 @@ struct Motor {
     bool primed = false, previous = false, running = false, airborne = false;
     float lift = 0.f;
 
-    void stop() { running = airborne = false; lift = 0.f; }
+    void stop() {
+        running = airborne = false;
+        lift = 0.f;
+    }
     void sample(bool down, bool qualified, bool clear, bool grounded) {
-        if (!qualified) { *this = {}; return; }
+        if (!qualified) {
+            *this = {};
+            return;
+        }
         const bool edge = primed && down && !previous;
         previous = down;
         if (!down) primed = true;
         if (!edge) return;
-        if (running) stop();
+        if (running)
+            stop();
         else if (clear) {
             running = true;
             airborne = !grounded;
@@ -37,26 +44,29 @@ struct Motor {
     float vertical(float velocity, float dt, float units, bool ascend, bool descend) {
         if (descend) lift = 0.f;
         const int verticalInput = int(ascend) - int(descend);
-        const float target = verticalInput > 0 ? climbSpeed : verticalInput < 0 ? -descendSpeed :
-                             lift > 0.f ? 3.4f : 0.f;
+        const float target = verticalInput > 0   ? climbSpeed
+                             : verticalInput < 0 ? -descendSpeed
+                             : lift > 0.f        ? 3.4f
+                                                 : 0.f;
         lift = std::max(0.f, lift - dt);
         return velocity + std::clamp((target * units - velocity) * 11.f, -24.f * units, 28.f * units) * dt;
     }
 };
 
 inline float hipTarget(float relativeTravelYaw) {
-    return std::clamp(relativeTravelYaw,-32.f,32.f);
+    return std::clamp(relativeTravelYaw, -32.f, 32.f);
 }
-inline float hipStep(float current,float desired,float dt) {
-    current=hipTarget(current);desired=hipTarget(desired);
-    return current+std::clamp(desired-current,-160.f*dt,160.f*dt);
+inline float hipStep(float current, float desired, float dt) {
+    current = hipTarget(current);
+    desired = hipTarget(desired);
+    return current + std::clamp(desired - current, -160.f * dt, 160.f * dt);
 }
 inline bool ignitionClear(bool supported, bool headroom, bool descendingNearFloor) {
     return supported && headroom && !descendingNearFloor;
 }
 
-// Inputs are projections of actual velocity in the actor's yaw frame. As in
-// stock flight, travel direction and facing may differ. All takes own legs only.
+// Inputs are projections of actual velocity in the actor's yaw frame. As in stock flight, travel direction and facing
+// may differ. All takes own legs only.
 enum class Direction { neutral, forward, backward, left, right };
 inline Direction direction(float forward, float right, float units) {
     if (!std::isfinite(forward) || !std::isfinite(right) || !std::isfinite(units) || units <= 0.f)
@@ -74,7 +84,11 @@ inline bool bladeDisengage(bool realBelt, bool blade, bool visible, float range,
 
 constexpr unsigned beltRevisionShift = 8;
 constexpr unsigned beltRevisionMask = 0x00ffffffu;
-inline unsigned beltRevision(unsigned mask) { return mask >> beltRevisionShift; }
-inline unsigned nextBeltRevision(unsigned current) { return current % beltRevisionMask + 1; }
+inline unsigned beltRevision(unsigned mask) {
+    return mask >> beltRevisionShift;
+}
+inline unsigned nextBeltRevision(unsigned current) {
+    return current % beltRevisionMask + 1;
+}
 }
 #endif

@@ -48,16 +48,16 @@ struct RoutedPress {
     bool joining = false, blocked = false;
     uint64_t retired = 0;
 
-    uint32_t observe(bool scope, bool held, bool physical, bool rise, const RouteSample& sample,
-                     const Edges& live, KeyLevel level, uint32_t now) {
+    uint32_t observe(bool scope, bool held, bool physical, bool rise, const RouteSample& sample, const Edges& live,
+                     KeyLevel level, uint32_t now) {
         if (!scope || !held || !physical) {
-            // A routed-up sample can precede a new make later in the same tick.
-            // A blocked route also retires any make already delivered after that sample.
+            // A routed-up sample can precede a new make later in the same tick. A blocked route also retires any make
+            // already delivered after that sample.
             const bool idle = scope && !held && !physical;
-            // RAW delivery may trail a window make by a sample. Preserve a
-            // fresh unused make while the Windows lane is already down.
-            const auto boundary = idle ? (level == KeyLevel::up || proof || joining ? sample.sequence : retired)
-                                       : live.sequence;
+            // RAW delivery may trail a window make by a sample. Preserve a fresh unused make while the Windows feature
+            // is already down.
+            const auto boundary =
+                idle ? (level == KeyLevel::up || proof || joining ? sample.sequence : retired) : live.sequence;
             if (boundary > retired) retired = boundary;
             proof = 0;
             joining = false;
@@ -76,8 +76,9 @@ struct RoutedPress {
         }
         const bool existing = pending.edge != 0;
         const uint64_t expected = pending.sequence + (existing ? 0 : 1);
-        if (live.sequence > expected || (live.sequence == expected &&
-            (!token(live.down) || (existing ? live.down != pending.edge : !live.make.matches(pending.queued))))) {
+        if (live.sequence > expected ||
+            (live.sequence == expected &&
+             (!token(live.down) || (existing ? live.down != pending.edge : !live.make.matches(pending.queued))))) {
             joining = false;
             return 0;
         }
@@ -91,14 +92,13 @@ struct RoutedPress {
             joining = false;
             return proof;
         }
-        // The routed rising tick may leave one specific make unresolved.
-        // Only the immediately following input tick may complete the join.
+        // The routed rising tick may leave one specific make unresolved. Only the immediately following input tick may
+        // complete the join.
         if (!rise) joining = false;
         return 0;
     }
 
-    uint32_t publish(uint32_t grantPress, uint32_t routedPress, bool held,
-                     const Edges& live, bool qualified) const {
+    uint32_t publish(uint32_t grantPress, uint32_t routedPress, bool held, const Edges& live, bool qualified) const {
         if (!proof || !grantPress || grantPress != routedPress || !held) return 0;
         if (live.down != proof) return Broken;
         return qualified ? proof : 0;

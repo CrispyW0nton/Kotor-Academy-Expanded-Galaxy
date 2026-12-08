@@ -6,12 +6,19 @@ kja_npcr::Config npcr_config{};
 kja_npcr::State npcr_memo[64]{};
 uint32_t npcr_area=NONE,npcr_host=0,npcr_visit=0,npcr_player=NONE;
 bool npcr_sidearm_installed=false;
-// NPCRANGE01 v002 (Claude 2026-11-10; director: "ranged enemies still don't switch to vibroblade when we get close"): the v001
 // admission was the arena tag KJA_AT_OWNED through strcmp. Native tags read lower case and the Foundry terminal spawns carry
-// kja_s2_owned, so no actor ever passed. scope 1 (default; [close_range] scope=0 restores v001) = every hostile humanoid
+// kja_s2_owned, so no actor ever passed. Scope 1 = every hostile humanoid
 // JA-owned enemy in any module, like KOTOR 2 itself (GN_EquipAppropriateWeapon draws a melee weapon inside 3 m).
+
 int npcr_scope=1;
+bool melee57_boss=true;uint32_t melee57_seen[KJA_NPC_SLOTS]{}; // Boss-flagged gunners draw a blade too
 uint8_t npcr_why[KJA_NPC_SLOTS]{};
+// A non-Force humanoid
+// enemy holding a blade with a gun in its OWN inventory is managed like a shooter (gun beyond leave_m, blade inside enter_m).
+// [kja] owngun57=1 (0 = as shipped), owngun57_recheck_ms=2000.
+bool owngun57_on=true;unsigned owngun57_recheck_ms=2000;
+struct Owngun57Memo{uint32_t id=0,gen=0,item=0;uint64_t next=0;};
+Owngun57Memo owngun57_memo[KJA_NPC_SLOTS]{};
 
 using GripActor=kja_grip_equip::Actor;
 using GripGroup=kja_grip_equip::Group;
@@ -143,6 +150,10 @@ void npcr_configure(const wchar_t* dir) {
     npcr_enabled=GetPrivateProfileIntW(L"close_range",L"enabled",0,path)!=0;
     wchar_t mgini[MAX_PATH]{};swprintf_s(mgini,L"%s\\kja_bridge.ini",dir);
     meleegrant13s=GetPrivateProfileIntW(L"kja",L"meleegrant13s",1,mgini)!=0;
+    owngun57_on=GetPrivateProfileIntW(L"kja",L"owngun57",1,mgini)!=0;
+    owngun57_recheck_ms=GetPrivateProfileIntW(L"kja",L"owngun57_recheck_ms",2000,mgini);if(owngun57_recheck_ms<500)owngun57_recheck_ms=500;
+    for(auto& m:owngun57_memo)m={};
+    if(log)log("OWNGUN57 config enabled=%d recheck_ms=%u",int(owngun57_on),owngun57_recheck_ms);
     if(log)log("MELEEGRANT13S config enabled=%d legacy_scripts=unchanged item_authority=K2",int(meleegrant13s));
     npcr_config={};
     auto value=[&](const wchar_t* name,int def){return int(GetPrivateProfileIntW(L"close_range",name,def,path));};
@@ -151,6 +162,8 @@ void npcr_configure(const wchar_t* dir) {
     npcr_config.dwell_ms=uint64_t(value(L"dwell_ms",800));
     npcr_k1_foundry=value(L"hosted_k1_foundry",0)!=0;
     npcr_scope=value(L"scope",1)!=0?1:0;for(auto& w:npcr_why)w=0;
+    melee57_boss=value(L"boss_sidearm",1)!=0;for(auto& m:melee57_seen)m=0;
+    if(log)log("MELEE57 config boss_sidearm=%d",int(melee57_boss));
     if(!npcr_config.valid()||npcr_config.enter_m>4.f||npcr_config.leave_m<7.f)npcr_enabled=false;
     for(auto& m:npcr_memo)m={};npcr_area=NONE;npcr_host=0;
     wchar_t sidearm[MAX_PATH]{};
@@ -284,7 +297,7 @@ CloseInventory npcr_find_blade(const kja_testkit_native::Vm& v,uint32_t actor,ui
         if(!tn::item(item,facts)||!facts.valid)return CloseInventory::invalid;
         if(facts.base<0||facts.base>7)continue;
         if(vibro_only) {
-            // Effective hosted K2 baseitems in both campaigns: Vibro_Sword,
+            // Effective hosted K2 baseitems in both campaigns: Vibro_Sword.
             // Vibro_Blade and Vibro_Double_Blade.
             if(facts.base!=3 && facts.base!=5 && facts.base!=7)continue;
             bool plot=false;
@@ -324,6 +337,42 @@ enum class CloseEquip { right,left,stow_left };
 kja_npcr::Hands npcr_hands(const kja_loadout& load)const {
     const auto id=[](const kja_equipped_weapon& w){return w.object_id==KJA_ITEM_NONE?0u:w.object_id;};
     return {id(load.right),id(load.left)};
+}
+// Weapon class of an inventory item, read exactly like the equipped-weapon reader (equipment_v001: GetBase
+// 0x006d6e30 on the item, then kja_classify_weapon on the effective baseitems row).
+uint32_t owngun57_class(uint32_t id)const{
+    namespace tn=kja_testkit_native;
+    __try{
+        const uintptr_t app=*reinterpret_cast<uintptr_t*>(tn::app_global),srv=app?tn::at<uintptr_t>(app,8):0;if(!srv)return KJA_W_UNKNOWN;
+        const uintptr_t it=reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t,uint32_t)>(tn::item_by_id_fn)(srv,id);if(!it)return KJA_W_UNKNOWN;
+        const uintptr_t base=reinterpret_cast<uintptr_t(__thiscall*)(void*)>(0x006d6e30)(reinterpret_cast<void*>(it));if(!base)return KJA_W_UNKNOWN;
+        return kja_classify_weapon(tn::at<uint32_t>(it,0x0c),*reinterpret_cast<uint8_t*>(base+0xac),*reinterpret_cast<uint8_t*>(base+8),
+            *reinterpret_cast<uint8_t*>(base+9),*reinterpret_cast<uint8_t*>(base+0x1a));
+    }__except(EXCEPTION_EXECUTE_HANDLER){return KJA_W_UNKNOWN;}
+}
+// The first gun the actor itself owns (never the KJA sidearm or a special item).
+uint32_t owngun57_find(const kja_testkit_native::Vm& v,uint32_t actor){
+    uint32_t prior=0;
+    for(int i=0;i<128;++i){
+        uint32_t item=0;
+        if(!npcr_inventory_next(v,actor,i==0,item)||!item||item==prior||item==kja_testkit_native::invalid_object)return 0;
+        prior=item;
+        if(!kja_blaster::ranged(owngun57_class(item)))continue;
+        bool special=false;uint32_t flags=0;
+        if(!npcr_sidearm_state(item,special,&flags)||special||!npcr_carries(v,actor,item))continue;
+        return item;
+    }
+    return 0;
+}
+uint32_t owngun57_lookup(int i,uint32_t id,uint32_t gen){
+    auto& m=owngun57_memo[i];const uint64_t now=ms();
+    if(m.id==id&&m.gen==gen&&now<m.next)return m.item;
+    kja_testkit_native::Vm v{};
+    if(kja_testkit_native::open(v)!=kja_testkit_native::Open::ok)return 0; // VM busy: ask again next frame
+    const uint32_t before=m.id==id&&m.gen==gen?m.item:0u,item=owngun57_find(v,id);
+    m.id=id;m.gen=gen;m.item=item;m.next=now+owngun57_recheck_ms;
+    if(item!=before&&log)log("OWNGUN57 carried id=%08x gen=%u gun=%08x class=%u",id,gen,item,item?owngun57_class(item):0u);
+    return item;
 }
 bool npcr_gun_shape(const kja_loadout& load)const {
     const auto hands=npcr_hands(load);
@@ -433,7 +482,7 @@ bool npcr_wait_for_item(uint32_t actor,uint32_t gen,const kja_loadout& load) {
 
 // Read KOTOR's active attack order when the peer has not yet named an opponent.
 // The two fields are the existing Classic combat adapter's GetAttackTarget and
-// attempted-target reads. A native order is never a substitute for a newer,
+// attempted-target reads. A native order is never a substitute for a newer.
 // explicitly reported target that has died, left the area or become friendly.
 uint32_t npcr_native_opponent(uint32_t actor) const {
     const uintptr_t creature=nat::creature(actor);
@@ -481,7 +530,7 @@ void npcr_frame() {
     }
     if(!live()||!s.takeover||!in.requested||!in.action||in.loading||in.scripted||in.paused||in.gui||!in.focus||
        !peer_fresh||faulted||nat::faulted||GetCurrentThreadId()!=thread)return;
-    if(!npcr_scope&&strcmp(module,"plcaa")&&strcmp(module,"kja_foundry"))return; // v001 scope only
+    if(!npcr_scope&&strcmp(module,"plcaa")&&strcmp(module,"kja_foundry"))return;
     nat::Facts target{};
     if(!nat::facts(player,target,false)||!target.valid||target.area!=area||target.hp<=0)return;
     if(equipped_grip_aim!=NONE && ms()>=equipped_grip_refresh){
@@ -494,7 +543,7 @@ void npcr_frame() {
         if(owner.slot[i].state!=KJA_NPC_OWNED||!r.active_echo||kja_companion::ally(g)||
            kja_eai05::tagged(g)||(g.flags&(KJA_NPC_G_TRANSFORM_ONLY|kja_eai05::Stationary))||
            r.status.object_id!=g.object_id||r.status.generation!=g.generation||r.status.owner_epoch!=g.owner_epoch)continue;
-        // v002: one "skip" line per actor per new reason while the player is inside the switch distance.
+        // One "skip" line per actor per new reason while the player is inside the switch distance.
         const bool close_in=std::hypot(r.feet.x-target.feet.x,r.feet.y-target.feet.y)<=npcr_config.enter_m;
         auto skip=[&](uint8_t why,const char* text){
             if(!close_in)return;
@@ -506,8 +555,9 @@ void npcr_frame() {
         if(r.cast.active||nm_windup(i)||kja_stun::held(r.effects.mask)||
            (r.effects.mask&KJA_NPC_E_KNOCKDOWN)||!(r.status.flags&KJA_NPC_S_GROUND)){skip(1,"busy");continue;}
         char tag[32]{};kja_companion_native::tag(g.object_id,tag);
-        if(!npcr_scope){if(_stricmp(tag,"KJA_AT_OWNED")){skip(2,"tag");continue;}} // v001 scope: the arena tag, now case-insensitive
-        else if(!humanoid_body(g.object_id)){skip(3,"not_humanoid");continue;}      // v002 scope: droids are refused by the script
+        if (storygear60_authored(module, tag)) continue; // Authored hand draw stays with the encounter.
+        if(!npcr_scope){if(_stricmp(tag,"KJA_AT_OWNED")){skip(2,"tag");continue;}}
+        else if(!humanoid_body(g.object_id)){skip(3,"not_humanoid");continue;}
         if(!nat::is_enemy(g.object_id,player)){skip(4,"not_enemy");continue;}
         kja_loadout current{};
         if(!nat::loadout(g.object_id,current)||current.right.object_id!=g.right.object_id||
@@ -536,9 +586,16 @@ void npcr_frame() {
         }
         const bool tracked_guns=index>=0&&npcr_memo[index].original_guns.right;
         if(pack&&!tracked_guns&&jet_want==kja_npcr::Mode::none){skip(9,"jet_loadout_no_current_request");continue;}
-        const bool carry_policy=npcr_scope&&(pack||!(g.flags&KJA_NPC_G_BOSS))
+        const bool boss57=melee57_boss&&!pack&&(g.flags&KJA_NPC_G_BOSS)&&npcr_gun_shape(current);
+        const bool carry_policy=npcr_scope&&(pack||!(g.flags&KJA_NPC_G_BOSS)||boss57)
             &&!kja_e07::machine(g)&&!kja_d13::tagged(g.reserved[2])&&!kja_companion_native::member(g.object_id);
-        const bool carried_guns=carry_policy&&(tracked_guns||npcr_gun_shape(current));
+        // A blade in hand and a gun in its own pack (KOTOR draws it beyond 3 m): managed like a shooter.
+        const uint32_t owngun57_item=owngun57_on&&carry_policy&&!pack&&!tracked_guns&&mode==kja_npcr::Mode::melee
+            ?owngun57_lookup(i,g.object_id,g.generation):0u;
+        const bool carried_guns=carry_policy&&(tracked_guns||npcr_gun_shape(current)||owngun57_item);
+        if(boss57&&carry_policy&&melee57_seen[i]!=g.object_id){melee57_seen[i]=g.object_id;
+            if(log)log("MELEE57 boss_gunner id=%08x gen=%u distance=%.2f",g.object_id,g.generation,
+                double(std::hypot(r.feet.x-target.feet.x,r.feet.y-target.feet.y)));}
         uint32_t opponent=player;
         auto opponent_feet=target.feet;
         if(carried_guns && !npcr_fighting_target(i,target,opponent,opponent_feet))continue;
@@ -546,13 +603,13 @@ void npcr_frame() {
         if(mode==kja_npcr::Mode::none){
             if(tracked_guns){skip(11,"weapon_switch_unconfirmed");continue;}
             if(npcr_scope)continue;
-            // NPCRANGE01 v003 (Claude 2026-11-10; director: "sometimes when enemies switch to melee when I get close, they go
             // unarmed and fight me with their fists"). Seen in his session: melee request, ranged request 3 s later, then
             // profile=brawler and "skip why=weapon_class" for the rest of the fight: the draw of the second switch was lost and
             // nothing asked again. An actor that this code has switched before and whose hand is now empty is armed again: the
             // near script (blade) inside the middle distance, the far script (gun from the pack, blade when there is none)
             // beyond it; one request per retry interval until a weapon is read back. Actors never switched here (unarmed by
             // design: Echani duels, beasts) are left alone.
+
             const int at=index;
             if(at<0||!npcr_memo[at].requests||current.right.weapon_class!=KJA_W_NONE){skip(6,"weapon_class");continue;}
             auto& lost=npcr_memo[at];const uint64_t now=ms();lost.last_at=now;
@@ -574,10 +631,14 @@ void npcr_frame() {
         kja_npcr::In input{key,ms(),mode,std::hypot(x,y),r.feet.z-opponent_feet.z,true,false,
             mode==kja_npcr::Mode::melee&&bool(r.status.flags&(KJA_NPC_S_ATTACKING|KJA_NPC_S_TORSO_BUSY)),
             npcr_hands(current),pack,jet_want};
+        input.own_gun=owngun57_item;
         kja_testkit_native::Vm vm{};
         if(kja_testkit_native::open(vm)!=kja_testkit_native::Open::ok){skip(7,"vm_busy");continue;}
         auto proposed=memo;
         const auto want=kja_npcr::step(npcr_config,input,proposed);
+        if(owngun57_item&&!(memo.initialized&&memo.key==key)&&proposed.initialized&&proposed.key==key&&log)
+            log("OWNGUN57 start id=%08x gen=%u epoch=%u gun=%08x blade=%08x distance=%.2f",g.object_id,g.generation,g.owner_epoch,
+                owngun57_item,current.right.object_id,double(input.distance_m));
         if(log&&memo.expected_hands.right&&proposed.confirmed>memo.confirmed)
             log("HUMANOIDDRAW228 confirmed id=%08x gen=%u epoch=%u right=%08x left=%08x class=%u",
                 g.object_id,g.generation,g.owner_epoch,current.right.object_id,current.left.object_id,current.right.weapon_class);
