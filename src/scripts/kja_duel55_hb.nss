@@ -1,8 +1,7 @@
-// DUEL55 v004 exit guard (Dec 5 2026, GitHub #11). Run by the KJA bridge every 2 s in tar_m02ae (Taris duel ring).
-// Director: "make sure they always get sent back to the cantina after winning". The ring's own exit is the announcer's end
-// script k_ptar_duelend (player jumps to tar02_spbendak, TAR_DUELINPROGRESS = 0, party back, first aid after a loss). A duel
-// that is decided (Tar_DuelOver set by k_ptar_dueler_ud 1003 / 1006 or Bendak's death 1007) but still in progress with no
-// conversation for 10 s gets that same exit. Covers win and loss.
+// Run by the KJA bridge every 2 s in tar_m02ae (Taris duel ring). The ring's own exit is the announcer's end script
+// k_ptar_duelend (player jumps to tar02_spbendak, TAR_DUELINPROGRESS = 0, party back, first aid after a loss). A duel
+// that is decided (Tar_DuelOver set by k_ptar_dueler_ud 1003 / 1006 or Bendak's death 1007) but still in progress with
+// no conversation for 10 s gets that same exit. Covers win and loss.
 void kja_duel55_exit()
 {
     object oSpk = GetObjectByTag("k_ptar_invis_speaker", 0);
