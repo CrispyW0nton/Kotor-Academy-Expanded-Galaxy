@@ -148,6 +148,20 @@ bool pf57b_stale_grace(uint64_t ticks){
     }
     return true;
 }
+// Managed-mode twin of the INT04 grace (authority_INT04): no stale hand-back while
+// the JA heartbeat is younger than sg61_ms and K2's own frame was slow within sg61_window_ms.
+uint64_t sg61_mgd_bad=0;uint32_t sg61_mgd=0;
+bool sg61_managed_grace(){
+    if(!control.sg61_on||!handoff.managed||!control.sg61_slow_at)return false;
+    const auto& s=handoff.health.sample;
+    if(!s.header||!s.have||!s.run||!s.pose||s.dead||!std::isfinite(double(s.age))||double(s.age)>=double(control.sg61_ms))return false;
+    const uint64_t q=kja::now();
+    if(q<control.sg61_slow_at||kja::age_ms(control.sg61_slow_at,q,kja::frequency())>=double(control.sg61_window_ms))return false;
+    if(sg61_mgd_bad!=handoff.health.bad_since){sg61_mgd_bad=handoff.health.bad_since;++sg61_mgd;
+        if(sg61_mgd<=200||sg61_mgd%50==0)log("STALEGRACE61 v001 managed grace #%u age=%.1fms slow_frame_ms=%.1f grace_ms=%u",
+            sg61_mgd,double(s.age),control.sg61_slow_frame_ms,control.sg61_ms);}
+    return true;
+}
 void handoff_step(kja::HostState& h,bool header,const kja_ja_block* j,uint64_t now,uint64_t freq,kja_k2_block& k,kja::Pose& p){
     if(!pf57b.loaded){pf57b_config();control.pf57_stale_ms=pf57b.stale_ms;control.pf57_window_ms=pf57b.window_ms;
         log("PLAYFIX57B v003 config int04 stale_ms=%u window_ms=%u (plain-mode peer grace after JKA engage or a K2 player id change; 0 = off)",
@@ -200,7 +214,7 @@ void handoff_step(kja::HostState& h,bool header,const kja_ja_block* j,uint64_t n
     else if(h.gui)reason=HandoffReason::menu;
     else if(h.paused||!h.foreground)reason=HandoffReason::pause;
     if((handoff.off_pending||!control.requested)&&!dead){reason=HandoffReason::off;forced=false;}
-    if(reason==HandoffReason::none&&!peer&&handoff.health.expired(ticks)&&!pf57b_stale_grace(ticks)){reason=HandoffReason::stale;forced=true;}
+    if(reason==HandoffReason::none&&!peer&&handoff.health.expired(ticks)&&!pf57b_stale_grace(ticks)&&!sg61_managed_grace()){reason=HandoffReason::stale;forced=true;}
     if(handoff.tx.pending&&reason==HandoffReason::none)reason=handoff.tx.request.reason;
     if(handoff.managed&&h.native_qualified&&reason==HandoffReason::none&&!peer){
         // Keep ownership/input alive; never send a bad pose through Authority's

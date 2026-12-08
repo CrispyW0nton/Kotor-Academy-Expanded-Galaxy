@@ -45,6 +45,58 @@ void livekeep01_configure(const wchar_t* ini) {
     log("LIVEKEEP01 config v001 enabled=%d deadline=until_armed_or_refused_or_player_off save=LiveCombat_preference",
         int(livekeep01.enabled));
 }
+// At most liveon61_per_hold LIVEKEEP01 live-on requests per INT04 lease / menu hold. The retry re-requested live-on
+// every frame of a hold (106per: 146 DLG01 13/0 toggles in 169 frames).
+struct LiveOn61 {
+    bool loaded = false, enabled = true, in = false;
+    uint32_t per_hold = 1, max_ms = 8000, sent = 0, total = 0, suppressed = 0, holds = 0, target = 0;
+    uint64_t since = 0, window = 0;
+};
+LiveOn61 lo61;
+void liveon61_track() {
+    if (!lo61.loaded) {
+        lo61.loaded = true;
+        wchar_t ini[MAX_PATH];
+        path(ini, L"kja_bridge.ini");
+        lo61.enabled = GetPrivateProfileIntW(L"kja", L"liveon61", 1, ini) != 0;
+        lo61.per_hold = uint32_t(std::clamp(int(GetPrivateProfileIntW(L"kja", L"liveon61_per_hold", 1, ini)), 0, 20));
+        lo61.max_ms =
+            uint32_t(std::clamp(int(GetPrivateProfileIntW(L"kja", L"liveon61_max_ms", 8000, ini)), 1000, 60000));
+        log("LIVEON61 v001 config enabled=%d per_hold=%u max_ms=%u (LIVEKEEP01 live-on requests per INT04 lease / menu hold)",
+            int(lo61.enabled), lo61.per_hold, lo61.max_ms);
+    }
+    const bool hold = control.lease || control.lease_now() || kja_int04_flow::held();
+    const uint64_t t = GetTickCount64();
+    if (hold && !lo61.in) {
+        lo61.in = true;
+        lo61.since = lo61.window = t;
+        lo61.sent = lo61.total = lo61.suppressed = 0;
+        ++lo61.holds;
+        lo61.target = kja_int04_flow::state.hold.target;
+    } else if (!hold && lo61.in) {
+        lo61.in = false;
+        if (lo61.total || lo61.suppressed)
+            log("LIVEON61 v001 hold end #%u target=%08x sent=%u suppressed=%u ms=%llu active=%d", lo61.holds,
+                lo61.target, lo61.total, lo61.suppressed, (unsigned long long)(t - lo61.since), int(control.active));
+    }
+}
+bool liveon61_allow() {
+    if (!lo61.enabled || !lo61.in) return true;
+    const uint64_t t = GetTickCount64();
+    if (t - lo61.window >= lo61.max_ms) {
+        lo61.window = t;
+        lo61.sent = 0;
+    }
+    if (lo61.sent < lo61.per_hold) {
+        ++lo61.sent;
+        ++lo61.total;
+        return true;
+    }
+    if (++lo61.suppressed == 1)
+        log("LIVEON61 v001 retry held #%u target=%08x sent=%u lease=%d lease_now=%d held=%d", lo61.holds, lo61.target,
+            lo61.total, int(control.lease), int(control.lease_now()), int(kja_int04_flow::held()));
+    return false;
+}
 void livekeep01_prepare(bool loading, bool no_world) {
     if (!livekeep01.enabled) return;
     auto& f = livekeep01_frame_state;
@@ -70,7 +122,8 @@ void livekeep01_prepare(bool loading, bool no_world) {
         // guard still supplies LOADING: normal Authority/safe hand-back keeps K2 in control.
         return;
     }
-    if (livekeep01.retry(f) && !peer05_attempt.fallback && !handoff.off_pending) {
+    liveon61_track();
+    if (livekeep01.retry(f) && !peer05_attempt.fallback && !handoff.off_pending && liveon61_allow()) {
         peer05_on();
         peer05_manual = false; // ordinary fresh token/ground/strict acknowledgement, never a direct activation
     }

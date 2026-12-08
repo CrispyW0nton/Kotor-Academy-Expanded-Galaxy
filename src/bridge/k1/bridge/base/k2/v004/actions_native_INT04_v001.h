@@ -83,6 +83,7 @@ struct Config {
     bool invert = false; // [kja] interact_wheel_invert: default wheel-down = next
     bool bash = false;   // set by the integrator ONLY when the target-scoped attack + round waivers are wired
     bool traps = true;   // [kja] interact_traps: native mine placement on doors/placeables
+    bool keydoor_open_first = true;
     bool mines = false;
 };
 inline bool allowed(Cls c, Kind kind, bool hostile, const Config& cfg) {
@@ -121,6 +122,7 @@ struct Ring {
     int n = 0, sel = 0;
     uint32_t target = none;
     uint32_t signature = 0;
+    bool key_required = false;
     const Choice* current() const { return n > 0 && sel >= 0 && sel < n ? &c[sel] : nullptr; }
     void step(int s) {
         if (n > 0) {
@@ -192,6 +194,7 @@ inline int preselect(const Ring& r, bool door_cutting) {
         if (memory.target[m] == r.target && r.target != none)
             for (int i = 0; i < r.n; ++i)
                 if (r.c[i].cb == memory.cb[m] && r.c[i].id == memory.id[m]) return i;
+    if (r.key_required && r.n > 0 && r.c[0].cls == Cls::open) return 0; // Open, so OnFailToOpen can run
     auto find = [&](Cls c) {
         for (int i = 0; i < r.n; ++i)
             if (r.c[i].cls == c && r.c[i].enabled) return i;
@@ -212,6 +215,7 @@ inline int preselect(const Ring& r, bool door_cutting) {
 // else the native default (entry 0). Never a remembered alternative.
 inline int lock_default(const Ring& r) {
     if (r.n <= 0 || !lock_listed(r)) return 0;
+    if (r.key_required && r.c[0].cls == Cls::open) return 0;
     auto find = [&](Cls c) {
         for (int i = 0; i < r.n; ++i)
             if (r.c[i].cls == c && r.c[i].enabled) return i;
@@ -401,6 +405,18 @@ inline bool lists_safe(uintptr_t ci, uintptr_t sp, uint32_t target, Lists& L, bo
         return false;
     }
 }
+// CSWSDoor KeyRequired. Such doors open by key or by their OnFailToOpen script (Telos door_tel002: a_baopen, Bao-Dur
+// punches it open), so a Security / mine default must not take the place of Open there.
+inline bool door_key_required(uint32_t id) {
+    __try {
+        kja_int03::Native n;
+        if (!kja_int03::native(n)) return false;
+        const auto sd = kja_int03::vcast(kja_int03::api.server_object(n.srv, kja_int03::server_id(id)), 0x18);
+        return sd && kja_int03::field<uint32_t>(sd, 0x328) != 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
 inline Ring ring;
 // Per frame while a holstered target is shown (rebuild=true on a selection edge, a wheel step, and at most ~4 Hz).
 inline void update(uintptr_t ci, uintptr_t sp, uint32_t target, Kind kind, bool hostile, bool rebuild) {
@@ -417,8 +433,10 @@ inline void update(uintptr_t ci, uintptr_t sp, uint32_t target, Kind kind, bool 
     if (const auto* c = ring.current()) keep = *c;
     ring.target = target;
     compose(ring, L.d, L.dn, g, L.gn, kind, hostile, cfg);
-    if (fresh)
-        ring.sel = ring.n ? preselect(ring, L.door_cutting) : 0;
+    ring.key_required = cfg.keydoor_open_first && kind == Kind::door && door_key_required(target);
+    if (fresh) ring.sel = ring.n ? preselect(ring, L.door_cutting) : 0;
+    if (fresh && ring.key_required)
+        INT04_LOG("KEYDOOR60 v001 key_required target=%08x sel=%d n=%d", target, ring.sel, ring.n);
     else {
         bool kept = false;
         for (int i = 0; i < ring.n; ++i)

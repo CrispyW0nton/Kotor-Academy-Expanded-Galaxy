@@ -483,7 +483,7 @@ Talk53Watch talk53Watch;
 // caller's or target's actions after the ask. [kja] talk56_universal (1; 0 = TALK53 as before), talk56_entry_ms (8000).
 
 bool talk57_on=true;bool talk57_told=false; // (patch_talk57_v001): [kja] talk57_hook_start
-bool talk56_on=true;unsigned talk56_entry_ms=8000;uint64_t talk56_area_at=0;uintptr_t talk56_clear_orig=0;unsigned talk56_clears=0;
+bool cell60_on=true;uint64_t cell60_at=0;unsigned cell60_runs=0; /* [kja] cell60_202tel */ bool talk56_on=true;unsigned talk56_entry_ms=8000;uint64_t talk56_area_at=0;uintptr_t talk56_clear_orig=0;unsigned talk56_clears=0;
 static bool follow58_on=true; // [kja] follow58_stale_owner
 static bool follow58_owner_closed(uint32_t id,uintptr_t body,const kja_enemy_native::Facts& f);
 void talk56_configure(const wchar_t* ini){
@@ -493,7 +493,7 @@ void talk56_configure(const wchar_t* ini){
     talk56_on=GetPrivateProfileIntW(L"kja",L"talk56_universal",1,ini)!=0;
     talk57_on=GetPrivateProfileIntW(L"kja",L"talk57_hook_start",1,ini)!=0;log("TALK57 v001 config hook_start=%d",int(talk57_on));
     const int e=int(GetPrivateProfileIntW(L"kja",L"talk56_entry_ms",8000,ini));talk56_entry_ms=unsigned(e<0?0:e>60000?60000:e);
-    log("TALK56 v001 config universal=%d entry_ms=%u",int(talk56_on),talk56_entry_ms);
+    log("TALK56 v001 config universal=%d entry_ms=%u",int(talk56_on),talk56_entry_ms); cell60_on=GetPrivateProfileIntW(L"kja",L"cell60_202tel",1,ini)!=0;log("CELL60 v001 config on=%d",int(cell60_on));
 }
 bool talk56Keep(const Talk53Watch& w){return talk56_on&&(w.entry56||!w.cleared56);}
 // (patch_talk57_v001, #13): our VERT02 hook owns 0x00545760 (jmp -> its dialogue observer -> original). The restart may
@@ -719,12 +719,28 @@ void talk53Tick(const kja_script::Sample& s,uint64_t now,uint64_t step){
     log("TALK53 started caller=%08x target=%08x conv=%s why=%s ok=%d module=%s",w.q.caller,w.q.target,w.q.conv,why,int(ok),w.module);
     talkRequest355={};w={};
 }
+// Saves made inside the Telos force cage after a lost arrest talk. In 202tel, when
+// the world is calm, run kja_202_cell (K2 Override) on the PC 20 s after entry and then every 10 s; the script decides.
+void cell60Tick(const kja_script::Sample& s,uint64_t now){
+    if(!cell60_on)return;
+    if(s.loading||s.no_world||_stricmp(scene_safe_module(),"202tel")!=0){cell60_at=0;return;}
+    if(s.server_dialogue||s.client_dialogue||s.cutscene||s.movie||s.stunt||s.pause||s.gui||s.party||s.fault||host.paused)return;
+    if(!cell60_at){cell60_at=now+20000;return;}
+    if(now<cell60_at)return;
+    cell60_at=now+10000;
+    kja_testkit_native::Vm v{};const auto st=kja_testkit_native::open(v);
+    if(st!=kja_testkit_native::Open::ok){log("CELL60 v001 skipped vm=%d",int(st));return;}
+    char name[]="kja_202_cell";kja_testkit_native::ExoStr es{name,uint32_t(sizeof(name)-1)};bool ok=false;
+    __try{reinterpret_cast<int(__thiscall*)(uintptr_t,kja_testkit_native::ExoStr*,uint32_t,int)>(0x6fd8d0)(v.vm,&es,s.player_id,1);ok=true;}
+    __except(EXCEPTION_EXECUTE_HANDLER){ok=false;}
+    if(++cell60_runs<=3||!ok)log("CELL60 v001 ran kja_202_cell on=%08x ok=%d runs=%u",s.player_id,int(ok),cell60_runs);
+}
 void talk355(const kja_script::Sample& s){
     static uint64_t last,hookAt,alone;
     static unsigned frames;
     static int tries;
     const auto now=GetTickCount64();
-    if(now>=hookAt){hookAt=now+1000;talkHook355();}
+    if(now>=hookAt){hookAt=now+1000;talkHook355();} cell60Tick(s,now);  
     const auto step=last&&now>last?(now-last<50?now-last:50):0;
     last=now;
     talk53Tick(s,now,step); // (#10)

@@ -1906,6 +1906,10 @@ static bool droidsnd_describe(uintptr_t cc,kja_droidsnd2_native::Info& out){
 struct ScriptJump53{bool enabled=true,valid=false,pending=false,waiting_logged=false;uint32_t id=0,area=0,count=0;
     kja_vec3 feet{},to{};uint64_t at=0,pending_at=0,last_resync=0;float min_m=8.f;uint32_t fresh_ms=400,cooldown_ms=1500;};
 static ScriptJump53 sj53;
+// A K2 position with z=0 at the same xy as our own last write is no
+// script jump (no walkmesh height; B2HANDZ repaired it 0.45 m away). [kja] scriptjump61_zero_guard=1.
+struct SjZero61{bool enabled=true;uint32_t count=0;};
+static SjZero61 sjz61;
 // SCRIPTJUMP53's re-sync was fire-and-forget; a CM01 /
 // INT04 release in the same frames cleared need_sync without the TELEPORT and takeover wrote JA's old feet over the jump.
 // An issued re-sync now HOLDS the game's position until JA reports feet within ack_cm of it; a hand-back without the TELEPORT
@@ -2140,10 +2144,12 @@ void initialize() {
     if(classic_fault)log("CM01 queue gate rejected; Classic passthrough unavailable");
     handoff.enabled=GetPrivateProfileIntW(L"kja",L"safe_handoff",0,ini)!=0;
     sj53.enabled=GetPrivateProfileIntW(L"kja",L"scriptjump53",1,ini)!=0;
+    sjz61.enabled=GetPrivateProfileIntW(L"kja",L"scriptjump61_zero_guard",1,ini)!=0;
     {const int m=int(GetPrivateProfileIntW(L"kja",L"scriptjump53_m",8,ini));sj53.min_m=float(m<4?4:m>200?200:m);}
     sj53.fresh_ms=GetPrivateProfileIntW(L"kja",L"scriptjump53_fresh_ms",400,ini);
     sj53.cooldown_ms=GetPrivateProfileIntW(L"kja",L"scriptjump53_cooldown_ms",1500,ini);
     log("SCRIPTJUMP53 config enabled=%d min_m=%.0f fresh_ms=%u cooldown_ms=%u",int(sj53.enabled),double(sj53.min_m),sj53.fresh_ms,sj53.cooldown_ms);
+    log("SCRIPTJUMP61 v001 config zero_guard=%d",int(sjz61.enabled));
     sj56.enabled=GetPrivateProfileIntW(L"kja",L"scriptjump56",1,ini)!=0;
     sj56.ack_cm=GetPrivateProfileIntW(L"kja",L"scriptjump56_ack_cm",200,ini);if(sj56.ack_cm<50)sj56.ack_cm=50;
     sj56.hold_ms=GetPrivateProfileIntW(L"kja",L"scriptjump56_hold_ms",10000,ini);if(sj56.hold_ms<2000)sj56.hold_ms=2000;
@@ -2158,6 +2164,12 @@ void initialize() {
     handoff.health.stale_ms=std::clamp(int(GetPrivateProfileIntW(L"kja",L"handoff_stale_ms",250,ini)),1,10000);
     handoff.health.retake_ms=std::clamp(int(GetPrivateProfileIntW(L"kja",L"handoff_retake_ms",500,ini)),500,10000);
     log("VERT peer hysteresis handoff_stale_ms=%u handoff_retake_ms=%u",handoff.health.stale_ms,handoff.health.retake_ms);
+    control.sg61_on=GetPrivateProfileIntW(L"kja",L"stalegrace61",1,ini)!=0;
+    control.sg61_ms=uint32_t(std::clamp(int(GetPrivateProfileIntW(L"kja",L"stalegrace61_ms",800,ini)),260,1500));
+    control.sg61_slow_ms=uint32_t(std::clamp(int(GetPrivateProfileIntW(L"kja",L"stalegrace61_slow_ms",50,ini)),20,1000));
+    control.sg61_window_ms=uint32_t(std::clamp(int(GetPrivateProfileIntW(L"kja",L"stalegrace61_window_ms",1500,ini)),100,10000));
+    log("STALEGRACE61 v001 config enabled=%d grace_ms=%u slow_ms=%u window_ms=%u (keep JKA through a stale JA heartbeat only after a slow K2 frame)",
+        int(control.sg61_on),control.sg61_ms,control.sg61_slow_ms,control.sg61_window_ms);
     handoff.thread=game_thread;handoff.log=&log;control.safe_handoff=handoff.enabled;
     handoff.config.speed=std::clamp(int(GetPrivateProfileIntW(L"kja",L"handoff_speed_cm_s",250,ini)),50,500)/100.f;
     handoff.config.move_timeout_ms=std::clamp(int(GetPrivateProfileIntW(L"kja",L"handoff_move_timeout_ms",4000,ini)),500,10000);
@@ -2630,7 +2642,7 @@ void initialize() {
     kja_int04_flow::cfg.hold.stall_ms=std::clamp(GetPrivateProfileIntW(L"kja",L"interact_stall_ms",3000,ini),0u,30000u);
     kja_int04::cfg.wheel=GetPrivateProfileIntW(L"kja",L"interact_wheel",1,ini)!=0;
     kja_int04::cfg.invert=GetPrivateProfileIntW(L"kja",L"interact_wheel_invert",0,ini)!=0;
-    kja_int04::cfg.traps=GetPrivateProfileIntW(L"kja",L"interact_traps",1,ini)!=0;
+    kja_int04::cfg.traps=GetPrivateProfileIntW(L"kja",L"interact_traps",1,ini)!=0; kja_int04::cfg.keydoor_open_first=GetPrivateProfileIntW(L"kja",L"interact_keydoor_open_first",1,ini)!=0;
     kja_int04::cfg.bash=GetPrivateProfileIntW(L"kja",L"interact_bash",1,ini)!=0; // both waivers are wired below
     kja_int04_hud::enabled=GetPrivateProfileIntW(L"kja",L"interact_prompt_actions",1,ini)!=0;
     kja_int04_hud::shown=[]{return kja_target02::shown.id;};kja_int04_hud::first_person=[]{return kja_fpv01::wants_hud();};
@@ -4500,7 +4512,19 @@ static void KjaFrameBody() {
         }
     }
     if(scene352_passive()) return;
+    {static uint64_t sg61_prev=0;const uint64_t sg61_q=output.qpc; // K2's own frame time on the main tick
+     if(sg61_prev&&sg61_q>sg61_prev){const double sg61_f=kja::age_ms(sg61_prev,sg61_q,kja::frequency());control.sg61_frame_ms=sg61_f;
+        if(sg61_f>=double(control.sg61_slow_ms)){control.sg61_slow_at=sg61_q;control.sg61_slow_frame_ms=sg61_f;}}
+     sg61_prev=sg61_q;}
     kja::Pose pose;peer05_step(host,h,have?&j:nullptr,output.qpc,kja::frequency(),output,pose);
+    {static uint32_t sg61_lg=0,sg61_lh=0,sg61_ll=0; // One line per grace edge
+     if(control.sg61_graces!=sg61_lg){sg61_lg=control.sg61_graces;if(sg61_lg<=200||sg61_lg%50==0)
+        log("STALEGRACE61 v001 grace #%u age=%.1fms slow_frame_ago=%.0fms slow_frame_ms=%.1f grace_ms=%u window_ms=%u",sg61_lg,
+            control.sg61_age,control.sg61_slow_ago,control.sg61_slow_frame_ms,control.sg61_ms,control.sg61_window_ms);}
+     if(control.sg61_held!=sg61_lh){sg61_lh=control.sg61_held;if(sg61_lh<=200||sg61_lh%50==0)
+        log("STALEGRACE61 v001 held #%u (heartbeat back inside the grace: no drop)",sg61_lh);}
+     if(control.sg61_lost!=sg61_ll){sg61_ll=control.sg61_lost;if(sg61_ll<=200||sg61_ll%50==0)
+        log("STALEGRACE61 v001 lost #%u age=%.1fms (grace ended without a fresh heartbeat)",sg61_ll,control.sg61_lost_age);}}
     if(scene352_passive()) return;
     livekeep01_finish();
     jkaready13r_tick(scripted.loading||scripted.no_world); // after ordinary authority yields; never grants ownership
@@ -6443,7 +6467,11 @@ void takeover(const kja_ja_block& live_j) {
             const float sd=std::sqrt(sx*sx+sy*sy+sz*sz);
             if(std::isfinite(sd)&&sd<=0.05f&&std::fabs(sj_k2.z)>0.01f){ // K2 kept our last write = a point on its walkmesh
                 kja_playfix57::good=sj_k2;kja_playfix57::good_id=id;kja_playfix57::good_area=party01_area;kja_playfix57::good_at=sj_t;}
-            if(std::isfinite(sd)&&sd>sj53.min_m){
+            const float sh61=std::sqrt(sx*sx+sy*sy);
+            if(sjz61.enabled&&std::isfinite(sd)&&sd>sj53.min_m&&sh61<0.25f&&std::fabs(sj_k2.z)<0.001f){ // Z=0 at our xy
+                ++sjz61.count;if(sjz61.count<=20||sjz61.count%50==0)log("SCRIPTJUMP61 v001 ignore z0 id=%08x at=(%.2f,%.2f) from_z=%.2f dist=%.1f #%u",
+                    id,double(sj_k2.x),double(sj_k2.y),double(sj53.feet.z),double(sd),sjz61.count);
+            }else if(std::isfinite(sd)&&sd>sj53.min_m){
                 sj53.valid=false;
                 if(sj_t-sj53.last_resync>=sj53.cooldown_ms){
                     sj53.pending=true;sj53.waiting_logged=false;sj53.pending_at=sj_t;sj53.to=sj_k2;++sj53.count;

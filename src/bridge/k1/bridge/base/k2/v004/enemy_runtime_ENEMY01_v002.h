@@ -783,7 +783,7 @@ struct Runtime {
         {auto& c13=kja_comp13n::cfg;c13.enabled=I(L"comp13n_rejoin",1,0,1)!=0;
          c13.stuck_min_m=float(I(L"compfollow_stuck_min_m",4,3,25));c13.far_m=float(I(L"compfollow_far_m",12,8,38)); /* Was 18 */
          c13.stuck_ms=uint32_t(I(L"compfollow_stuck_confirm_ms",200,0,10000));c13.far_ms=uint32_t(I(L"compfollow_far_ms",800,500,30000)); /* Was 1200 */
-         c13.cooldown_ms=uint32_t(I(L"comp13n_cooldown_ms",3000,1000,60000)); /* Was 6000 */ c13.follow59=I(L"follow59_stall_override",1,0,1)!=0;c13.follow59_ms=uint32_t(I(L"follow59_stall_ms",3000,1000,30000)); if(log)log("FOLLOW59 v001 config stall_override=%d stall_ms=%u",int(c13.follow59),c13.follow59_ms);
+         c13.cooldown_ms=uint32_t(I(L"comp13n_cooldown_ms",3000,1000,60000)); /* Was 6000 */ c13.follow59=I(L"follow59_stall_override",1,0,1)!=0;c13.follow59_ms=uint32_t(I(L"follow59_stall_ms",3000,1000,30000)); if(log)log("FOLLOW59 v001 config stall_override=%d stall_ms=%u",int(c13.follow59),c13.follow59_ms); c13.follow61=I(L"follow61_visible_handback",1,0,1)!=0;c13.follow61_ms=uint32_t(I(L"follow61_visible_ms",4000,1000,30000));c13.follow61_hold_ms=uint32_t(I(L"follow61_hold_ms",10000,2000,60000));c13.follow61_regrant_m=float(I(L"follow61_regrant_dm",35,20,80))/10.f; if(log)log("FOLLOW61 v001 config handback=%d visible_ms=%u hold_ms=%u regrant_m=%.1f",int(c13.follow61),c13.follow61_ms,c13.follow61_hold_ms,double(c13.follow61_regrant_m));  
          if(log)log("COMPFOLLOW01 recovery rejoin=%d stuck_min_m=%.0f far_m=%.0f stuck_ms=%u far_ms=%u cooldown_ms=%u grant_range_m=%.0f",int(c13.enabled),
              double(c13.stuck_min_m),double(c13.far_m),c13.stuck_ms,c13.far_ms,c13.cooldown_ms,double(s.grant_range));}
         {wchar_t m[16]{};GetPrivateProfileStringW(L"kja",L"npc_death_mode",L"k2",m,16,ini);
@@ -1990,7 +1990,7 @@ struct Runtime {
         const bool over_leash=available&&gap>=c13.far_m;
         const uint8_t why=stuck?1u:over_leash?2u:0u;
         const bool f59_t=compfollow_recovery.time_to_recover(index,id,why,ms(),stuck?c13.stuck_ms:c13.far_ms); /* Same order */
-            const bool f59_h=f59_t&&in.follow_view.hides(follow_point(f.feet));const bool f59_c=f59_h&&kja_stealth_runtime::can_own(combat_context,id,true);if(f59_track&&why&&!f59_c&&log&&ms()-f59_wlog[index]>=5000){f59_wlog[index]=ms();log("FOLLOW59 v001 recover_wait id=%08x why=%u gap_m=%.2f ttr=%d hides=%d can_own=%d",id,unsigned(why),double(f59_gap),int(f59_t),int(f59_h),int(f59_c));}if(!f59_c)return false;
+            const bool f59_h=f59_t&&in.follow_view.hides(follow_point(f.feet));const bool f59_c=f59_h&&kja_stealth_runtime::can_own(combat_context,id,true);if(f59_track&&why&&f59_t&&!f59_c&&log&&ms()-f59_wlog[index]>=5000){f59_wlog[index]=ms(); /* Evaluation frames only */log("FOLLOW59 v001 recover_wait id=%08x why=%u gap_m=%.2f ttr=%d hides=%d can_own=%d",id,unsigned(why),double(f59_gap),int(f59_t),int(f59_h),int(f59_c));}if(f59_t&&!f59_c){ /* Name the refusing gate; hand a stalled companion in view back to K2 native follow */static uint64_t f61_glog[3]{};if(log&&ms()-f61_glog[index]>=5000){f61_glog[index]=ms();log("FOLLOW61 v001 recover_refused id=%08x why=%u gap_m=%.2f gate=%s",id,unsigned(why),double(gap),!f59_h?"in_view":"can_own");}if(kja_comp13n::cfg.follow61&&owned&&why==1u&&!f59_h&&!in.scripted&&!f.scripted_queue&&f.dialog_owner==DIALOG_NONE&&pf.dialog_owner==DIALOG_NONE&&f59_id[index]==id&&ms()-f59_since[index]>=kja_comp13n::cfg.follow61_ms){const uint64_t f61_ms=ms()-f59_since[index];release(slot_index,KJA_NPC_R_RANGE);kja_follow61::put(id,ms(),gap);f59_id[index]=0u;if(log)log("FOLLOW61 v001 handback id=%08x gap_m=%.2f stalled_ms=%llu",id,double(gap),(unsigned long long)f61_ms);return true;}}if(!f59_c)return false;
         kja_vec3 target{},placed{};
         if(!comp13n_destination(id,pf,target)||nat::faulted){  if(f59_track&&log&&ms()-f59_wlog[index]>=5000){f59_wlog[index]=ms();log("FOLLOW59 v001 no_destination id=%08x gap_m=%.2f faulted=%d",id,double(f59_gap),int(nat::faulted));}return false;}
         // The ordinary exact-owner release retires JA first. Native placement is a separate checked step.
@@ -2336,6 +2336,14 @@ struct Runtime {
             if((e.flags&kja_companion::Party)&&comp13n_live()){
                 nat::Facts candidate{};
                 if(nat::facts(e.object_id,candidate,false)&&comp13n_recover(e.object_id,-1,candidate))continue;
+            }
+            if((e.flags&kja_companion::Party)&&kja_follow61::find(e.object_id)){ // Handed back to K2 follow; wait until close
+                auto* f61h=kja_follow61::find(e.object_id);const float f61_d=std::sqrt(d2);const uint64_t f61_age=ms()-f61h->since;
+                if(f61_d<=kja_comp13n::cfg.follow61_regrant_m||f61_age>=kja_comp13n::cfg.follow61_hold_ms){
+                    if(log)log("FOLLOW61 v001 regrant id=%08x gap_m=%.2f after_ms=%llu why=%s from_m=%.2f",e.object_id,double(f61_d),
+                        (unsigned long long)f61_age,f61_d<=kja_comp13n::cfg.follow61_regrant_m?"close":"timeout",double(f61h->from));
+                    f61h->id=0u;
+                }else{if(log&&ms()-f61h->log>=2000){f61h->log=ms();log("FOLLOW61 v001 hold id=%08x gap_m=%.2f",e.object_id,double(f61_d));}continue;}
             }
             if(d2>s.grant_range*s.grant_range){refusal(e.object_id,W_OUT_OF_RANGE,std::sqrt(d2),-1,HEAD_EMPTY,-1,0);continue;}
             if(!kja_stealth_runtime::can_own(cb,e.object_id,ally)){++kja_stealth_runtime::refused;testfix12l_candidate(e.object_id,"candidate:stealth_knowledge");continue;}

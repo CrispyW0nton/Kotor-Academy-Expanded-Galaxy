@@ -56,7 +56,15 @@ struct Authority : kja::Authority {
              pf57_held = 0;
     uint64_t pf57_engaged = 0, pf57_switched = 0;
     bool pf57_was = false, pf57_in = false;
-    double pf57_age = 0, pf57_since = -1, pf57_party_ms = -1;
+    double
+        pf57_age = 0,
+        pf57_since = -1,
+        pf57_party_ms =
+            -1; /* sg61_on/_ms/_slow_ms/_window_ms and sg61_slow_at/_slow_frame_ms/_frame_ms are bridge inputs (JR01) */
+    bool sg61_on = true, sg61_in = false;
+    uint32_t sg61_ms = 800, sg61_slow_ms = 50, sg61_window_ms = 1500, sg61_graces = 0, sg61_held = 0, sg61_lost = 0;
+    uint64_t sg61_slow_at = 0;
+    double sg61_slow_frame_ms = 0, sg61_frame_ms = 0, sg61_age = 0, sg61_slow_ago = -1, sg61_lost_age = 0;
     bool unsafe = false, refused_episode = false, unsafe_frame = false;
     bool lease_now() const { return classic_hold && lease_hold; }
     bool retreat_wanted(uint64_t clock, uint64_t freq) const {
@@ -136,6 +144,26 @@ private:
         }
         if (pf57_in && !pf57_grace && peer) ++pf57_held;
         pf57_in = pf57_grace;
+        // After a slow K2 frame keep an already JA-owned body through a stale JA heartbeat up to sg61_ms.
+        const bool sg61_g =
+            sg61_on && !peer && !pf57_grace && pf57_was && sg61_ms > KJA_STALE_MS && header_ok && j &&
+            pf57_a < double(sg61_ms) && (j->flags & KJA_JA_RUNNING) && !(j->flags & KJA_JA_DEAD) &&
+            (kja::valid_pose(*j) || (motion.last_good_at && age_ms(motion.last_good_at, clock, freq) <= 100.0)) &&
+            sg61_slow_at && clock >= sg61_slow_at && age_ms(sg61_slow_at, clock, freq) < double(sg61_window_ms);
+        if (sg61_g && !sg61_in) {
+            ++sg61_graces;
+            sg61_age = pf57_a;
+            sg61_slow_ago = age_ms(sg61_slow_at, clock, freq);
+        }
+        if (sg61_in && !sg61_g) {
+            if (peer)
+                ++sg61_held;
+            else {
+                ++sg61_lost;
+                sg61_lost_age = pf57_a;
+            }
+        }
+        sg61_in = sg61_g;
         if (why) {
             classic_hold = classic_releasing = false;
             lease_hold = false;
@@ -227,13 +255,15 @@ private:
             memset(k.keys_down, 0, sizeof(k.keys_down));
             k.mouse_buttons = 0;
             pf57_was = false;
-            pf57_in = false; // Script hold / resume wait = not JA-owned
+            pf57_in = false;
+            sg61_in = false;
             kja_put_script(&k, &state);
             motion.active = false;
             return;
         }
         kja_put_script(&k, &state);
-        const bool eligible = requested && h.native_qualified && valid && !gui && h.foreground && (peer || pf57_grace);
+        const bool eligible =
+            requested && h.native_qualified && valid && !gui && h.foreground && (peer || pf57_grace || sg61_g);
         if (eligible && !pf57_was) pf57_engaged = clock ? clock : 1;
         pf57_was = eligible;
         if (!eligible) {
@@ -361,8 +391,9 @@ private:
             return;
         }
         const uint64_t pf57_tc =
-            pf57_grace && j ? std::min<uint64_t>(clock, j->qpc + uint64_t(double(KJA_STALE_MS) * double(freq) / 1000.0))
-                            : clock;
+            (pf57_grace || sg61_g) && j
+                ? std::min<uint64_t>(clock, j->qpc + uint64_t(double(KJA_STALE_MS) * double(freq) / 1000.0))
+                : clock;
         active = motion.tick(header_ok, h.native_qualified, gui, h.foreground, j, pf57_tc, freq, pose);
         if (active) {
             k.player_owner = KJA_OWNER_JA;

@@ -11,6 +11,9 @@ struct Config {
     uint32_t stuck_ms = 200, far_ms = 1200, cooldown_ms = 6000;
     bool follow59 = true;
     uint32_t follow59_ms = 3000;
+    bool follow61 = true;
+    uint32_t follow61_ms = 4000, follow61_hold_ms = 10000;
+    float follow61_regrant_m = 3.5f;
 };
 inline Config cfg;
 struct P {
@@ -121,3 +124,36 @@ struct Recovery {
     }
 };
 } // namespace kja_comp13n
+// Companions handed back to K2 native follow while stalled in view; JA waits before re-granting.
+namespace kja_follow61 {
+struct Hold {
+    uint32_t id = 0;
+    uint64_t since = 0, log = 0;
+    float from = 0.f;
+};
+inline Hold hold[3]{};
+inline Hold* find(uint32_t id) {
+    if (!id) return nullptr;
+    for (auto& h : hold)
+        if (h.id == id) return &h;
+    return nullptr;
+}
+inline void put(uint32_t id, uint64_t now, float gap) {
+    Hold* h = find(id);
+    if (!h)
+        for (auto& x : hold)
+            if (!x.id) {
+                h = &x;
+                break;
+            }
+    if (!h) {
+        h = &hold[0];
+        for (auto& x : hold)
+            if (x.since < h->since) h = &x;
+    }
+    h->id = id;
+    h->since = now;
+    h->log = 0;
+    h->from = gap;
+}
+} // namespace kja_follow61
