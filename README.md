@@ -4,7 +4,7 @@
 choices, companions, world and dice rolls of both games, and runs the fight on a hidden Jedi Academy runtime: lightsaber duels
 with real exchanges, acrobatics, Force powers you control, first-person blasters and a rebuilt character creator.
 
-> Status: beta (v0.2.24). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
+> Status: beta (v0.2.25). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
 
 ## How to install
 
@@ -34,7 +34,7 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   launcher cannot shrink it there. Setup (v33 and newer) checks the drive's block size and says how much room it needs. An NTFS drive is best.
 
 **2. Install**
-- Download **`KJA-Setup.exe`** (41.7 MB) from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.4) into an empty folder, not the `KJA-Setup.exe` attached to a game release (beta-v0.2.x): that one is only the launcher's update helper and cannot install the game. A folder such as `D:\KJA_Setup` works; run it there. Setup keeps itself current: each time it starts, it checks the release and replaces itself with a newer Setup if there is one. A Setup downloaded before December 4, 2026 (v024 or older) cannot do this: download it once more.
+- Download **`KJA-Setup.exe`** (41.7 MB) from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.25) into an empty folder, not the `KJA-Setup.exe` attached to a game release (beta-v0.2.x): that one is only the launcher's update helper and cannot install the game. A folder such as `D:\KJA_Setup` works; run it there. Setup keeps itself current: each time it starts, it checks the release and replaces itself with a newer Setup if there is one. A Setup downloaded before December 4, 2026 (v024 or older) cannot do this: download it once more. This installer installs v0.2.25.
 - Check the folders it found. Set **Install Kotor Academy to** to a short path without spaces, for example `D:\KotorAcademy`.
   If an install stopped part-way, just run Setup again: it opens the same install folder and places only the files still missing.
 - **Install: Full / Lite** (Setup v36 and newer): **Lite** leaves out the HD cutscenes (it unticks **Upscaled cutscenes**); **Full** ticks it again.
@@ -108,14 +108,14 @@ Kotor Academy builds on the work of many others. See [CREDITS.md](CREDITS.md) an
 - Our own source code is free software under the **GNU General Public License, version 2 or (at your option) any later
   version** ([LICENSE](LICENSE), `GPL-2.0-or-later`), with the permission in [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
 - The Jedi Academy runtime is a modified [OpenJK](https://github.com/JACoders/OpenJK) (GPL version 2 only, based on commit
-  260c59c2907187af555a676fe0cc798893bf7757). Its source and build files are in [src/openjk](src/openjk) and come with the releases that change them (`KJA_OpenJK_source_v0.2.6.zip` on v0.2.6, `KJA_OpenJK_source_v0.2.9.zip` on v0.2.9). The renderer is in
+  260c59c2907187af555a676fe0cc798893bf7757). Its source and build files are in [src/openjk](src/openjk) and come with the releases that change them (`KJA_OpenJK_source_v0.2.6.zip` on v0.2.6, `KJA_OpenJK_source_v0.2.9.zip` on v0.2.9, `KJA_OpenJK_source_v0.2.25.zip` on v0.2.25). The renderer is in
   `src/openjk/renderer`; the space combat runtime is under the written offer in `src/openjk/SOURCE_OFFER.md`.
 - Parts by others keep their own licences and notices.
 - Artwork, audio, models, maps and anything made from the games or from other mods are **not** covered by the GPL. They belong
   to their authors and may not be reused without their permission.
 
 ## Other modders' work, install order and conflicts
-- Every mod in the build is credited with its author in CREDITS.md, and players download the mods from their authors' own pages (PLAYER_DOWNLOADS_v0.2.4.csv). Authors who asked to be linked without their name are linked only.
+- Every mod in the build is credited with its author in CREDITS.md, and players download the mods from their authors' own pages (PLAYER_DOWNLOADS_v0.2.25.csv). Authors who asked to be linked without their name are linked only.
 - We asked the authors on DeadlyStream for permission.
 - Install order and conflicts: the build follows the community mod builds' install order; conflicts across about 166,000 files were resolved with ModSync and JC's KOTORganizer. KOTOR I is played on the KOTOR II engine, so KOTOR I mods are ported: models and textures directly, scripts and other files with Ghost Studio.
 - Authors: if you want your work handled differently, open an [issue](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/issues) or contact us on [Discord](https://discord.gg/zyU7su59Hd) and we will act on it.
