@@ -1,6 +1,6 @@
-"""KOTOR I side only: after linking, two model paths in the KOTOR I jagamex86_64.dll are changed from the "reborn" player model to the
-"ajunta" player model (same length, 12 bytes in total). This is the only difference between the link output and the shipped file.
-    python tools/postlink_k1.py jagame/out/k1/jagamex86_64.dll"""
+"""KOTOR I side only: after linking, two model paths in the KOTOR I jagamex86_64.dll are changed from the 'reborn'
+player model to the 'ajunta' player model (same length, 12 bytes in total). This is the only difference between the
+link output and the shipped file. Python tools/postlink_k1.py jagame/out/k1/jagamex86_64.dll"""
 import hashlib, sys
 from pathlib import Path
 p = Path(sys.argv[1]); b = bytearray(p.read_bytes())
