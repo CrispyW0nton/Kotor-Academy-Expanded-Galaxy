@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['kja_setup_app_v029i.py'],   # Setup v37 (Dec 6: = v36 + the shortcut step stops after 25 seconds and Setup finishes anyway (engine kja_direct_setup_v020c.py)). Setup v36: kja_setup_app_v029e.py
+    ['kja_setup_app_v029i.py'],  # Setup v37. Setup v36: kja_setup_app_v029e.py
     pathex=['.'],
     binaries=[],
     # builtin_provenance_v001.json: the built-in mods catalog of the release Setup serves (generated from that release's manifest;

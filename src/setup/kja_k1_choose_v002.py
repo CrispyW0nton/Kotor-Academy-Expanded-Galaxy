@@ -1,12 +1,12 @@
-"""KOTOR I community mod list: the player's first-install choices (Setup, Dec 4 2026, director Dec 3 22:31: "On first install for
-players I want them to be able to choose what mods they dont want").
+"""KOTOR I community mod list: the player's first-install choices.
 
-The list is K1AUTO53's k1_selection_v002.json (198 mods, guide order, 196 on by default; the two movie packs are opt-in and exclude
-each other). Unticking runs the lane's own resolver (resolve_selection_v002.resolve), so a mod whose prerequisite is off is switched off
-with it and shown as such. Choices are stored as explicit untick / tick lists against the list's sha256:
-  %LOCALAPPDATA%/Kotor Academy/setup/k1_mod_choices_v1.json, and after a successful install <dest>/.kja/k1_mod_choices_v1.json.
-No mod is downloaded or installed from here: the K1 mod step installs a mod only once it is verified as automatic (none are yet), and
-the dialog says so. A changed list (other sha256) starts again from the defaults."""
+The list is K1AUTO53's k1_selection_v002.json (198 mods, guide order, 196 on by default; the two movie packs are
+opt-in and exclude each other). Unticking runs the feature's own resolver (resolve_selection_v002.resolve), so a mod
+whose prerequisite is off is switched off with it and shown as such. Choices are stored as explicit untick / tick
+lists against the list's sha256: %LOCALAPPDATA%/Kotor Academy/setup/k1_mod_choices_v1.json, and after a successful
+install <dest>/.kja/k1_mod_choices_v1.json. No mod is downloaded or installed from here: the K1 mod step installs a
+mod only once it is verified as automatic (none are yet), and the dialog says so. A changed list (other sha256)
+starts again from the defaults."""
 import hashlib, json, os, shutil, sys, time
 from pathlib import Path
 

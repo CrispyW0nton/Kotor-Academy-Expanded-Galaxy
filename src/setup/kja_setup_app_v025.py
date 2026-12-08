@@ -1,4 +1,8 @@
-"""Kotor Academy Setup (beta): window front-end and command line for the direct engine; v019: Download and install; v020: kja-dl 0.4 download window lines; v021: engine v014 (KOTOR II originals without .modsync). v022: pack index refreshed when the release changes. v023: "Upscaled cutscenes" tick box; a missing upscaled-cutscene archive no longer stops the install (engine v015). v024: Install / Repair and Finish only refuse pack files from another release with a plain message. v025: Setup updates itself from the release (signed KJA_SETUP_LATEST.json), refuses to install when older than the release's minimum, and takes changed mod download pages from KJA_MOD_SOURCES.json (kja-dl v010)."""
+"""Kotor Academy Setup (beta): window front-end and command line for the direct engine; Download and install; Kja-dl 0.4
+download window lines; Pack index refreshed when the release changes. 'Upscaled cutscenes' tick box; a missing
+upscaled-cutscene archive no longer stops the install. Install / Repair and Finish only refuse pack files from
+another release with a plain message. Setup updates itself from the release (signed KJA_SETUP_LATEST.json), refuses
+to install when older than the release's minimum, and takes changed mod download pages from KJA_MOD_SOURCES.json."""
 import argparse, base64, glob, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time
 
 import kja_direct_setup_v015 as engine
@@ -157,7 +161,7 @@ def pack_folder():
     if os.path.isfile(flat):
         try:
             index = os.path.join(HERE, 'INDEX.json')
-            # v022: refresh the index when the release's pack index changed (a Setup folder from an earlier installer keeps
+            # Refresh the index when the release's pack index changed (a Setup folder from an earlier installer keeps
             # its old INDEX.json, which points at the old packs).
             if not os.path.isfile(index) or open(index, 'rb').read() != open(flat, 'rb').read():
                 shutil.copyfile(flat, index)
@@ -168,8 +172,9 @@ def pack_folder():
 
 
 def stale_packs():
-    """v024: KJA_PACK_*.zip files beside Setup whose size differs from this release's pack index (an earlier release's pack, or a
-    partial copy). Install / Repair reads packs without downloading, so such a file used to stop the install with a KeyError."""
+    """KJA_PACK_*.zip files beside Setup whose size differs from this release's pack index (an earlier release's pack,
+    or a partial copy). Install / Repair reads packs without downloading, so such a file used to stop the install
+    with a KeyError."""
     try:
         folder = pack_folder()
         parts = json.load(open(os.path.join(folder, 'INDEX.json'), encoding='utf-8')).get('parts') or {}
@@ -272,8 +277,8 @@ def full_release():
 
 
 def setup_check():
-    """v025: (info, reason). info = the release's KJA_SETUP_LATEST.json after its signature checked out (plus 'tag' and 'assets'),
-    or None and the reason it could not be checked."""
+    """(info, reason). Info = the release's KJA_SETUP_LATEST.json after its signature checked out (plus 'tag' and
+    'assets'), or None and the reason it could not be checked."""
     try:
         tag, assets = full_release()
         if LATEST not in assets or LATEST + '.sig' not in assets:
@@ -300,7 +305,8 @@ def setup_check():
 
 
 def fetch_setup(info, sink):
-    """v025: the release's Setup beside this one as KJA-Setup.new.exe, after its size and SHA-256 match the signed version file."""
+    """The release's Setup beside this one as KJA-Setup.new.exe, after its size and SHA-256 match the signed version
+    file."""
     name = info.get('name') or 'KJA-Setup.exe'
     asset = info['assets'].get(name)
     if not asset:
@@ -316,8 +322,8 @@ def fetch_setup(info, sink):
 
 
 def finish_self_update(argv):
-    """v025: 'KJA-Setup.new.exe setup-self-update <old exe> <old pid>': wait for the old Setup to close, copy this file over it,
-    start it. The started Setup removes KJA-Setup.new.exe (a byte-identical copy of itself)."""
+    """'KJA-Setup.new.exe setup-self-update <old exe> <old pid>': wait for the old Setup to close, copy this file over
+    it, start it. The started Setup removes KJA-Setup.new.exe (a byte-identical copy of itself)."""
     target, pid = argv[0], int(argv[1])
     if os.name == 'nt':
         import ctypes
@@ -339,7 +345,7 @@ def finish_self_update(argv):
 
 
 def drop_update_copy():
-    """v025: after a self-update, KJA-Setup.new.exe beside this Setup is the same file as this one: remove it."""
+    """After a self-update, KJA-Setup.new.exe beside this Setup is the same file as this one: remove it."""
     new = os.path.join(HERE, 'KJA-Setup.new.exe')
     if not FROZEN or os.path.normcase(sys.executable) == os.path.normcase(new) or not os.path.isfile(new):
         return
@@ -351,8 +357,8 @@ def drop_update_copy():
 
 
 def mod_sources(assets, sink):
-    """v025: mod download pages that changed after the build, from KJA_MOD_SOURCES.json on the release; used only when its SHA-256
-    is the one in the signed Setup version file."""
+    """Mod download pages that changed after the build, from KJA_MOD_SOURCES.json on the release; used only when its
+    SHA-256 is the one in the signed Setup version file."""
     if not SETUP_INFO:
         setup_check()
     want = (SETUP_INFO.get('mod_sources_sha256') or '').lower()

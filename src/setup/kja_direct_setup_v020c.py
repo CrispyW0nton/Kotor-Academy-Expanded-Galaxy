@@ -1,29 +1,30 @@
-"""Kotor Academy direct Setup (engine v020b Dec 5 2026: Setup's own record is written before the launch check; a plain line when the drive is not NTFS; engine v020 Dec 5 2026: Windows file compression (XPRESS8K) while installing on NTFS + identical movies of the two campaigns stored once (hard link), so the install peaks near its final size; engine v017 Dec 4 2026: a GOG variant may set version / candidate; files a variant replaces are always hashed. v016: GOG variant (X = patched own retail file); v015: optional upscaled cutscenes; v013: + C containers rebuilt from skeleton + parts, A/I slices).
+"""Kotor Academy direct Setup.
 
-Brings an install folder to the exact reference state described by a manifest. Every file comes from one of:
-  R  the player's own retail game folders (found by content hash)
-  M  a resource inside one of the player's retail game containers
-  A  a member of an original mod archive the player downloaded        (7-Zip / zip)
-  I  a member of an original Inno Setup installer the player downloaded (innoextract)
-  P  the Kotor Academy content pack
-  X  one of the player's own retail files with a variant's byte patches applied (GOG game program)
-  C  a container rebuilt from its skeleton (ours) + resources taken from any of the above
-Every written file is checked against its SHA-256. Re-running continues an interrupted install and repairs changed files.
+Brings an install folder to the exact reference state described by a manifest. Every file comes from one of.
+  R the player's own retail game folders (found by content hash)
+  M a resource inside one of the player's retail game containers
+  A a member of an original mod archive the player downloaded (7-Zip / zip)
+  I a member of an original Inno Setup installer the player downloaded (innoextract)
+  P the Kotor Academy content pack
+  X one of the player's own retail files with a variant's byte patches applied (GOG game program)
+  C a container rebuilt from its skeleton (ours) + resources taken from any of the above
+Every written file is checked against its SHA-256. Re-running continues an interrupted install and repairs changed
+files.
 
-  plan     report what is present / missing, write nothing
-  install  place every missing or wrong file (also: repair)
-  verify   hash every installed file against the manifest
+plan report what is present / missing, write nothing
+install place every missing or wrong file (also: repair)
+verify hash every installed file against the manifest
 """
 import argparse, ctypes, glob, gzip, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time, zipfile
 
 BLOCK = 8 << 20
-# v015: optional original archives -> the retail folder (inside the KOTOR II folder) that holds a same-name fallback.
+# Optional original archives -> the retail folder (inside the KOTOR II folder) that holds a same-name fallback.
 OPTIONAL_ORIGINALS = {'663f66ea05de510ab84c9afb66b00f5cee320d5f01a0436b8f24d9273d617cbe': 'Movies'}   # k2rs_30fps_1920x1080.7z
 JUNK = ('.ds_store',)
-# v020: compression while installing, with the launcher storage job's rules (StorageMaintenance.cs SkipDirs / SkipExt).
+# Compression while installing, with the launcher storage job's rules (StorageMaintenance.cs SkipDirs / SkipExt).
 COMPRESS_SKIP_DIRS = {'movies', 'saves', 'ja_home', '.kja-setup', '.kja-setup-work', 'gameinprogress', 'logs', 'log'}
 COMPRESS_SKIP_EXT = {'.ini', '.log', '.cfg', '.txt', '.json', '.bik', '.tmp', '.kjatmp', '.part', '.pk3', '.wav', '.mp3', '.kjalink'}
-COMPRESSED = 0.6         # on-disk share assumed for a compressible file in the space check (measured Dec 4: 0.45-0.6)
+COMPRESSED = 0.6  # on-disk share assumed for a compressible file in the space check
 BACKLOG = 4 << 30        # placed but not yet compressed: at most this much
 LOW_SPACE = 3 << 30      # below this much free space, placing waits for the compressor
 
@@ -51,8 +52,8 @@ def is_ntfs(path):
 
 
 def cluster_size(path):
-    """v020: bytes per allocation unit of the drive. exFAT drives can use 1 MB units, so 169,000 small files take far more room
-    than their bytes."""
+    """Bytes per allocation unit of the drive. exFAT drives can use 1 MB units, so 169,000 small files take far more
+    room than their bytes."""
     if os.name != 'nt':
         return 4096
     root = os.path.splitdrive(os.path.abspath(path))[0] + '\\'
@@ -66,9 +67,9 @@ def cluster_size(path):
 
 
 class Compressor:
-    """v020: compresses placed files on a worker thread (compact.exe, 40 files per call). Best effort: a file compact cannot compress
-    stays as it is (the launcher's storage job tries again later). Placing waits while the backlog is over BACKLOG, or while free space
-    is under LOW_SPACE and the backlog is not empty."""
+    """Compresses placed files on a worker thread (compact.exe, 40 files per call). Best effort: a file compact cannot
+    compress stays as it is (the launcher's storage job tries again later). Placing waits while the backlog is over
+    BACKLOG, or while free space is under LOW_SPACE and the backlog is not empty."""
     def __init__(self, dest):
         self.dest = dest.rstrip('/') + '/'
         self.q = queue.Queue()
@@ -146,7 +147,8 @@ def lp(path):
 
 
 def shown(original):
-    """v018: a retail path as the player knows it (the build PC recorded some under its KOTORModSync copy, .modsync/checkpoints/)."""
+    """A retail path as the player knows it (the build PC recorded some under its KOTORModSync copy,
+    .modsync/checkpoints/)."""
     rel = original.replace(chr(92), '/')
     return rel[len('.modsync/checkpoints/'):] if rel.lower().startswith('.modsync/checkpoints/') else rel
 
@@ -215,7 +217,7 @@ class Relocator:
 
 
 
-# v020c (Dec 6 2026): the shortcut step's time limit and outcome (read by the Setup window for its last line)
+# The shortcut step's time limit and outcome (read by the Setup window for its last line)
 SHORTCUT_SECONDS = 25
 LAST_SHORTCUT = None
 LAST_LAUNCHER = None
@@ -263,7 +265,7 @@ class Setup:
         self.failed = {}
         self.placed = 0
         self.bytes_placed = 0
-        self.fresh = []      # v020: placed by the step that is still running
+        self.fresh = []  # Placed by the step that is still running
         self.comp = None
         self.ntfs = False
         self.linked = 0
@@ -292,8 +294,8 @@ class Setup:
 
     def missing(self, deep=False):
         need = {}
-        # v017: files a GOG variant replaces are always hashed (a converted GOG DLL has the Steam build's size, so a size check
-        # would keep a Steam build on a GOG game program)
+        # Files a GOG variant replaces are always hashed (a converted GOG DLL has the Steam build's size, so a size
+        # check would keep a Steam build on a GOG game program)
         hashed = {rel.casefold() for rel in (self.m.get('variant') or {}).get('rows', [])}
         for index, (rel, size, sha) in enumerate(self.m['files'], 1):
             if not self.good(rel, sha, deep or rel.casefold() in hashed):
@@ -309,7 +311,7 @@ class Setup:
         return final, final + '.kjatmp'
 
     def swap(self, source, final):
-        # v020: a file an antivirus scan or indexer holds open for a moment (WinError 32) is retried for about 30 s.
+        # A file an antivirus scan or indexer holds open for a moment (WinError 32) is retried for about 30 s.
         for attempt in range(16):
             try:
                 try:
@@ -329,14 +331,14 @@ class Setup:
         self.fresh.append(final)
 
     def settle(self):
-        """v020: files the finished step placed go to the compressor (never while that step may still read them)."""
+        """Files the finished step placed go to the compressor (never while that step may still read them)."""
         if self.comp is not None:
             for path in self.fresh:
                 self.comp.add(path)
         self.fresh = []
 
     def dup(self, final, rel):
-        """v020: a second place for the same content. Identical movies are hard-linked on NTFS; everything else is copied."""
+        """A second place for the same content. Identical movies are hard-linked on NTFS; everything else is copied."""
         other, temp = self.write_temp(rel)
         if self.ntfs and is_movie(final) and is_movie(other):
             try:
@@ -468,7 +470,7 @@ class Setup:
         folders = [f for f in [self.args.k2, self.args.k1, self.args.ja, *self.args.retail] if f]
         say('Looking for', len(todo), 'retail files in', len(folders), 'game folders')
         found = self.find_by_hash(folders, {sha: self.size[sha] for sha in todo}, 'retail')
-        backup = self.from_backup({sha: self.size[sha] for sha in todo if sha not in found})   # v018
+        backup = self.from_backup({sha: self.size[sha] for sha in todo if sha not in found})
         for sha, rels in todo.items():
             if sha in backup:
                 if not self.args.dry and not self.place_bytes(sha, backup[sha], rels):
@@ -494,7 +496,7 @@ class Setup:
             if key not in checked:
                 checked[key], existing[key] = self.retail_path(apps.get(app), original, original_sha)
                 if checked[key] is None:
-                    checked[key] = self.backup_container(original, original_sha)   # v018
+                    checked[key] = self.backup_container(original, original_sha)
             if checked[key] is None:
                 changed.setdefault(key, []).append(sha)
                 continue
@@ -515,7 +517,6 @@ class Setup:
             say('Modified retail container', shown(original) + ':', sum(1 for s in shas if s not in self.failed), 'of', len(shas), 'objects found inside')
         say('Retail container members:', len(todo) - sum(1 for s in todo if s in self.failed), 'of', len(todo), 'objects ready')
 
-    # v018 Dec 4 2026: KOTORModSync keeps an untouched copy of the game in <game>/.modsync/last_good_backup.zip.
     def backup_zips(self):
         if getattr(self, '_backups', None) is None:
             self._backups = []
@@ -625,7 +626,7 @@ class Setup:
         return found
 
     def from_exe_patch(self, need):
-        """v016: X rows - the player's own retail file (by hash) + the variant's byte patches, checked by sha256."""
+        """X rows - the player's own retail file (by hash) + the variant's byte patches, checked by sha256."""
         todo = {sha: rels for sha, rels in need.items() if self.m['sources'][sha][0] == 'X'}
         if not todo:
             return
@@ -665,7 +666,7 @@ class Setup:
                         index.setdefault(sha, os.path.join(folder, part))
             except OSError:
                 pass
-        if self.m.get('variant'):   # v017: the GOG pack is downloaded beside the release packs; its objects are not in their INDEX.json
+        if self.m.get('variant'):  # The GOG pack is downloaded beside the release packs; its objects are not in their INDEX.json
             for folder in self.args.packs:
                 for part in sorted(glob.glob(os.path.join(folder, 'KJA_PACK_gog_*.zip'))):
                     try:
@@ -776,7 +777,7 @@ class Setup:
                 f.seek(offset)
                 return self.place_bytes(sha, f.read(size), rels)
         if os.path.getsize(lp(path)) == self.size[sha]:
-            # v020: an extracted movie that goes to both campaigns is moved into place once and hard-linked (no 40 GB copy)
+            # An extracted movie that goes to both campaigns is moved into place once and hard-linked (no 40 GB copy)
             if self.place_file(sha, path, rels, move=(len(rels) == 1 or (self.ntfs and all(is_movie(r) for r in rels)))
                                and not any(r in self.relocate for r in rels)):
                 return True
@@ -967,14 +968,14 @@ class Setup:
             free = shutil.disk_usage(self.dest).free
             counted = {s: r for s, r in need.items() if not (self.skip_optional and self.m['sources'][s][0] in ('A', 'I')
                                                               and self.m['sources'][s][1] in OPTIONAL_ORIGINALS)}
-            unit = cluster_size(self.dest)   # v020: every file takes whole allocation units
+            unit = cluster_size(self.dest)  # Every file takes whole allocation units
             wanted = sum(-(-self.size[s] // unit) * unit * len(r) for s, r in counted.items())
             if unit > 65536:
                 say('This drive stores files in %d KB blocks, so small files take more room than their size: about %.0f GB needed, '
                     '%.0f GB free' % (unit // 1024, (wanted + (30 << 30)) / 1e9, free / 1e9))
-            # v020: on NTFS, files are compressed as they are placed and identical movies are stored once
+            # On NTFS, files are compressed as they are placed and identical movies are stored once
             self.ntfs = action == 'install' and is_ntfs(self.dest)
-            if action == 'install' and not self.ntfs:   # v020b
+            if action == 'install' and not self.ntfs:
                 say('This drive is not NTFS, so files cannot be compressed while they are installed: the install keeps its full '
                     'size. An NTFS drive needs far less room.')
             if self.ntfs and not getattr(self.args, 'no_compress', False):
@@ -1015,12 +1016,12 @@ class Setup:
                 % (self.comp.done, self.comp.failed, self.linked))
         summary.update(compressed_files=self.comp.done if self.comp else 0, linked_movies=self.linked)
         self.report(summary)
-        self.placed_at = time.strftime('%H:%M')   # v020: for the launch check's explanation of a file that disappears afterwards
+        self.placed_at = time.strftime('%H:%M')  # For the launch check's explanation of a file that disappears afterwards
         say('RESULT', 'COMPLETE' if not self.failed else 'INCOMPLETE', '| placed', self.placed, 'files',
             '| failed objects', len(self.failed), '| missing originals', len(self.missing_originals))
         if not self.failed and not self.args.dry:
             shutil.rmtree(lp(self.store), ignore_errors=True)
-            shutil.rmtree(lp(self.work + '/backup'), ignore_errors=True)   # v018: containers taken from the KOTORModSync backup
+            shutil.rmtree(lp(self.work + '/backup'), ignore_errors=True)  # Containers taken from the KOTORModSync backup
             with open(lp(self.dest + '/KJA_INSTALL_STATE.json'), 'w') as f:
                 json.dump({'candidate': self.m['candidate'], 'manifest_sha256': sha_file(self.args.manifest),
                            'installed': time.strftime('%Y-%m-%dT%H:%M:%S'), 'files': len(self.m['files'])}, f, indent=1)
@@ -1097,8 +1098,8 @@ class Setup:
         if done.returncode != 0:
             say('RESULT ENROLL FAILED (files are installed; fix the reported item and run the finish step again)')
             return 2
-        # v020b: Setup's own record right after Enroll, so both records name the same release even if Setup is closed during the
-        # launch check below (that left the launcher's updates refused on a player's install, Dec 5 2026)
+        # Setup's own record right after Enroll, so both records name the same release even if Setup is closed during
+        # the launch check below
         self.save_state(index, rows, version)
         authority = sha_file(os.path.join(os.path.dirname(launcher), 'paired-launch-roots-v001.json'))
         # The deep read-back is the same check as portable-verify, and it also saves the launch memo,
@@ -1113,11 +1114,11 @@ class Setup:
         for host, row in sorted(verdict.get('hosts', {}).items()):
             say('Launch check', host.upper() + ':', row.get('status'), row.get('reason') or '', row.get('required_rows') or '')
             if row.get('status') != 'READY_' + host.upper():
-                self.explain_gone(row.get('reason') or '')   # v020
+                self.explain_gone(row.get('reason') or '')
         self.report({'action': 'finish', 'version': version, 'index_sha256': index, 'manifest_sha256': rows,
                      'enroll': done.stdout.strip(), 'launch_check': verdict, 'launch_check_exit': check.returncode})
         if not self.args.no_shortcut:
-            try:   # v020c: the shortcut never stops the finish step (GitHub #20)
+            try:  # The shortcut never stops the finish step (GitHub #20)
                 self.shortcut(launcher, game)
             except Exception as error:
                 say('Shortcut: could not create the shortcut (%s). Start the game with %s' % (type(error).__name__, launcher))
@@ -1144,7 +1145,8 @@ class Setup:
                 for rec in list(fp.get('resources', {}).values()) + list(fp.get('module_sources', [])) + [fp.get('chitin_key') or {}]:
                     target, when = rec.get('path'), rec.get('mtime_ns')
                     if target and isinstance(when, int):
-                        # v019: a file needs its recorded time only while one of its records has no sha256 (the check hashes the rest)
+                        # A file needs its recorded time only while one of its records has no sha256 (the check hashes
+                        # the rest)
                         key = os.path.abspath(target)
                         seen[key] = (when, rec.get('size'), (key in seen and seen[key][2]) or not rec.get('sha256'))
             for target, (when, size, need) in seen.items():
@@ -1182,12 +1184,11 @@ class Setup:
 
     def shortcut(self, launcher, game):
         """One player-facing shortcut: a Desktop and a Start menu entry for the current launcher. Older Kotor Academy
-        launcher shortcuts are moved (never deleted) into the Setup work folder, with a receipt.
-        v020c (Dec 6 2026, GitHub #20: the PowerShell call never returned on a player's PC, so Setup never reached READY TO PLAY):
-        the shortcuts are made first, older ones are looked for only directly in the Desktop, the Start menu Programs folder and its
-        "Kotor Academy" folder (no recursive scan), and only .lnk files whose name says Kotor / Academy / KJA are opened. The call
-        is stopped after SHORTCUT_SECONDS (its own process only). Any failure prints one line naming the launcher and Setup
-        carries on: the shortcut never stops the finish step."""
+        launcher shortcuts are moved (never deleted) into the Setup work folder, with a receipt. The shortcuts are
+        made first, older ones are looked for only directly in the Desktop, the Start menu Programs folder and its
+        'Kotor Academy' folder (no recursive scan), and only .lnk files whose name says Kotor / Academy / KJA are
+        opened. The call is stopped after SHORTCUT_SECONDS (its own process only). Any failure prints one line naming
+        the launcher and Setup carries on: the shortcut never stops the finish step."""
         global LAST_SHORTCUT
         LAST_SHORTCUT = False
         keep = os.path.abspath(self.work + '/retired_shortcuts_' + time.strftime('%Y%m%d_%H%M%S'))
@@ -1273,8 +1274,8 @@ ConvertTo-Json -Compress -Depth 4 @{retired=@($retired); made=@($places)}
         say('Shortcut: Kotor Academy (Desktop and Start menu)')
 
     def explain_gone(self, reason):
-        """v020: a launch-check reason that names a file Setup placed and checked. If that file is gone or changed now, another program
-        removed or changed it after Setup (seen with a security program, Dec 5). Say so plainly and name the step that puts it back."""
+        """A launch-check reason that names a file Setup placed and checked. If that file is gone or changed now,
+        another program removed or changed it after Setup. Say so plainly and name the step that puts it back."""
         known = {r[0].replace(chr(92), '/').casefold(): r for r in self.m['files']}
         for name in dict.fromkeys(re.findall(r'[\w./\\ -]+?\.[A-Za-z0-9]{1,8}\b', reason)):
             row = known.get(name.strip().replace(chr(92), '/').casefold())
@@ -1335,7 +1336,7 @@ def main():
 
 
 def apply_variant(manifest, variant, dest):
-    """v016: write the GOG track's manifest (release manifest + variant) and return its path."""
+    """Write the GOG track's manifest (release manifest + variant) and return its path."""
     with gzip.open(manifest) as f:
         m = json.load(f)
     with open(variant, encoding='utf-8') as f:
@@ -1355,8 +1356,8 @@ def apply_variant(manifest, variant, dest):
     m['exe_patches'] = v.get('exe_patches', {})
     m['release_index'] = v['release_index']
     m['variant'] = {'name': 'gog', 'base_release_index': v['base_release_index'], 'file_sha256': sha_file(variant),
-                    'rows': sorted(row[0] for row in rows.values())}   # v017: these files are always hashed
-    for key in ('version', 'candidate'):   # v017: a GOG track can carry a newer release than the installer manifest
+                    'rows': sorted(row[0] for row in rows.values())}  # These files are always hashed
+    for key in ('version', 'candidate'):  # A GOG track can carry a newer release than the installer manifest
         if v.get(key):
             m[key] = v[key]
     out = os.path.abspath(dest) + '/.kja-setup-work/manifest_variant.json.gz'

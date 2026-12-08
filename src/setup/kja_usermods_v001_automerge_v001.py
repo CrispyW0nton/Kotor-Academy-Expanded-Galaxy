@@ -313,7 +313,7 @@ def archive_format(path: Path) -> str:
 
 
 def seven_zip() -> str:
-    # v026c: Setup keeps its own 7-Zip in <folder of KJA-Setup.exe>/tools (no 7-Zip install needed)
+    # Setup keeps its own 7-Zip in <folder of KJA-Setup.exe>/tools (no 7-Zip install needed)
     own = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent / "tools" / "7z.exe"
     if own.is_file():
         return str(own)
@@ -687,7 +687,7 @@ class Release:
                 raise Blocked(f"Invalid retail provenance for {key}.")
             retail[normalized] = value
         if not manifest.get("retail_sha256"):
-            # v026d: R = the player's own retail file, M = a resource copied out of a retail container: retail by construction
+            # R = the player's own retail file, M = a resource copied out of a retail container: retail by construction
             sources = manifest.get("sources") if isinstance(manifest.get("sources"), dict) else {}
             for key, (name, length, checksum) in files.items():
                 kind = sources.get(checksum)

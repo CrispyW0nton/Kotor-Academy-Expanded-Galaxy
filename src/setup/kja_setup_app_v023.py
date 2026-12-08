@@ -1,4 +1,6 @@
-"""Kotor Academy Setup (beta): window front-end and command line for the direct engine; v019: Download and install; v020: kja-dl 0.4 download window lines; v021: engine v014 (KOTOR II originals without .modsync). v022: pack index refreshed when the release changes. v023: "Upscaled cutscenes" tick box; a missing upscaled-cutscene archive no longer stops the install (engine v015)."""
+"""Kotor Academy Setup (beta): window front-end and command line for the direct engine; Download and install; Kja-dl 0.4
+download window lines; Pack index refreshed when the release changes. 'Upscaled cutscenes' tick box; a missing
+upscaled-cutscene archive no longer stops the install."""
 import argparse, glob, json, os, queue, re, shutil, subprocess, sys, threading, time
 
 import kja_direct_setup_v015 as engine
@@ -157,7 +159,7 @@ def pack_folder():
     if os.path.isfile(flat):
         try:
             index = os.path.join(HERE, 'INDEX.json')
-            # v022: refresh the index when the release's pack index changed (a Setup folder from an earlier installer keeps
+            # Refresh the index when the release's pack index changed (a Setup folder from an earlier installer keeps
             # its old INDEX.json, which points at the old packs).
             if not os.path.isfile(index) or open(index, 'rb').read() != open(flat, 'rb').read():
                 shutil.copyfile(flat, index)

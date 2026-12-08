@@ -1,22 +1,23 @@
-"""Kotor Academy direct Setup (engine v015: optional upscaled cutscenes; v013: + C containers rebuilt from skeleton + parts, A/I slices).
+"""Kotor Academy direct Setup.
 
-Brings an install folder to the exact reference state described by a manifest. Every file comes from one of:
-  R  the player's own retail game folders (found by content hash)
-  M  a resource inside one of the player's retail game containers
-  A  a member of an original mod archive the player downloaded        (7-Zip / zip)
-  I  a member of an original Inno Setup installer the player downloaded (innoextract)
-  P  the Kotor Academy content pack
-  C  a container rebuilt from its skeleton (ours) + resources taken from any of the above
-Every written file is checked against its SHA-256. Re-running continues an interrupted install and repairs changed files.
+Brings an install folder to the exact reference state described by a manifest. Every file comes from one of.
+  R the player's own retail game folders (found by content hash)
+  M a resource inside one of the player's retail game containers
+  A a member of an original mod archive the player downloaded (7-Zip / zip)
+  I a member of an original Inno Setup installer the player downloaded (innoextract)
+  P the Kotor Academy content pack
+  C a container rebuilt from its skeleton (ours) + resources taken from any of the above
+Every written file is checked against its SHA-256. Re-running continues an interrupted install and repairs changed
+files.
 
-  plan     report what is present / missing, write nothing
-  install  place every missing or wrong file (also: repair)
-  verify   hash every installed file against the manifest
+plan report what is present / missing, write nothing
+install place every missing or wrong file (also: repair)
+verify hash every installed file against the manifest
 """
 import argparse, gzip, hashlib, json, os, re, shutil, subprocess, sys, time, zipfile
 
 BLOCK = 8 << 20
-# v015: optional original archives -> the retail folder (inside the KOTOR II folder) that holds a same-name fallback.
+# Optional original archives -> the retail folder (inside the KOTOR II folder) that holds a same-name fallback.
 OPTIONAL_ORIGINALS = {'663f66ea05de510ab84c9afb66b00f5cee320d5f01a0436b8f24d9273d617cbe': 'Movies'}   # k2rs_30fps_1920x1080.7z
 JUNK = ('.ds_store',)
 

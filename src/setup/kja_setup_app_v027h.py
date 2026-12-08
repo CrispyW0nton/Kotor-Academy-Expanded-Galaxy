@@ -1,11 +1,15 @@
-"""Kotor Academy Setup (beta): window front-end and command line for the direct engine; v019: Download and install; v020: kja-dl 0.4 download window lines; v021: engine v014 (KOTOR II originals without .modsync). v022: pack index refreshed when the release changes. v023: "Upscaled cutscenes" tick box; a missing upscaled-cutscene archive no longer stops the install (engine v015). v024: Install / Repair and Finish only refuse pack files from another release with a plain message. v025: Setup updates itself from the release (signed KJA_SETUP_LATEST.json), refuses to install when older than the release's minimum, and takes changed mod download pages from KJA_MOD_SOURCES.json (kja-dl v010)."""
+"""Kotor Academy Setup (beta): window front-end and command line for the direct engine; Download and install; Kja-dl 0.4
+download window lines; Pack index refreshed when the release changes. 'Upscaled cutscenes' tick box; a missing
+upscaled-cutscene archive no longer stops the install. Install / Repair and Finish only refuse pack files from
+another release with a plain message. Setup updates itself from the release (signed KJA_SETUP_LATEST.json), refuses
+to install when older than the release's minimum, and takes changed mod download pages from KJA_MOD_SOURCES.json."""
 import argparse, base64, glob, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time
 
-import kja_direct_setup_v019 as engine  # v027h Dec 4 2026: Defender time-stamp fix (engine v019) + .NET check fix. v027g Dec 4 2026: originals from KOTORModSync's backup (v027f: GOG variant version + hashed GOG rows)
-import kja_direct_update_v010p as updater  # v027h: its engine is kja_direct_setup_v015p (v015 + the time-stamp fix)
+import kja_direct_setup_v019 as engine
+import kja_direct_update_v010p as updater  # Its engine is kja_direct_setup_v015p
 from pathlib import Path
-import kja_usermods_v003 as usermods  # v027a Dec 4 2026: AUTOMERGE engine (lane cj_d8b0f59685d94a1b92f9) on BUILTINMODS v002
-import kja_k1_choose_v002 as k1choose  # v027c Dec 4 2026: K1AUTO53 v002 list (k1_selection_v002 + resolver v002; v027b used v001)
+import kja_usermods_v003 as usermods
+import kja_k1_choose_v002 as k1choose
 
 FROZEN = getattr(sys, 'frozen', False)
 HERE = os.path.dirname(os.path.abspath(sys.executable if FROZEN else __file__))
@@ -56,7 +60,7 @@ GOG_NAMES = (('k2', 'knights of the old republic ii'), ('k1', 'knights of the ol
 
 
 def gog_games():
-    """v026: GOG installs from the registry: {role: folder}. KOTOR II is matched before KOTOR I (its name contains KOTOR I's)."""
+    """GOG installs from the registry: {role: folder}. KOTOR II is matched before KOTOR I (its name contains KOTOR I's)."""
     out = {}
     try:
         import winreg
@@ -83,7 +87,7 @@ def gog_games():
 
 
 def is_gog(folder):
-    """v026: GOG game folders carry goggame-<id>.info files; Steam folders do not."""
+    """GOG game folders carry goggame-<id>.info files; Steam folders do not."""
     try:
         return bool(folder) and any(n.casefold().startswith('goggame-') and n.casefold().endswith('.info') for n in os.listdir(folder))
     except OSError:
@@ -91,7 +95,7 @@ def is_gog(folder):
 
 
 def gog_variant():
-    """v026: the release's GOG variant file, if this release has one (beside the manifest or the packs)."""
+    """The release's GOG variant file, if this release has one (beside the manifest or the packs)."""
     for folder in (HERE, pack_folder() or HERE):
         p = os.path.join(folder, 'KJA_GOG_VARIANT.json')
         if os.path.isfile(p):
@@ -133,7 +137,7 @@ def detect():
         places = [os.path.join(c, n) for c in common for n in names]
         if role == 'swtor':
             places += swtor_registry() + [r'C:\Program Files (x86)\Electronic Arts\BioWare\Star Wars - The Old Republic']
-        places += [p for r, p in gog_games().items() if r == role]          # v026: GOG after Steam
+        places += [p for r, p in gog_games().items() if r == role]  # GOG after Steam
         for place in places:
             if place and os.path.isfile(os.path.join(place, marker)):
                 result[role] = place
@@ -195,8 +199,9 @@ def _desktop_folders(root):
 
 
 def dotnet_desktop_versions():
-    """v027h: Microsoft.WindowsDesktop.App versions on this PC, {'x64': set, 'x86': set}. x64 is what the launcher needs; looks where
-    its .NET host looks (DOTNET_ROOT_X64 / DOTNET_ROOT, the registered x64 InstallLocation, Program Files) + the installers' version list."""
+    """Microsoft.WindowsDesktop.App versions on this PC, {'x64': set, 'x86': set}. x64 is what the launcher needs; looks
+    where its .NET host looks (DOTNET_ROOT_X64 / DOTNET_ROOT, the registered x64 InstallLocation, Program Files) +
+    the installers' version list."""
     x64, x86 = set(), set()
     roots = [os.environ.get('DOTNET_ROOT_X64') or '', os.environ.get('DOTNET_ROOT') or '']
     try:
@@ -275,7 +280,7 @@ def pack_folder():
     if os.path.isfile(flat):
         try:
             index = os.path.join(HERE, 'INDEX.json')
-            # v022: refresh the index when the release's pack index changed (a Setup folder from an earlier installer keeps
+            # Refresh the index when the release's pack index changed (a Setup folder from an earlier installer keeps
             # its old INDEX.json, which points at the old packs).
             if not os.path.isfile(index) or open(index, 'rb').read() != open(flat, 'rb').read():
                 shutil.copyfile(flat, index)
@@ -286,8 +291,9 @@ def pack_folder():
 
 
 def stale_packs():
-    """v024: KJA_PACK_*.zip files beside Setup whose size differs from this release's pack index (an earlier release's pack, or a
-    partial copy). Install / Repair reads packs without downloading, so such a file used to stop the install with a KeyError."""
+    """KJA_PACK_*.zip files beside Setup whose size differs from this release's pack index (an earlier release's pack,
+    or a partial copy). Install / Repair reads packs without downloading, so such a file used to stop the install
+    with a KeyError."""
     try:
         folder = pack_folder()
         parts = json.load(open(os.path.join(folder, 'INDEX.json'), encoding='utf-8')).get('parts') or {}
@@ -349,7 +355,7 @@ def original_folders(chosen):
 
 REPO = 'CrispyW0nton/Kotor-Academy-Expanded-Galaxy'
 UA = {'User-Agent': 'KotorAcademySetup/0.2', 'Accept': 'application/vnd.github+json'}
-GOG_FILES = re.compile(r'KJA_GOG_VARIANT\.json|KJA_PACK_gog_[0-9a-f]{8}\.zip')   # v027f: downloaded only for a GOG KOTOR II
+GOG_FILES = re.compile(r'KJA_GOG_VARIANT\.json|KJA_PACK_gog_[0-9a-f]{8}\.zip')  # Downloaded only for a GOG KOTOR II
 OURS = re.compile(r'(KJA_PACK_[A-Z]\d{3}\.zip|KJA_PACK_INDEX\.json|KJA_live-[A-Za-z0-9._-]+\.json\.gz|KJA-own-archives\.zip|KJA-tools\.zip|SHA256SUMS_[A-Za-z0-9._-]+\.txt)')
 
 
@@ -372,7 +378,7 @@ def clean_env():
     return {k: v for k, v in os.environ.items() if not k.startswith('KJA_SETUP_TEST_')}
 
 
-TLS_PATH = []   # v027d: the certificate stores the last successful fetch used ('windows' or 'bundled roots')
+TLS_PATH = []  # The certificate stores the last successful fetch used ('windows' or 'bundled roots')
 
 
 def _tls_context(bundled):
@@ -396,10 +402,8 @@ def _certificate_error(error):
 
 
 def fetch(url, binary=False):
-    """v027d (Discord case-88c31782a8: CERTIFICATE_VERIFY_FAILED, 'unable to get local issuer certificate'): Windows adds most root
-    certificates only when a browser first needs them, so a PC that never opened github.com in Edge / Chrome can lack the root that
-    Python checks against. First try the Windows store; on a certificate failure (only that), try again with the Windows store plus
-    the bundled Mozilla root list. Never without verification."""
+    """First try the Windows store; on a certificate failure (only that), try again with the Windows store plus the
+    bundled Mozilla root list. Never without verification."""
     import urllib.request
     for bundled in (False, True):
         try:
@@ -420,8 +424,9 @@ def fetch(url, binary=False):
 
 
 def net_check(argv):
-    """v027d: 'KJA-Setup.exe net-check [out.txt]': reach the release and its signed Setup version file; writes the result and the
-    certificate path used (default KJA_NET_CHECK.txt beside Setup). For support: a player can run it and send the file."""
+    """'KJA-Setup.exe net-check [out.txt]': reach the release and its signed Setup version file; writes the result and
+    the certificate path used (default KJA_NET_CHECK.txt beside Setup). For support: a player can run it and send the
+    file."""
     out = argv[0] if argv else os.path.join(HERE, 'KJA_NET_CHECK.txt')
     info, reason = setup_check()
     lines = [time.strftime('%Y-%m-%d %H:%M:%S') + ' Kotor Academy Setup v%d net-check' % SETUP_VERSION,
@@ -446,8 +451,8 @@ def full_release():
 
 
 def setup_check():
-    """v025: (info, reason). info = the release's KJA_SETUP_LATEST.json after its signature checked out (plus 'tag' and 'assets'),
-    or None and the reason it could not be checked."""
+    """(info, reason). Info = the release's KJA_SETUP_LATEST.json after its signature checked out (plus 'tag' and
+    'assets'), or None and the reason it could not be checked."""
     try:
         tag, assets = full_release()
         if LATEST not in assets or LATEST + '.sig' not in assets:
@@ -474,7 +479,8 @@ def setup_check():
 
 
 def fetch_setup(info, sink):
-    """v025: the release's Setup beside this one as KJA-Setup.new.exe, after its size and SHA-256 match the signed version file."""
+    """The release's Setup beside this one as KJA-Setup.new.exe, after its size and SHA-256 match the signed version
+    file."""
     name = info.get('name') or 'KJA-Setup.exe'
     asset = info['assets'].get(name)
     if not asset:
@@ -490,8 +496,8 @@ def fetch_setup(info, sink):
 
 
 def finish_self_update(argv):
-    """v025: 'KJA-Setup.new.exe setup-self-update <old exe> <old pid>': wait for the old Setup to close, copy this file over it,
-    start it. The started Setup removes KJA-Setup.new.exe (a byte-identical copy of itself)."""
+    """'KJA-Setup.new.exe setup-self-update <old exe> <old pid>': wait for the old Setup to close, copy this file over
+    it, start it. The started Setup removes KJA-Setup.new.exe (a byte-identical copy of itself)."""
     target, pid = argv[0], int(argv[1])
     if os.name == 'nt':
         import ctypes
@@ -513,7 +519,7 @@ def finish_self_update(argv):
 
 
 def drop_update_copy():
-    """v025: after a self-update, KJA-Setup.new.exe beside this Setup is the same file as this one: remove it."""
+    """After a self-update, KJA-Setup.new.exe beside this Setup is the same file as this one: remove it."""
     new = os.path.join(HERE, 'KJA-Setup.new.exe')
     if not FROZEN or os.path.normcase(sys.executable) == os.path.normcase(new) or not os.path.isfile(new):
         return
@@ -525,8 +531,8 @@ def drop_update_copy():
 
 
 def mod_sources(assets, sink):
-    """v025: mod download pages that changed after the build, from KJA_MOD_SOURCES.json on the release; used only when its SHA-256
-    is the one in the signed Setup version file."""
+    """Mod download pages that changed after the build, from KJA_MOD_SOURCES.json on the release; used only when its
+    SHA-256 is the one in the signed Setup version file."""
     if not SETUP_INFO:
         setup_check()
     want = (SETUP_INFO.get('mod_sources_sha256') or '').lower()
@@ -647,7 +653,7 @@ def options(action, values, deep=False):
                               version=None, no_finish=False, no_shortcut=False, no_hd_movies=bool(values.get('no_hd_movies')),
                               variant=None)
     if action != 'update' and is_gog(values.get('k2')) and gog_variant():
-        # v026: a GOG KOTOR II installs the release's GOG track (own game program patched, GOG patch files, no steam_api.dll)
+        # A GOG KOTOR II installs the release's GOG track (own game program patched, GOG patch files, no steam_api.dll)
         args.variant = gog_variant()
         args.packs.append(os.path.dirname(args.variant))
         args.manifest = engine.apply_variant(args.manifest, args.variant, args.dest)
@@ -1079,7 +1085,7 @@ def open_player_mods(root, dest):
 
 
 def keep_setup_copy(dest):
-    """v026: the launcher's Mods page runs `<install>/.kja-setup/KJA-Setup.exe mods ...`: keep this Setup there (frozen only)."""
+    """The launcher's Mods page runs `<install>/.kja-setup/KJA-Setup.exe mods...`: keep this Setup there (frozen only)."""
     if not getattr(sys, 'frozen', False):
         return
     try:
@@ -1093,7 +1099,7 @@ def keep_setup_copy(dest):
         print('Kept a copy of Setup for the launcher Mods page:', target)
     except OSError as error:
         print('Could not keep a Setup copy for the launcher Mods page:', error)
-    try:   # v026c: 7-Zip for .7z / .rar mods, so players need not install it
+    try:  # 7-Zip for .7z / .rar mods, so players need not install it
         source = tools_folder(); keep = os.path.join(dest, '.kja-setup', 'tools')
         for name in ('7z.exe', '7z.dll', 'License.txt'):
             src = os.path.join(source, name); dst = os.path.join(keep, name)
@@ -1110,8 +1116,7 @@ GAME_NAMES = (('game/', 'KOTOR II', 'k2', 'STAR WARS Knights of the Old Republic
 
 
 def explain_incomplete(values):
-    """v027c Dec 4 2026 (player report: install stopped at 392 failed objects, Repair repeated it): after an INCOMPLETE install, say
-    which game's own files did not match and how to put them back. Returns a short status line ('' when retail is not the cause)."""
+    """Returns a short status line ('' when retail is not the cause)."""
     reports = sorted((Path(values['dest']) / '.kja-setup-work').glob('REPORT_install_*.json'), key=lambda p: p.stat().st_mtime)
     try:
         failed = json.loads(reports[-1].read_text(encoding='utf-8')).get('failed') or {} if reports else {}

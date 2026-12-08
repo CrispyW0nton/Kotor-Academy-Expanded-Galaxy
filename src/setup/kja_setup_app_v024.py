@@ -1,4 +1,7 @@
-"""Kotor Academy Setup (beta): window front-end and command line for the direct engine; v019: Download and install; v020: kja-dl 0.4 download window lines; v021: engine v014 (KOTOR II originals without .modsync). v022: pack index refreshed when the release changes. v023: "Upscaled cutscenes" tick box; a missing upscaled-cutscene archive no longer stops the install (engine v015). v024: Install / Repair and Finish only refuse pack files from another release with a plain message."""
+"""Kotor Academy Setup (beta): window front-end and command line for the direct engine; Download and install; Kja-dl 0.4
+download window lines; Pack index refreshed when the release changes. 'Upscaled cutscenes' tick box; a missing
+upscaled-cutscene archive no longer stops the install. Install / Repair and Finish only refuse pack files from
+another release with a plain message."""
 import argparse, glob, json, os, queue, re, shutil, subprocess, sys, threading, time
 
 import kja_direct_setup_v015 as engine
@@ -157,7 +160,7 @@ def pack_folder():
     if os.path.isfile(flat):
         try:
             index = os.path.join(HERE, 'INDEX.json')
-            # v022: refresh the index when the release's pack index changed (a Setup folder from an earlier installer keeps
+            # Refresh the index when the release's pack index changed (a Setup folder from an earlier installer keeps
             # its old INDEX.json, which points at the old packs).
             if not os.path.isfile(index) or open(index, 'rb').read() != open(flat, 'rb').read():
                 shutil.copyfile(flat, index)
@@ -168,8 +171,9 @@ def pack_folder():
 
 
 def stale_packs():
-    """v024: KJA_PACK_*.zip files beside Setup whose size differs from this release's pack index (an earlier release's pack, or a
-    partial copy). Install / Repair reads packs without downloading, so such a file used to stop the install with a KeyError."""
+    """KJA_PACK_*.zip files beside Setup whose size differs from this release's pack index (an earlier release's pack,
+    or a partial copy). Install / Repair reads packs without downloading, so such a file used to stop the install
+    with a KeyError."""
     try:
         folder = pack_folder()
         parts = json.load(open(os.path.join(folder, 'INDEX.json'), encoding='utf-8')).get('parts') or {}

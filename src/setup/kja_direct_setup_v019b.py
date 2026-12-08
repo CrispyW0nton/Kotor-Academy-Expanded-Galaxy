@@ -1,23 +1,24 @@
-"""Kotor Academy direct Setup (engine v017 Dec 4 2026: a GOG variant may set version / candidate; files a variant replaces are always hashed. v016: GOG variant (X = patched own retail file); v015: optional upscaled cutscenes; v013: + C containers rebuilt from skeleton + parts, A/I slices).
+"""Kotor Academy direct Setup.
 
-Brings an install folder to the exact reference state described by a manifest. Every file comes from one of:
-  R  the player's own retail game folders (found by content hash)
-  M  a resource inside one of the player's retail game containers
-  A  a member of an original mod archive the player downloaded        (7-Zip / zip)
-  I  a member of an original Inno Setup installer the player downloaded (innoextract)
-  P  the Kotor Academy content pack
-  X  one of the player's own retail files with a variant's byte patches applied (GOG game program)
-  C  a container rebuilt from its skeleton (ours) + resources taken from any of the above
-Every written file is checked against its SHA-256. Re-running continues an interrupted install and repairs changed files.
+Brings an install folder to the exact reference state described by a manifest. Every file comes from one of.
+  R the player's own retail game folders (found by content hash)
+  M a resource inside one of the player's retail game containers
+  A a member of an original mod archive the player downloaded (7-Zip / zip)
+  I a member of an original Inno Setup installer the player downloaded (innoextract)
+  P the Kotor Academy content pack
+  X one of the player's own retail files with a variant's byte patches applied (GOG game program)
+  C a container rebuilt from its skeleton (ours) + resources taken from any of the above
+Every written file is checked against its SHA-256. Re-running continues an interrupted install and repairs changed
+files.
 
-  plan     report what is present / missing, write nothing
-  install  place every missing or wrong file (also: repair)
-  verify   hash every installed file against the manifest
+plan report what is present / missing, write nothing
+install place every missing or wrong file (also: repair)
+verify hash every installed file against the manifest
 """
-import argparse, ctypes, glob, gzip, hashlib, json, os, re, shutil, subprocess, sys, time, zipfile   # v019b: + ctypes
+import argparse, ctypes, glob, gzip, hashlib, json, os, re, shutil, subprocess, sys, time, zipfile  # + ctypes
 
 BLOCK = 8 << 20
-# v015: optional original archives -> the retail folder (inside the KOTOR II folder) that holds a same-name fallback.
+# Optional original archives -> the retail folder (inside the KOTOR II folder) that holds a same-name fallback.
 OPTIONAL_ORIGINALS = {'663f66ea05de510ab84c9afb66b00f5cee320d5f01a0436b8f24d9273d617cbe': 'Movies'}   # k2rs_30fps_1920x1080.7z
 JUNK = ('.ds_store',)
 
@@ -30,7 +31,8 @@ def lp(path):
 
 
 def shown(original):
-    """v018: a retail path as the player knows it (the build PC recorded some under its KOTORModSync copy, .modsync/checkpoints/)."""
+    """A retail path as the player knows it (the build PC recorded some under its KOTORModSync copy,
+    .modsync/checkpoints/)."""
     rel = original.replace(chr(92), '/')
     return rel[len('.modsync/checkpoints/'):] if rel.lower().startswith('.modsync/checkpoints/') else rel
 
@@ -99,8 +101,8 @@ class Relocator:
 
 
 def cluster_size(path):
-    """v019b: bytes per allocation unit of the drive. exFAT drives can use 1 MB units, so 169,000 small files take far more room
-    than their bytes."""
+    """Bytes per allocation unit of the drive. exFAT drives can use 1 MB units, so 169,000 small files take far more
+    room than their bytes."""
     if os.name != 'nt':
         return 4096
     root = os.path.splitdrive(os.path.abspath(path))[0] + '\\'
@@ -181,8 +183,8 @@ class Setup:
 
     def missing(self, deep=False):
         need = {}
-        # v017: files a GOG variant replaces are always hashed (a converted GOG DLL has the Steam build's size, so a size check
-        # would keep a Steam build on a GOG game program)
+        # Files a GOG variant replaces are always hashed (a converted GOG DLL has the Steam build's size, so a size
+        # check would keep a Steam build on a GOG game program)
         hashed = {rel.casefold() for rel in (self.m.get('variant') or {}).get('rows', [])}
         for index, (rel, size, sha) in enumerate(self.m['files'], 1):
             if not self.good(rel, sha, deep or rel.casefold() in hashed):
@@ -198,7 +200,8 @@ class Setup:
         return final, final + '.kjatmp'
 
     def swap(self, source, final):
-        # v019b: a file an antivirus scan, backup tool or indexer holds open for a moment (WinError 32) is retried for about 30 s.
+        # A file an antivirus scan, backup tool or indexer holds open for a moment (WinError 32) is retried for about
+        # 30 s.
         for attempt in range(16):
             try:
                 try:
@@ -333,7 +336,7 @@ class Setup:
         folders = [f for f in [self.args.k2, self.args.k1, self.args.ja, *self.args.retail] if f]
         say('Looking for', len(todo), 'retail files in', len(folders), 'game folders')
         found = self.find_by_hash(folders, {sha: self.size[sha] for sha in todo}, 'retail')
-        backup = self.from_backup({sha: self.size[sha] for sha in todo if sha not in found})   # v018
+        backup = self.from_backup({sha: self.size[sha] for sha in todo if sha not in found})
         for sha, rels in todo.items():
             if sha in backup:
                 if not self.args.dry and not self.place_bytes(sha, backup[sha], rels):
@@ -359,7 +362,7 @@ class Setup:
             if key not in checked:
                 checked[key], existing[key] = self.retail_path(apps.get(app), original, original_sha)
                 if checked[key] is None:
-                    checked[key] = self.backup_container(original, original_sha)   # v018
+                    checked[key] = self.backup_container(original, original_sha)
             if checked[key] is None:
                 changed.setdefault(key, []).append(sha)
                 continue
@@ -380,7 +383,6 @@ class Setup:
             say('Modified retail container', shown(original) + ':', sum(1 for s in shas if s not in self.failed), 'of', len(shas), 'objects found inside')
         say('Retail container members:', len(todo) - sum(1 for s in todo if s in self.failed), 'of', len(todo), 'objects ready')
 
-    # v018 Dec 4 2026: KOTORModSync keeps an untouched copy of the game in <game>/.modsync/last_good_backup.zip.
     def backup_zips(self):
         if getattr(self, '_backups', None) is None:
             self._backups = []
@@ -490,7 +492,7 @@ class Setup:
         return found
 
     def from_exe_patch(self, need):
-        """v016: X rows - the player's own retail file (by hash) + the variant's byte patches, checked by sha256."""
+        """X rows - the player's own retail file (by hash) + the variant's byte patches, checked by sha256."""
         todo = {sha: rels for sha, rels in need.items() if self.m['sources'][sha][0] == 'X'}
         if not todo:
             return
@@ -530,7 +532,7 @@ class Setup:
                         index.setdefault(sha, os.path.join(folder, part))
             except OSError:
                 pass
-        if self.m.get('variant'):   # v017: the GOG pack is downloaded beside the release packs; its objects are not in their INDEX.json
+        if self.m.get('variant'):  # The GOG pack is downloaded beside the release packs; its objects are not in their INDEX.json
             for folder in self.args.packs:
                 for part in sorted(glob.glob(os.path.join(folder, 'KJA_PACK_gog_*.zip'))):
                     try:
@@ -828,7 +830,7 @@ class Setup:
             '%.1f GB' % (sum(self.size[s] * len(r) for s, r in need.items()) / 1e9))
         if need and not self.args.dry:
             free = shutil.disk_usage(self.dest).free
-            unit = cluster_size(self.dest)   # v019b: every file takes whole allocation units
+            unit = cluster_size(self.dest)  # Every file takes whole allocation units
             wanted = sum(-(-self.size[s] // unit) * unit * len(r) for s, r in need.items()
                          if not (self.skip_optional and self.m['sources'][s][0] in ('A', 'I')
                                  and self.m['sources'][s][1] in OPTIONAL_ORIGINALS))
@@ -864,7 +866,7 @@ class Setup:
             '| failed objects', len(self.failed), '| missing originals', len(self.missing_originals))
         if not self.failed and not self.args.dry:
             shutil.rmtree(lp(self.store), ignore_errors=True)
-            shutil.rmtree(lp(self.work + '/backup'), ignore_errors=True)   # v018: containers taken from the KOTORModSync backup
+            shutil.rmtree(lp(self.work + '/backup'), ignore_errors=True)  # Containers taken from the KOTORModSync backup
             with open(lp(self.dest + '/KJA_INSTALL_STATE.json'), 'w') as f:
                 json.dump({'candidate': self.m['candidate'], 'manifest_sha256': sha_file(self.args.manifest),
                            'installed': time.strftime('%Y-%m-%dT%H:%M:%S'), 'files': len(self.m['files'])}, f, indent=1)
@@ -979,7 +981,8 @@ class Setup:
                 for rec in list(fp.get('resources', {}).values()) + list(fp.get('module_sources', [])) + [fp.get('chitin_key') or {}]:
                     target, when = rec.get('path'), rec.get('mtime_ns')
                     if target and isinstance(when, int):
-                        # v019: a file needs its recorded time only while one of its records has no sha256 (the check hashes the rest)
+                        # A file needs its recorded time only while one of its records has no sha256 (the check hashes
+                        # the rest)
                         key = os.path.abspath(target)
                         seen[key] = (when, rec.get('size'), (key in seen and seen[key][2]) or not rec.get('sha256'))
             for target, (when, size, need) in seen.items():
@@ -1104,7 +1107,7 @@ def main():
 
 
 def apply_variant(manifest, variant, dest):
-    """v016: write the GOG track's manifest (release manifest + variant) and return its path."""
+    """Write the GOG track's manifest (release manifest + variant) and return its path."""
     with gzip.open(manifest) as f:
         m = json.load(f)
     with open(variant, encoding='utf-8') as f:
@@ -1124,8 +1127,8 @@ def apply_variant(manifest, variant, dest):
     m['exe_patches'] = v.get('exe_patches', {})
     m['release_index'] = v['release_index']
     m['variant'] = {'name': 'gog', 'base_release_index': v['base_release_index'], 'file_sha256': sha_file(variant),
-                    'rows': sorted(row[0] for row in rows.values())}   # v017: these files are always hashed
-    for key in ('version', 'candidate'):   # v017: a GOG track can carry a newer release than the installer manifest
+                    'rows': sorted(row[0] for row in rows.values())}  # These files are always hashed
+    for key in ('version', 'candidate'):  # A GOG track can carry a newer release than the installer manifest
         if v.get(key):
             m[key] = v[key]
     out = os.path.abspath(dest) + '/.kja-setup-work/manifest_variant.json.gz'

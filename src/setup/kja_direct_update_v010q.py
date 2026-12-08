@@ -1,7 +1,7 @@
-"""Kotor Academy direct Setup (updater v010: engine v015; files that use the original cutscenes on purpose stay as they are): apply a signed update offer staged by the launcher (launcher-upgrade)."""
+"""Kotor Academy direct Setup: apply a signed update offer staged by the launcher (launcher-upgrade)."""
 import argparse, base64, gzip, hashlib, hmac, json, os, re, shutil, subprocess, sys, time
 
-import kja_direct_setup_v015q as engine  # v010q Dec 5 2026: v015q = v015p + Setup's record before the launch check; Setup v30 (Dec 4 2026): v015 + Defender time-stamp fix (= backend src_v011 engine)
+import kja_direct_setup_v015q as engine
 
 UPDATE, SIG = 'update-manifest-v2.json', 'update-manifest-v2.sig'
 INDEX, RECIPE = 'release.json', 'chunk-recipe-v2.json'

@@ -1,4 +1,4 @@
-"""Kotor Academy direct Setup (updater v010: engine v015; files that use the original cutscenes on purpose stay as they are): apply a signed update offer staged by the launcher (launcher-upgrade)."""
+"""Kotor Academy direct Setup: apply a signed update offer staged by the launcher (launcher-upgrade)."""
 import argparse, base64, gzip, hashlib, hmac, json, os, re, shutil, subprocess, sys, time
 
 import kja_direct_setup_v015 as engine
