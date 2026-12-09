@@ -4,7 +4,7 @@
 choices, companions, world and dice rolls of both games, and runs the fight on a hidden Jedi Academy runtime: lightsaber duels
 with real exchanges, acrobatics, Force powers you control, first-person blasters and a rebuilt character creator.
 
-> Status: beta (v0.2.25). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
+> Status: beta (v0.2.29). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
 
 ## How to install
 
@@ -34,7 +34,7 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   launcher cannot shrink it there. Setup (v33 and newer) checks the drive's block size and says how much room it needs. An NTFS drive is best.
 
 **2. Install**
-- Download **`KJA-Setup.exe`** (41.7 MB) from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.25) into an empty folder, not the `KJA-Setup.exe` attached to a game release (beta-v0.2.x): that one is only the launcher's update helper and cannot install the game. A folder such as `D:\KJA_Setup` works; run it there. Setup keeps itself current: each time it starts, it checks the release and replaces itself with a newer Setup if there is one. A Setup downloaded before December 4, 2026 (v024 or older) cannot do this: download it once more. This installer installs v0.2.25.
+- Download **`KJA-Setup.exe`** (41.7 MB) from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.25) into an empty folder, not the `KJA-Setup.exe` attached to a game release (beta-v0.2.x): that one is only the launcher's update helper and cannot install the game. A folder such as `D:\KJA_Setup` works; run it there. Setup keeps itself current: each time it starts, it checks the release and replaces itself with a newer Setup if there is one. A Setup downloaded before December 4, 2026 (v024 or older) cannot do this: download it once more. This installer installs v0.2.25; the launcher then updates it to the current release (v0.2.29), one update each time you open it (see **3. Updates**).
 - Check the folders it found. Set **Install Kotor Academy to** to a short path without spaces, for example `D:\KotorAcademy`.
   If an install stopped part-way, just run Setup again: it opens the same install folder and places only the files still missing.
 - **Install: Full / Lite** (Setup v36 and newer): **Lite** leaves out the HD cutscenes (it unticks **Upscaled cutscenes**); **Full** ticks it again.
@@ -45,8 +45,10 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 - **KOTOR I mods...** lists the KOTOR I community mods. Untick the ones you don't want; a mod that needs another one goes off with it.
   They are not installed automatically yet; your choice is kept with the install for when they are.
 - Press **Download and install**. Setup downloads the Kotor Academy files and every mod archive from its author's own page and checks
-  each file. A download window opens as soon as the first file needs a click, while the other downloads carry on: sign in to Nexus Mods
-  there (a free account is fine) and press **Slow download** for each Nexus file (22 files); one more file needs one click. Interrupted? Run Setup again; it continues. **Install / Repair** uses only the files already next to Setup: if one is from an earlier release, Setup says so; press **Download and install** to replace it.
+  each file. Most of the 192 mod archives download by themselves (Deadly Stream, Mega, GitHub, Dropbox and the files on our release).
+  23 still need your click, because those sites need a person to start the download: a download window opens as soon as the
+  first one is due, while the other downloads carry on. Sign in to Nexus Mods there (a free account is fine) and press **Slow download**
+  for each Nexus file (22 files); the last one, on GameFront, needs one click. Interrupted? Run Setup again; it continues. **Install / Repair** uses only the files already next to Setup: if one is from an earlier release, Setup says so; press **Download and install** to replace it.
 - When Setup says **READY TO PLAY**, start the game with the **Kotor Academy** shortcut.
 - If Setup cannot make the shortcut, Setup v37 and newer say so and finish anyway. Start the game with
   `game\.kja\runtime\launcher\KotorAcademyExpandedGalaxy.exe` in your install folder (double-click it). Setup v36 could
