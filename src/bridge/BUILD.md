@@ -4,10 +4,10 @@ The bridge is Kotor Academy's own code (GPL-2.0-or-later with the exception in `
 engine (`swkotor2.exe`, 32-bit) of each campaign and connects it to the Jedi Academy runtime: real-time combat, the launcher hand-off,
 first person, space combat, the in-game console and the rest of the gameplay systems.
 
-| Shipped file | Built from | SHA256 of the shipped file (v0.2.26) |
+| Shipped file | Built from | SHA256 of the shipped file (v0.2.27) |
 |---|---|---|
-| `game/patches/kja-bridge-k2.dll` (KOTOR II campaign) | `k2/` | `4b6fbbe0bcf2f9f3b3d393075faf4a59cf21b1bee98f07d30efd05ef60fa13b7` |
-| `k1game/patches/kja-bridge-k2.dll` (KOTOR I campaign) | `k1/` | `698ac2e30d08e379e4ea309a614ad16dd3457239efe79ba2f3e15ebce0229d79` |
+| `game/patches/kja-bridge-k2.dll` (KOTOR II campaign) | `k2/` | `07df558e171a6cd3a36e8f57d9320413f8c0fec053df0f38dd11d2d1352049a1` |
+| `k1game/patches/kja-bridge-k2.dll` (KOTOR I campaign) | `k1/` | `554b1e94074f59a93e594ad872958fd36333720d5dea2400d2fa05d5a0ad2ec1` |
 
 ## Layout
 
@@ -34,7 +34,7 @@ the way it was spelled when the shipped files were built; the spelling is part o
 
 ## Reproducibility
 
-Both campaigns were rebuilt from this folder with the toolchain above and compared with the shipped v0.2.26 files: `.text`,
+Both campaigns were rebuilt from this folder with the toolchain above and compared with the shipped v0.2.27 files: `.text`,
 `.data` and `.reloc` are identical, and `.rdata` differs only in the four bytes of the link timestamp. Comments were trimmed
 and the code was reformatted for publication; no code changed.
 

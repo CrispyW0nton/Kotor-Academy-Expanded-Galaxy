@@ -48,7 +48,8 @@ inline constexpr bool protected_identity(std::string_view identity) {
            starts(identity, "darthnihilus") || starts(identity, "n_darthnihilus") || starts(identity, "traya") ||
            starts(identity, "darthtraya") || starts(identity, "n_darthtraya") || starts(identity, "atris") ||
            starts(identity, "p_atris") || starts(identity, "n_atris") || starts(identity, "kreia") ||
-           starts(identity, "p_kreia") || starts(identity, "n_kreia");
+           starts(identity, "p_kreia") || starts(identity, "n_kreia") ||
+           starts(identity, "c_turret"); // Turrets play their native death (no ragdoll / dismemberment)
 }
 inline constexpr bool enabled(unsigned mask, Family value) {
     return mask <= familyMask && (mask & value) != 0;

@@ -168,7 +168,7 @@ struct SlotRt {uint32_t jump_logs=0,missing=0;
         uintptr_t gob=0;
         bool forward=false;
     } droidslam50;
-    char appearance_label[128]{};kja_vec3 native_last_feet{};uint64_t native_moved_until=0;
+    char appearance_label[128]{};kja_vec3 native_last_feet{};uint64_t native_moved_until=0;bool t62_pin=false;kja_vec3 t62_feet{};  
     uint32_t slot_cm=0;uint8_t party_bits=0;
     uint64_t follow_log_ms=0;uint32_t follow_log_suppressed=0,follow_logged_cm=0;bool follow_pending=false;
     int pose_trace_key=-3;uint32_t pose_trace_lines=0; // Last logged NPC pose edge + lines this grant
@@ -1563,7 +1563,7 @@ struct Runtime {
                 formation,r.slot_cm,unsigned(r.party_bits&kja_follow::PARTY_INDEX_MASK),int((r.party_bits&kja_follow::PARTY_MIRROR)!=0));comp55_source(id,tag,profile,p.name);}
         if(summon50&&log)log("SABERSUMMON50 offer id=%08x gen=%u epoch=%u slot=%d npc=%s style=%u leader_level=%u",
             id,g.generation,g.owner_epoch,i,g.npc_type,g.saber_style,nf.player_level);
-        r.native_last_feet=f.feet;r.feet=f.feet;r.yaw=f.yaw;r.hp.update(f.hp,0,f.last_damager);
+        r.native_last_feet=f.feet;r.feet=f.feet;r.yaw=f.yaw;r.hp.update(f.hp,0,f.last_damager);r.t62_pin=kind07==kja_eai06::Turret;r.t62_feet=f.feet; /* Kind Turret keeps its grant feet, JA gives yaw only */
         // This is an offer. Native actions run until the exact JA actor replies ACTIVE.
         const uintptr_t c=nat::creature(id);
         r.identity02=c;
@@ -1726,7 +1726,7 @@ struct Runtime {
                     // Legacy peers and actors keep the DROIDMELEE01 endpoint guard.
                     if(!(st->flags&KJA_NPC_S_CREATUREHULL50))
                         kja_dm01_k2::rt.clamp(i,owner.slot[i].object_id,owner.slot[i].owner_epoch,r.appearance_label,kja_companion::ally(r.grant),r.feet,nf,combat_context,player);
-                    kja_groundclip13q::clamp(owner.slot[i].object_id,nf,"status_pose_switch");
+                    if(r.t62_pin)nf=r.t62_feet;   kja_groundclip13q::clamp(owner.slot[i].object_id,nf,"status_pose_switch");
                     if(!pushdist_transport||pushdist_transport(owner.slot[i].object_id,nf,(st->flags&KJA_NPC_S_GROUND)!=0,st->yaw)){r.feet=nf;r.yaw=st->yaw;r.have_transform=true;}}
                 else if(fin&&log&&r.jump_logs<8){++r.jump_logs;log("ENEMY01 slot=%d ja transform rejected jump=%.2fm ja=(%.2f,%.2f,%.2f) k2=(%.2f,%.2f,%.2f)",i,
                     std::sqrt(jx*jx+jy*jy+jz*jz),st->feet.x,st->feet.y,st->feet.z,r.feet.x,r.feet.y,r.feet.z);}}
