@@ -68,6 +68,7 @@ double fpweap02_arm_length(int side) {
     return kja_pose::length(m->entries[l.b].bind.p - m->entries[l.a].bind.p) +
            kja_pose::length(m->entries[l.e].bind.p - m->entries[l.b].bind.p);
 }
+#include "fp_ads_native_v001.inl" // FP sight look-through, [fp_ads] enabled (default 0)
 void fpweap02_report(bool gate) {
     const auto& rt = fpweap02;
     const int st = int(rt.pres.state()), fam = int(rt.pres.shown.family);
@@ -426,6 +427,7 @@ bool fpweap02_arms(const kja_ja_block& paired, uint32_t render_frame, kja_pose::
     fp327::timed(fp327::body_clip, [&] {
         return fpbodyanim01_apply(world);
     }); // FPBODYANIM: after saved contacts, before current-pose muzzle sampling
+    fpads57::apply(world, render_frame, paired.frame);
     ++fpweap02_overrides;
     return true; // FPANIM02 FPGRIP01 + FPHUMAN
 }
@@ -466,6 +468,7 @@ bool fpweap02_converge(const kja_vfx_event& e, const kja_vec3& muzzle, kja_vec3&
 // hand-local barrel axis once per weapon object. At most 40 failed hook lookups per object; waiting for a still hand is
 // not a failure. No effect until measured (the hand keeps JA's rotation meanwhile).
 void fpweap02_measure() {
+    fpads57::measure();
     if (fpweap02.cfg.enabled && fpv01_render) fpgrip01_track(); // FPANIM02 FPGRIP01: model resref per weapon object
     if (!fpweap02.cfg.enabled || !fpv01_render || !root_gob || pose_stream.cache.gob != root_gob) return;
     if (!pose_stream.state || (strcmp(pose_stream.state, "written") && strcmp(pose_stream.state, "blended"))) {
@@ -549,6 +552,7 @@ double fpweap02_number(const wchar_t* ini, const wchar_t* key, double def, doubl
     return end != s.c_str() && std::isfinite(v) ? std::clamp(v, lo, hi) : def;
 }
 void fpweap02_configure(const wchar_t* ini) {
+    fpads57::configure(ini);
     using kja_fpweap02::Family;
     auto& c = fpweap02.cfg;
     c = kja_fpweap02::Config{};

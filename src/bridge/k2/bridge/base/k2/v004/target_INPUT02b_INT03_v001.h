@@ -239,8 +239,18 @@ inline kja_hud02::Key grenade_choose(const kja_ja_block& j) {
     int best = -1;
     for (int i = 0; i < L.n; ++i) {
         const auto& c = L.c[i];
-        if (c.kind != Kind::creature || !c.hostile || cone_offset(aim, c, gc) < 0) continue;
+        if (c.kind != Kind::creature || !c.hostile) continue;
         const auto creature = kja_cb_native::creature(n.srv, c.id);
+        if (cone_offset(aim, c, gc) < 0) { // A listed tall body (AC-PT walker) is also tested up its height
+            const float th = kja_tall57::height(creature);
+            bool in = false;
+            for (int s = 1; th > 0.f && s <= 4 && !in; ++s) {
+                Candidate u = c;
+                u.pos[2] += th * float(s) / 4.f - gc.lift_m;
+                in = cone_offset(aim, u, gc) >= 0;
+            }
+            if (!in) continue;
+        }
         if (!creature || kja_cb_native::hp(creature) <= 0 || !kja_cb_native::is_enemy(n.srv, c.id, n.pid)) continue;
         if (best >= 0 && (c.dist > L.c[best].dist || (c.dist == L.c[best].dist && c.id > L.c[best].id))) continue;
         if (visible(n, L.obj[i])) best = i;

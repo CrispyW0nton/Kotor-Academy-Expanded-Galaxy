@@ -117,6 +117,16 @@ inline bool hold_edge(bool real, bool attack) {
     }
     return hold_synthetic && held.active;
 }
+// One quick-slot Force press (QUICKSLOT01 -> quick_request), fired by the next tick as an F-path cast.
+struct QuickCast {
+    uint32_t spell = ~0u, player = 0, area = 0;
+    uint64_t at = 0;
+};
+inline QuickCast quick;
+inline bool quick_enabled = true;
+inline bool quick_due(uint32_t pid, uint32_t aid) {
+    return quick.spell != ~0u && quick.player == pid && quick.area == aid && GetTickCount64() - quick.at <= 500;
+}
 inline bool native_yielding() {
     return busy_ms && !faulted;
 }
@@ -577,6 +587,16 @@ inline void forcefix02_trace(const kja_forcefix02::WardEvent& event) {
     if (forcefix02_visual) forcefix02_visual(event);
     if (forcefix03_visual) forcefix03_visual(event);
 }
+// Accept only a power this F path knows (else K2's own click runs, as before).
+inline bool quick_request(uint32_t spell) {
+    if (!quick_enabled || faulted || !player || spell >= 0xFFFu) return false;
+    Entry e;
+    if (!inspect(spell, 0x7f000000u, true, e)) return false;
+    if (e.from_item || e.refusal == kja_input02::Refusal::unknown || e.refusal == kja_input02::Refusal::context)
+        return false;
+    quick = QuickCast{spell, player, area, GetTickCount64()};
+    return true;
+}
 inline void tick(bool on, bool pause, uint32_t pid, uint32_t aid, uint32_t total, bool cast_edge, uint32_t target,
                  bool forcefix02_down = false, bool forcefix04_action = false, void (*observe_resume)(void*) = nullptr,
                  void* observe_context = nullptr) {
@@ -715,7 +735,23 @@ inline void tick(bool on, bool pause, uint32_t pid, uint32_t aid, uint32_t total
             target = held.target;
     } else if (cast_edge && held.active && (held.key != wheel.selected || held.target != target || held.epoch != epoch))
         hold_end("cancelled", "new_press", ms);
-    if (!inspect(wheel.selected, target, on, shown)) {
+    const bool quick_fire = quick_due(pid, aid) && !hold_fire; // A quick-slot power replaces the wheel pick this tick
+    const uint32_t quick_spell = quick.spell;
+    quick.spell = ~0u;
+    if (quick_fire) {
+        cast_edge = true;
+        if (cone_total) {
+            cone_rank = 0;
+            for (uint32_t i = 0; i < cone_total; ++i)
+                if (eligible(quick_spell, cone_ids[i])) {
+                    cone_rank = i + 1;
+                    break;
+                }
+            target = cone_ids[cone_rank ? cone_rank - 1 : 0];
+        }
+        KJA_THROW_LOG("QUICKLIVE60 quick-slot cast spell=%u target=%08x route=f_path", quick_spell, target);
+    }
+    if (!inspect(quick_fire ? quick_spell : wheel.selected, target, on, shown)) {
         ward.stop();
         faulted = true;
         KJA_THROW_LOG("INPUT02 fault where=cast_check");
@@ -768,7 +804,11 @@ inline void tick(bool on, bool pause, uint32_t pid, uint32_t aid, uint32_t total
     // A real F press during a duel exchange is held (newest press only) and fired through the freed-hold edge when the
     // exchange ends; dropped when older than duelfx01_duration_ms + duel13n2_replay_ms. Nothing is dispatched during
     // the exchange.
-    if (cast_edge && !hold_fire && duelfx02_buffer_cast()) {
+    if (quick_fire && cast_edge && duelfx02_buffer_cast()) {
+        cast_edge = false; // Never buffered under the wheel pick
+        KJA_THROW_LOG("QUICKLIVE60 quick-slot cast spell=%u dropped: duel exchange", quick_spell);
+    }
+    if (cast_edge && !hold_fire && !quick_fire && duelfx02_buffer_cast()) {
         held = HeldCast{true, wheel.selected, target, epoch, ms, ms + duelfx02_buffer_window_ms()};
         duel_hold = true;
         cast_edge = false;
@@ -787,7 +827,8 @@ inline void tick(bool on, bool pause, uint32_t pid, uint32_t aid, uint32_t total
                 ? std::max(cast_hold_ms, uint32_t(kja_throwfix02::flight_ms))
                 : cast_hold_ms;
         const bool hold_now = !accepted && hold_duration && shown.refusal == kja_input02::Refusal::busy &&
-                              !shown.from_item && (!hold_fire || GetTickCount64() < held.until);
+                              !shown.from_item && (!hold_fire || GetTickCount64() < held.until) &&
+                              !quick_fire; // No hold under the wheel pick
         if (hold_fire && !hold_now)
             hold_end(accepted ? "fired" : "dropped", accepted ? "freed" : kja_input02::reason(shown.refusal), ms);
         else if (!hold_fire && held.active && !hold_now)

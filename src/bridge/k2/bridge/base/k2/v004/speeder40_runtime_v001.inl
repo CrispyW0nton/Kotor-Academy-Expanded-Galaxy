@@ -148,9 +148,76 @@ inline int parse_floats(
 namespace walker57j {
 inline void configure(const wchar_t* ini);
 }
+// (REWORK57 step F, patch_speeder57c_v001 docstring): the speeder's Classic profile.
+namespace speeder57c {
+struct Prof {
+    float rest_s = 5.f, blaster_damage = .35f, blaster_points = .15f, repeater_points = .45f;
+    int seek_count = 4, sweep_count = 8, turbo_count = 7;
+};
+inline Prof jka, cl;
+inline bool on = true, captured = false, applied = false;
+inline Prof read_cfg() {
+    Prof p;
+    p.rest_s = cfg.rest_s;
+    p.blaster_damage = cfg.blaster_damage;
+    p.blaster_points = cfg.blaster_points;
+    p.repeater_points = cfg.repeater_points;
+    p.seek_count = cfg.seek_count;
+    p.sweep_count = cfg.sweep_count;
+    p.turbo_count = cfg.turbo_count;
+    return p;
+}
+inline void write_cfg(const Prof& p) {
+    cfg.rest_s = p.rest_s;
+    cfg.blaster_damage = p.blaster_damage;
+    cfg.blaster_points = p.blaster_points;
+    cfg.repeater_points = p.repeater_points;
+    cfg.seek_count = p.seek_count;
+    cfg.sweep_count = p.sweep_count;
+    cfg.turbo_count = p.turbo_count;
+}
+inline void reset(const wchar_t* ini) {
+    auto f = [&](const wchar_t* k, float d, float lo, float hi) {
+        wchar_t b[32]{}, dd[32]{};
+        swprintf_s(dd, L"%g", double(d));
+        GetPrivateProfileStringW(L"speeder40", k, dd, b, 32, ini);
+        const float v = float(_wtof(b));
+        return std::isfinite(v) ? std::clamp(v, lo, hi) : d;
+    };
+    on = GetPrivateProfileIntW(L"speeder40", L"classic_profile", 1, ini) != 0;
+    captured = false;
+    applied = false;
+    cl.rest_s = f(L"classic_rest_s", 10.f, 0.f, 30.f);
+    cl.seek_count = int(f(L"classic_seek_count", 2.f, 1.f, 8.f));
+    cl.sweep_count = int(f(L"classic_sweep_count", 4.f, 1.f, 12.f));
+    cl.turbo_count = int(f(L"classic_turbo_count", 5.f, 1.f, 16.f));
+    cl.blaster_damage = f(L"classic_blaster_damage", .6f, 0.f, 1.f);
+    cl.blaster_points = f(L"classic_blaster_points", .35f, 0.f, 10.f);
+    cl.repeater_points = f(L"classic_repeater_points", .7f, 0.f, 10.f);
+    log("SPEEDER57C config on=%d classic: rest_s=%.1f seek=%d sweep=%d turbo=%d blaster_damage=%.2f points=%.2f/%.2f",
+        int(on), double(cl.rest_s), cl.seek_count, cl.sweep_count, cl.turbo_count, double(cl.blaster_damage),
+        double(cl.blaster_points), double(cl.repeater_points));
+}
+inline void apply() {
+    if (!captured) {
+        jka = read_cfg();
+        captured = true;
+        applied = false;
+    }
+    const bool classic = on && kja::galaxy_travel204::classic355 && kja::galaxy_travel204::classic355();
+    if (classic == applied) return;
+    const Prof& p = classic ? cl : jka;
+    write_cfg(p);
+    applied = classic;
+    log("SPEEDER57C classic profile %s rest_s=%.1f seek=%d sweep=%d turbo=%d blaster_damage=%.2f points=%.2f/%.2f",
+        classic ? "on" : "off", double(p.rest_s), p.seek_count, p.sweep_count, p.turbo_count, double(p.blaster_damage),
+        double(p.blaster_points), double(p.repeater_points));
+}
+} // namespace speeder57c
 void configure(const wchar_t* ini) {
     walker57j::configure(ini); // [walker57] jka_* keys
     cfg = Config{};
+    speeder57c::reset(ini); // Classic values; the loaded (JKA) values are captured at the first tick
     cfg.enabled = GetPrivateProfileIntW(L"speeder40", L"enabled", 1, ini) != 0;
     cfg.trace = GetPrivateProfileIntW(L"speeder40", L"trace", 1, ini) != 0;
     wchar_t buf[256]{};
@@ -1310,13 +1377,21 @@ inline bool read_effect(uintptr_t object, uintptr_t effect, uint32_t& target, ui
 // Nothing in here calls into the game any more except the damage handler itself, and nothing is written to the effect
 // after that handler has returned (its caller owns the effect from then on). The spark and clang of a glancing hit are
 // asked for here and played from the next tick. "Wrist rockets and heavy repeating blasters and power shots should be
-// its weaknesses, as well as force pull, saber throw, force lightning and force hurl".
+// its weaknesses, as well as force pull, saber throw, force lightning and force hurl". The 233tel walker shares this
+// gate (walker_hit, defined after namespace walker57j).
+inline uint32_t ward_scan_ms = 0;
+inline unsigned walker_logs = 0;
+inline int walker_hit(kja_throw_trace::Apply original, uintptr_t self, uintptr_t object, uintptr_t effect, int loading,
+                      uint32_t target, uint32_t creator, uint32_t spell, int* ints, uint32_t n);
 inline int ward(kja_throw_trace::Apply original, uintptr_t self, uintptr_t object, uintptr_t effect, int loading) {
     uint32_t target = 0, creator = 0, spell = 0xffffffffu, n = 0;
     int* ints = nullptr;
-    if (!kja_speeder40_state::id || !read_effect(object, effect, target, creator, spell, ints, n) ||
-        target != kja_speeder40_state::id)
+    if ((!kja_speeder40_state::id && !walker_balance::walker.id) ||
+        !read_effect(object, effect, target, creator, spell, ints, n))
         return pass(original, self, object, effect, loading);
+    if (target == walker_balance::walker.id && target)
+        return walker_hit(original, self, object, effect, loading, target, creator, spell, ints, n);
+    if (target != kja_speeder40_state::id) return pass(original, self, object, effect, loading);
     int mask = 0, total = -1;
     __try {
         if (ints && n > 17) mask = ints[17];
@@ -2564,10 +2639,17 @@ namespace walker57j {
 struct WalkCfg {
     bool on = true, trace = true;
     char tag[33] = "kja_acpt_walker", module[17] = "233tel", rocket[17] = "W_rokplasma", aimed[17] = "W_rokconc";
-    int bolts = 5, bolt_damage = 12, rocket_direct = 30, rocket_splash = 15;
-    float gap = .28f, burst_min = 3.5f, burst_max = 5.f, salvo_min = 10.f, salvo_max = 14.f, range_m = 40.f,
-          splash_m = 3.5f, spread_m = 2.f;
-    V front = mk(-.02f, 1.56f, 3.47f), right = mk(.93f, 1.29f, 4.11f), pod = mk(-.77f, -.31f, 4.21f);
+    int bolts = 4, bolt_damage = 9, rocket_direct = 26, rocket_splash = 10, salvo_lo = 1,
+        salvo_hi = 2; // Rockets per salvo
+    float gap = .28f, burst_min = 5.5f, burst_max = 7.f, salvo_min = 32.f, salvo_max = 42.f, range_m = 40.f,
+          splash_m = 2.5f, spread_m = 2.f, rocket_mult = 4.f;
+    bool stomp = true;
+    int stomp_damage = 18;
+    float stomp_start_m = 3.2f, stomp_radius_m = 2.2f, stomp_cd_lo = 8.f, stomp_cd_hi = 11.f;
+    bool classic_on = true;
+    int cstomp_damage = 15;
+    float classic_window_s = 4.f;
+    V front = mk(-.02f, 1.56f, 3.47f), right = mk(-.001f, 1.908f, 3.319f), pod = mk(-.77f, -.31f, 4.21f);
 }; // hooks handconjure / rhand / lhand (WALKER57 HANDOFF_v001)
 inline WalkCfg wc;
 struct WalkRun {
@@ -2577,14 +2659,65 @@ struct WalkRun {
     uint32_t seed = 12345u, last_ms = 0;
     bool hostile_seen = false;
     Shot shots[16]{};
+    bool frozen = false;
+    unsigned freezes = 0;
+    int salvo_n = 0;
+    float stomp_cd = 4.f, stomp_t = -1.f;
+    int stomp_side = 0;
+    bool stomp_hit = false, stomp_played = false;
+    unsigned stomps = 0;
+    kja_droid_native::Clip stomp_clip{};
+    bool classic = false;
+    int style = -1;
+    float rocket_win = -1.f, rocket_wait = 15.f;
+    bool opening_burst = true, recover_when_clear = false;
+    float recovery = 0.f;
 };
 inline WalkRun wk;
 inline bool fault = false;
+// The walker death scene (own watcher, both modes; see tick).
+struct DieCfg {
+    bool on = true;
+    int va = 3005, vb = 4035, vc = 6002;
+    char s1[17] = "mgs_sith_expl2", s2[17] = "cs_conduitexpl", scream[17] = "n_calonord_dead"; // Scream default
+    char ma[17] = "kja_wboom", mb[17] = "kja_wburn", rider[17] = "kja_wgib";
+    unsigned ma_ms = 7000, mb_ms = 30000, rider_ms = 3000;
+    char rdebris[8][17]{};
+    int rdebris_n = 0;
+    float rz = 2.4f, rdrop = 1.f; // BHKIT57 models
+    char debris[8][17]{};
+    int debris_n = 0;
+    unsigned debris_ms = 900;
+};
+inline DieCfg dc;
+struct DieRun {
+    uint32_t id = 0, area = 0, fired = 0;
+    V feet{};
+    float yaw = 0.f;
+    uint64_t t0 = 0, scan = 0;
+    int stage = -1;
+    unsigned lines = 0;
+};
+inline DieRun ds;
+struct DiePiece {
+    uint32_t vid = 0;
+    V p{}, v{};
+    float life = 0.f, floor = 0.f;
+    bool rest = false;
+}; // Debris moved by us every frame
+inline DiePiece dp[16];
+inline uint64_t dp_last = 0;
+inline char wfire63[17] = "kja_ws63fire"; // Walker bolt sound ([walker57] fire_sound)
 inline float rnd(float a, float b) {
     wk.seed = wk.seed * 1664525u + 1013904223u;
     return a + (b - a) * float((wk.seed >> 8) & 0xffffu) / 65535.f;
 }
 inline void configure(const wchar_t* ini) {
+    walker_balance::weapon_log = [](walker_balance::Family family, uint32_t actor, uint32_t base, int before, int after,
+                                    float scale) {
+        log("WALKER57J hit boosted mode=jka kind=%s creator=%08x base=%u total=%d->%d x%.1f",
+            walker_balance::name(family), actor, base, before, after, double(scale));
+    };
     auto num = [&](const wchar_t* k, float d, float lo, float hi) {
         wchar_t b[32]{}, dd[32]{};
         swprintf_s(dd, L"%g", double(d));
@@ -2600,20 +2733,114 @@ inline void configure(const wchar_t* ini) {
         out[j] = 0;
     };
     wc.on = GetPrivateProfileIntW(L"walker57", L"jka_attacks", 0, ini) != 0; // (v0.2.25): code default off
-    wc.bolts = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"jka_bolts", 5, ini)), 1, 12);
-    wc.bolt_damage = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"jka_bolt_damage", 12, ini)), 1, 255);
-    wc.rocket_direct = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"jka_rocket_direct", 30, ini)), 1, 255);
-    wc.rocket_splash = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"jka_rocket_splash", 15, ini)), 1, 255);
+    wc.bolts = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"jka_bolts", 4, ini)), 1, 12);
+    wc.bolt_damage = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"jka_bolt_damage", 9, ini)), 1, 255);
+    wc.rocket_direct = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"jka_rocket_direct", 26, ini)), 1, 255);
+    wc.rocket_splash = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"jka_rocket_splash", 10, ini)), 1, 255);
     wc.gap = num(L"jka_bolt_gap_s", .28f, .08f, 1.f);
     wc.range_m = num(L"jka_range_m", 40.f, 5.f, 80.f);
-    wc.splash_m = num(L"jka_splash_m", 3.5f, .5f, 8.f);
-    wc.burst_min = num(L"jka_burst_min_s", 3.5f, 1.f, 30.f);
-    wc.burst_max = std::max(wc.burst_min, num(L"jka_burst_max_s", 5.f, 1.f, 30.f));
-    wc.salvo_min = num(L"jka_salvo_min_s", 10.f, 3.f, 60.f);
-    wc.salvo_max = std::max(wc.salvo_min, num(L"jka_salvo_max_s", 14.f, 3.f, 60.f));
+    wc.splash_m = num(L"jka_splash_m", 2.5f, .5f, 8.f);
+    wc.burst_min = num(L"jka_burst_min_s", 5.5f, 1.f, 30.f);
+    wc.burst_max = std::max(wc.burst_min, num(L"jka_burst_max_s", 7.f, 1.f, 30.f));
+    wc.salvo_min = num(L"jka_salvo_min_s", 32.f, 3.f, 60.f);
+    wc.salvo_max = std::max(wc.salvo_min, num(L"jka_salvo_max_s", 42.f, 3.f, 60.f));
+    wc.salvo_lo = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"jka_salvo_rockets_min", 1, ini)), 1, 3);
+    wc.salvo_hi = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"jka_salvo_rockets_max", 2, ini)), wc.salvo_lo, 3);
+    wc.rocket_mult = num(L"rocket_mult", 4.f, 1.f, 10.f);
+    walker_balance::walker = {};
+    walker_balance::classic_deliveries.clear();
+    ward_scan_ms = 0;
+    log("WALKER57J config v004 rocket_mult=%.1f (CALOKIT01 rocket hits on the walker, both modes; 1 = off)",
+        double(wc.rocket_mult));
+    wc.stomp = GetPrivateProfileIntW(L"walker57", L"stomp", 1, ini) != 0;
+    wc.stomp_damage = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"stomp_damage", 18, ini)), 1, 200);
+    wc.stomp_start_m = num(L"stomp_start_m", 3.2f, 1.f, 8.f);
+    wc.stomp_radius_m = num(L"stomp_radius_m", 2.2f, .5f, 6.f);
+    wc.stomp_cd_lo = num(L"stomp_every_min_s", 8.f, 1.f, 60.f);
+    wc.stomp_cd_hi = std::max(wc.stomp_cd_lo, num(L"stomp_every_max_s", 11.f, 1.f, 60.f));
+    log("WALKER57J config v005 stomp=%d damage=%d start_m=%.1f radius_m=%.1f every=%.0f-%.0f s (JKA mode; c_kjaacpt v008 g0a1 right / g0a2 left foot, hit at 0.93 s)",
+        int(wc.stomp), wc.stomp_damage, double(wc.stomp_start_m), double(wc.stomp_radius_m), double(wc.stomp_cd_lo),
+        double(wc.stomp_cd_hi));
+    wc.classic_on = GetPrivateProfileIntW(L"walker57", L"classic", 1, ini) != 0;
+    wc.cstomp_damage = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"classic_stomp_damage", 15, ini)), 1, 200);
+    wc.classic_window_s = num(L"classic_rocket_window_s", 4.f, 1.f, 20.f);
+    log("WALKER57J config v006 classic=%d stomp_damage=%d (Reflex DC 10+HD/2: half, no knockdown) rocket_window=%.0f s every %.0f-%.0f s (native AI style 4); native style 0 otherwise",
+        int(wc.classic_on), wc.cstomp_damage, double(wc.classic_window_s), double(wc.salvo_min), double(wc.salvo_max));
     txt(L"jka_rocket_model", L"W_rokplasma", wc.rocket);
     txt(L"jka_aimed_model", L"W_rokconc", wc.aimed);
+    { // Death scene keys ([walker57]; 0 / empty = skipped)
+        dc = DieCfg{};
+        dc.on = GetPrivateProfileIntW(L"walker57", L"death_scene", 1, ini) != 0;
+        dc.va = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"death_vfx_a", 3005, ini)), 0, 65535);
+        dc.vb = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"death_vfx_b", 4035, ini)), 0, 65535);
+        dc.vc = std::clamp(int(GetPrivateProfileIntW(L"walker57", L"death_vfx_c", 6002, ini)), 0, 65535);
+        txt(L"death_sound_a", L"mgs_sith_expl2", dc.s1);
+        txt(L"death_sound_b", L"cs_conduitexpl", dc.s2);
+        txt(L"death_scream", L"n_calonord_dead", dc.scream); // Calo Nord's death cry (BHKIT57 WDEATH64 copy row)
+        txt(L"death_model_a", L"kja_wboom", dc.ma);
+        txt(L"death_model_b", L"kja_wburn", dc.mb);
+        txt(L"rider_model", L"kja_wgib", dc.rider);
+        dc.ma_ms =
+            unsigned(std::clamp(int(GetPrivateProfileIntW(L"walker57", L"death_model_a_ms", 7000, ini)), 100, 60000));
+        dc.mb_ms =
+            unsigned(std::clamp(int(GetPrivateProfileIntW(L"walker57", L"death_model_b_ms", 30000, ini)), 100, 120000));
+        dc.rider_ms =
+            unsigned(std::clamp(int(GetPrivateProfileIntW(L"walker57", L"rider_model_ms", 3000, ini)), 100, 20000));
+        {
+            wchar_t rb[160]{};
+            GetPrivateProfileStringW(
+                L"walker57", L"rider_debris",
+                L"kjb_d2e41da92b7l,kjb_d2699302accl,kjb_d20f4540fefl,kjb_d2c73811f5cl,kjb_d289063bf3fl,kjb_d260d4f41eal",
+                rb, 160, ini); // BHKIT57 PMBGM pieces (233_mercc)
+            for (int i = 0, j = 0; rb[i] && dc.rdebris_n < 8; ++i) {
+                if (rb[i] == L',' || rb[i] == L' ') {
+                    if (j) {
+                        dc.rdebris[dc.rdebris_n][j] = 0;
+                        ++dc.rdebris_n;
+                        j = 0;
+                    }
+                    continue;
+                }
+                if (j < 16) dc.rdebris[dc.rdebris_n][j++] = char(rb[i] & 0x7f);
+                if (!rb[i + 1] && j) {
+                    dc.rdebris[dc.rdebris_n][j] = 0;
+                    ++dc.rdebris_n;
+                }
+            }
+        }
+        dc.rz = num(L"rider_debris_z", 2.4f, 0.f, 6.f);
+        dc.rdrop = num(L"rider_debris_drop", 1.f, 0.f, 3.f);
+        log("WALKDIE63b v003 config models=%s/%s rider=%s rider_debris=%d life=%u/%u/%u ms", dc.ma[0] ? dc.ma : "-",
+            dc.mb[0] ? dc.mb : "-", dc.rider[0] ? dc.rider : "-", dc.rdebris_n, dc.ma_ms, dc.mb_ms, dc.rider_ms);
+        dc.debris_ms =
+            unsigned(std::clamp(int(GetPrivateProfileIntW(L"walker57", L"death_debris_ms", 900, ini)), 100, 4000));
+        wchar_t b[160]{};
+        GetPrivateProfileStringW(L"walker57", L"death_debris", L"", b, 160, ini);
+        for (int i = 0, j = 0; b[i] && dc.debris_n < 8; ++i) {
+            if (b[i] == L',' || b[i] == L' ') {
+                if (j) {
+                    dc.debris[dc.debris_n][j] = 0;
+                    ++dc.debris_n;
+                    j = 0;
+                }
+                continue;
+            }
+            if (j < 16) dc.debris[dc.debris_n][j++] = char(b[i] & 0x7f);
+            if (!b[i + 1] && j) {
+                dc.debris[dc.debris_n][j] = 0;
+                ++dc.debris_n;
+            }
+        }
+        ds = DieRun{};
+        txt(L"fire_sound", L"kja_ws63fire", wfire63);
+        log("WALKSND63 config fire_sound=%s (walker bolts; speeder keeps bo_tb_shot)", wfire63[0] ? wfire63 : "-");
+        log("WALKDIE63b config scene=%d vfx=%d/%d/%d sounds=%s/%s scream=%s debris=%d life=%u ms", int(dc.on), dc.va,
+            dc.vb, dc.vc, dc.s1, dc.s2, dc.scream[0] ? dc.scream : "-", dc.debris_n, dc.debris_ms);
+    }
     wk = WalkRun{};
+    log("WALKER57J config v003 attacks=%d bolts=%d x %.2f s damage=%d burst_every=%.1f-%.1f s salvo=%d-%d rockets every %.0f-%.0f s direct=%d splash=%d bolts_from=nose_repeater",
+        int(wc.on), wc.bolts, double(wc.gap), wc.bolt_damage, double(wc.burst_min), double(wc.burst_max), wc.salvo_lo,
+        wc.salvo_hi, double(wc.salvo_min), double(wc.salvo_max), wc.rocket_direct, wc.rocket_splash);
 }
 // The party takes the hit like the speeder's (kja_srs40_hit; no pilot here = no attacker); anyone else as a blast
 // (kja_srs41_blast).
@@ -2657,7 +2884,7 @@ inline void fire_bolt(V at) {
     if (!chest(wk.target, c, f)) return;
     Shot* s = free_shot();
     if (!s) return;
-    const V m = gun(at, f, (wk.i & 1) ? wc.right : wc.front);
+    const V m = gun(at, f, wc.right); // Every bolt from the nose heavy repeater (blaster bullethook)
     const float sx = float((wk.i * 37) % 7 - 3) * .18f, sz = float((wk.i * 53) % 5 - 2) * .15f;
     const V aim = add(c, mk(sx, -sx, sz));
     *s = Shot{};
@@ -2668,8 +2895,8 @@ inline void fire_bolt(V at) {
     s->life = 2.5f;
     s->target = wk.target;
     s->vid = shot_make("bo_tb_bolt", s->pos, s->vel);
-    snd("bo_tb_shot", m);
-    ++wk.i;
+    if (wfire63[0]) snd(wfire63, m);
+    ++wk.i; // Not the speeder turbolaser
 }
 inline void fire_rocket(V at,
                         int k) { // k 0 = SPEEDER40's tracking rocket, 1 / 2 = aimed at the target's feet, either side
@@ -2724,8 +2951,12 @@ inline void impact_w(Shot& s, V at, bool direct) {
             const float d =
                 std::min(len(sub(add(c.feet, mk(0, 0, 1.1f)), at)), len(sub(add(c.feet, mk(0, 0, .3f)), at)));
             if (d < wc.splash_m) {
-                hurt_w(c.id, std::max(3, int(float(wc.rocket_splash) * (1.f - .5f * d / wc.splash_m) + .5f)));
+                int damage = std::max(1, int(float(wc.rocket_splash) * (1.f - .5f * d / wc.splash_m) + .5f));
+                if (c.id != wk.player && kja_companion_native::member(c.id))
+                    damage = std::min(damage, walker_balance::companion_splash_max);
+                hurt_w(c.id, damage);
                 ++in;
+                if (wc.trace) log("WALKER57J rocket splash victim=%08x damage=%d", c.id, damage);
             }
         }
         if (wc.trace)
@@ -2788,6 +3019,11 @@ inline void shots_w(float dt) {
         shot_move(s.vid, s.pos, s.vel);
     }
 }
+inline bool shots_pending() {
+    for (const auto& shot : wk.shots)
+        if (shot.kind != K_none) return true;
+    return false;
+}
 inline void clear_w() {
     for (auto& s : wk.shots) {
         if (s.kind != K_none) shot_kill(s.vid);
@@ -2795,9 +3031,359 @@ inline void clear_w() {
     }
     wk.left = 0;
     wk.salvo_left = 0;
+    wk.recover_when_clear = false;
+}
+inline void recover_w(const char* why) {
+    wk.recovery = walker_balance::recovery_s;
+    if (wc.trace)
+        log("WALKER57J recovery mode=%s why=%s seconds=%.1f", wk.classic ? "classic" : "jka", why, double(wk.recovery));
+}
+// The walker id for the damage gate, both modes, independent of jka_attacks
+inline void ward_track(const kja_cb_k2& cb) {
+    auto& rt = kja_enemy::runtime;
+    const uint32_t now = GetTickCount();
+    const auto world = kja_script::read();
+    auto& walker = walker_balance::walker;
+    const bool ok = cb.area_id && rt.module[0] && !_stricmp(rt.module, "233tel") && !world.loading && !world.no_world &&
+                    !world.fault && !rt.in.loading;
+    if (!ok || (walker.id && cb.area_id != walker.area)) {
+        walker = {};
+        walker_balance::classic_deliveries.clear();
+        ward_scan_ms = 0;
+    }
+    if (!ok || int32_t(now - ward_scan_ms) < 0) return;
+    ward_scan_ms = now + 1000;
+    if (walker.id) {
+        const auto body = nat::creature(walker.id);
+        if (body == walker.body && kja_cb_native::hp(body) > 0 &&
+            kja_cb_native::field<uint32_t>(body, 0x90) == walker.area)
+            return;
+        walker = {};
+        walker_balance::classic_deliveries.clear();
+    }
+    Near cr[256];
+    const int n = creatures(cr, 256);
+    for (int i = 0; i < n; ++i) {
+        if (cr[i].id == cb.player_id || cr[i].hp <= 0) continue;
+        char tag[32]{};
+        kja_companion_native::tag(cr[i].id, tag);
+        if (_stricmp(tag, "kja_acpt_walker")) continue;
+        const auto body = nat::creature(cr[i].id);
+        if (!body || kja_cb_native::field<uint32_t>(body, 0x90) != cb.area_id) continue;
+        walker = {cr[i].id, cb.area_id, body};
+        install_ward();
+        walker_logs = 0;
+        log("WALKER57J damage response v007 id=%08x rocket=%.1f ion=2.5 antidroid=3 heavy=2 gate=%d", walker.id,
+            double(wc.rocket_mult), int(ward_on));
+        break;
+    }
+}
+// (REWORK57 step D, patch_walker57j_v005 docstring): JKA-mode stomp up close.
+constexpr float STOMP_LAND_S = 28.f / 30.f, STOMP_END_S = 67.f / 30.f;
+inline V stomp_point(const nat::Facts& f,
+                     int side) { // landing point: model +Y = (cos yaw, sin yaw), +X = (sin yaw, -cos yaw)
+    const float c = std::cos(f.yaw), s = std::sin(f.yaw), lx = side ? -.30f : -.006f, ly = side ? 1.06f : .961f;
+    return mk(f.feet.x + s * lx + c * ly, f.feet.y - c * lx + s * ly, f.feet.z);
+}
+inline void stomp_hurt(uint32_t victim, int amount, bool classic) {
+    if (victim && amount > 0 && kja_cr02_bridge::set_local_raw(victim, 27, std::min(amount, 255)))
+        script(classic ? "kja_wk57_cstomp" : "kja_wk57_stomp", victim);
+} // Classic = Reflex save
+inline bool stomp_tick(const nat::Facts& f, uintptr_t body, float dt) {
+    if (!wc.stomp) return false;
+    if (wk.stomp_t < 0.f) {
+        wk.stomp_cd -= dt;
+        if (wk.stomp_cd > 0.f || wk.left > 0 || wk.salvo_left > 0 || shots_pending()) return false;
+        const float c = std::cos(f.yaw), s = std::sin(f.yaw);
+        Near cr[256];
+        const int n = creatures(cr, 256);
+        uint32_t who = 0;
+        float best = wc.stomp_start_m, wx = 0.f;
+        for (int i = 0; i < n; ++i) {
+            if (cr[i].id == wk.id || cr[i].hp <= 0 || !opposed(cr[i].id, wk.id)) continue;
+            V ch{}, ft{};
+            if (!chest(cr[i].id, ch, ft) || std::fabs(ft.z - f.feet.z) > 2.f) continue;
+            const float dx = ft.x - f.feet.x, dy = ft.y - f.feet.y, ahead = dx * c + dy * s, right = dx * s - dy * c,
+                        d = std::sqrt(dx * dx + dy * dy);
+            if (ahead < -.3f || d > best) continue;
+            best = d;
+            who = cr[i].id;
+            wx = right;
+        }
+        if (!who) {
+            wk.stomp_cd = .25f;
+            return false;
+        }
+        wk.stomp_side = wx < -.15f ? 1 : 0;             // on its left -> left foot (g0a2)
+        if (wk.classic) script("kja_wk57_hold", wk.id); // Classic - the stomp is its action this round
+        const uintptr_t cc = body ? nat::client_creature(body) : 0, gob = cc ? nat::gob_of(cc) : 0;
+        wk.stomp_played =
+            gob && kja_droid_native::play(gob, wk.stomp_side ? "g0a2" : "g0a1", 0, GetTickCount64(), wk.stomp_clip);
+        wk.stomp_t = 0.f;
+        wk.stomp_hit = false;
+        ++wk.stomps;
+        log("WALKER57J stomp start mode=%s n=%u foot=%s target=%08x is_player=%d dist=%.1f side=%.1f played=%d",
+            wk.classic ? "classic" : "jka", wk.stomps, wk.stomp_side ? "left" : "right", who, int(who == wk.player),
+            double(best), double(wx), int(wk.stomp_played));
+        return true;
+    }
+    wk.stomp_t += dt;
+    if (!wk.stomp_hit && wk.stomp_t >= STOMP_LAND_S) {
+        wk.stomp_hit = true;
+        const V at = stomp_point(f, wk.stomp_side);
+        Near cr[256];
+        const int n = creatures(cr, 256);
+        int hits = 0;
+        bool player = false;
+        for (int i = 0; i < n; ++i) {
+            if (cr[i].id == wk.id || cr[i].hp <= 0 || !opposed(cr[i].id, wk.id)) continue;
+            V ch{}, ft{};
+            if (!chest(cr[i].id, ch, ft) || std::fabs(ft.z - at.z) > 1.5f) continue;
+            if (std::hypot(ft.x - at.x, ft.y - at.y) > wc.stomp_radius_m) continue;
+            stomp_hurt(cr[i].id, wk.classic ? wc.cstomp_damage : wc.stomp_damage, wk.classic);
+            ++hits;
+            player = player || cr[i].id == wk.player;
+        }
+        log("WALKER57J stomp land mode=%s n=%u at=(%.2f,%.2f,%.2f) hits=%d player=%d damage=%d",
+            wk.classic ? "classic" : "jka", wk.stomps, double(at.x), double(at.y), double(at.z), hits, int(player),
+            wk.classic ? wc.cstomp_damage : wc.stomp_damage);
+    }
+    if (wk.stomp_t >= STOMP_END_S) {
+        wk.stomp_t = -1.f;
+        wk.stomp_cd = rnd(wc.stomp_cd_lo, wc.stomp_cd_hi);
+        if (wk.classic) script("kja_wk57_resume", wk.id);
+        recover_w("stomp");
+    }
+    return true;
+}
+// (REWORK57 step E, patch_walker57j_v006 docstring): native AI style + Classic rocket windows.
+inline void ai_style(int s, const char* why) {
+    script(s == 4 ? "kja_wk57_ai4" : "kja_wk57_ai0", wk.id);
+    wk.style = s;
+    log("WALKER57J ai_style=%d why=%s id=%08x", s, why, wk.id);
+}
+inline void classic_rockets(const nat::Facts& f, uintptr_t body, float dt) {
+    if (wk.rocket_win >= 0.f) {
+        wk.rocket_win -= dt;
+        if (wk.rocket_win < 0.f) {
+            ai_style(0, "window_end");
+            wk.rocket_wait = rnd(wc.salvo_min, wc.salvo_max);
+            recover_w("rocket_window");
+            log("WALKER57J classic rockets window end next=%.0f s", double(wk.rocket_wait));
+        }
+        return;
+    }
+    wk.rocket_wait -= dt;
+    if (wk.rocket_wait > 0.f) return;
+    if (!pick(body, f.feet)) {
+        wk.rocket_wait = 1.f;
+        return;
+    }
+    ai_style(4, "window");
+    wk.rocket_win = wc.classic_window_s;
+    log("WALKER57J classic rockets window %.0f s (native AI style 4: 1-2 rockets)", double(wc.classic_window_s));
+}
+// Watcher (1 Hz scan by tag while none, then every frame) + the staged scene once per walker id.
+inline bool die_make(const char* m, V p, unsigned ms) { // A standing model with its baked DEFAULT burst
+    uint32_t id = 0;
+    __try {
+        id = vx::make(m, p, mk(1.f, 0.f, 0.f), 1, ms);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        id = 0;
+    }
+    return id != 0;
+}
+inline bool die_throw(const char* m, V p, V v, unsigned ms, float drop = -.05f) { // A thrown piece; fly moves it
+    uint32_t id = 0;
+    __try {
+        id = vx::make(m, p, v, 1, ms);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        id = 0;
+    }
+    if (!id) return false;
+    for (auto& q : dp)
+        if (!q.vid) {
+            q.vid = id;
+            q.p = p;
+            q.v = v;
+            q.life = float(ms) / 1000.f;
+            q.floor = ds.feet.z - drop;
+            q.rest = false;
+            return true;
+        }
+    return true; // all 16 slots busy: it stays where it spawned
+}
+inline void die_fly(float dt) {
+    for (auto& q : dp) {
+        if (!q.vid) continue;
+        q.life -= dt;
+        if (q.life <= 0.f) {
+            q = DiePiece{};
+            continue;
+        }
+        if (q.rest || dt <= 0.f) continue;
+        q.v.z -= 9.8f * dt;
+        q.p = mk(q.p.x + q.v.x * dt, q.p.y + q.v.y * dt, q.p.z + q.v.z * dt);
+        if (q.p.z <= q.floor) {
+            q.p.z = q.floor;
+            q.rest = true;
+        }
+        bool gone = false;
+        __try {
+            if (const auto pr = vx::projectile(q.vid)) {
+                vx::position(pr, q.p);
+                if (!q.rest) vx::direction(pr, q.v);
+            } else
+                gone = true;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            gone = true;
+        }
+        if (gone) q = DiePiece{};
+    }
+}
+inline void die_stage(int st) {
+    const V f = ds.feet;
+    int v_ok = 0, s_ok = 0, thrown = 0, m_ok = 0;
+    auto at = [&](float side, float up) {
+        return mk(f.x + std::cos(ds.yaw) * side, f.y + std::sin(ds.yaw) * side, f.z + up);
+    };
+    auto fx = [&](int row, V p) {
+        if (row > 0 && vfx(uint32_t(row), p)) ++v_ok;
+    };
+    auto so = [&](const char* s, V p, float g) {
+        if (s[0] && (g < 1.f ? snd_gain(s, p, g) : snd(s, p))) ++s_ok;
+    };
+    if (st == 0) {
+        const V cab = at(0.f, 3.4f);
+        fx(dc.va, cab);
+        fx(dc.vb, cab);
+        fx(dc.vc, cab);
+        so(dc.s1, cab, 1.f);
+        so(dc.s2, cab, 1.f);
+        fx(dc.va, at(1.2f, 1.2f));
+        fx(dc.va, at(-1.2f, 1.2f));
+        for (int i = 0; i < dc.debris_n; ++i) {
+            const float a = ds.yaw + 6.2831853f * (float(i) + rnd(0.f, .6f)) / float(dc.debris_n), sp = rnd(6.f, 14.f);
+            const V v = mk(std::cos(a) * sp, std::sin(a) * sp, rnd(3.f, 8.f));
+            if (die_throw(dc.debris[i], at(0.f, rnd(2.2f, 3.6f)), v, dc.debris_ms)) ++thrown;
+        }
+        if (dc.ma[0] && die_make(dc.ma, at(0.f, 0.f), dc.ma_ms)) ++m_ok;
+    } // kja_wboom + flown debris
+    else if (st == 1) {
+        const V cab = at(0.f, 3.4f);
+        so(dc.scream, cab, 1.f); // Rider burst + his pieces from the cab
+        if (dc.rider[0] && die_make(dc.rider, cab, dc.rider_ms)) ++m_ok;
+        for (int i = 0; i < dc.rdebris_n; ++i) {
+            const float a = ds.yaw + 6.2831853f * (float(i) + rnd(0.f, .6f)) / float(dc.rdebris_n), sp = rnd(3.f, 7.f);
+            if (die_throw(dc.rdebris[i], at(0.f, dc.rz), mk(std::cos(a) * sp, std::sin(a) * sp, rnd(2.f, 5.f)),
+                          dc.debris_ms * 2, dc.rdrop))
+                ++thrown;
+        }
+    } else if (st == 2) {
+        const V hull = at(0.f, 2.2f);
+        fx(dc.vb, hull);
+        fx(dc.vc, hull);
+        so(dc.s2, hull, 1.f);
+        if (dc.mb[0] && die_make(dc.mb, at(0.f, 0.f), dc.mb_ms)) ++m_ok;
+    } // kja_wburn wreck fire
+    else {
+        const V g = at(0.f, .2f);
+        fx(dc.va, g);
+        so(dc.s1, g, .8f);
+    }
+    if (ds.lines < 40) {
+        ++ds.lines;
+        log("WALKDIE63b scene walker=%08x stage=%d vfx_ok=%d sounds_ok=%d debris=%d models=%d at=(%.2f,%.2f,%.2f)",
+            ds.fired, st, v_ok, s_ok, thrown, m_ok, double(f.x), double(f.y), double(f.z));
+    }
+}
+inline void die_watch(const kja_cb_k2& cb) {
+    if (!dc.on) return;
+    auto& rt = kja_enemy::runtime;
+    const auto world = kja_script::read();
+    if (world.loading || world.no_world || world.fault || rt.in.loading || !rt.module[0] ||
+        _stricmp(rt.module, wc.module) || cb.area_id != ds.area) {
+        if (cb.area_id != ds.area) {
+            const uint32_t keep = ds.lines;
+            ds = DieRun{};
+            ds.area = cb.area_id;
+            ds.lines = keep;
+            for (auto& q : dp) q = DiePiece{};
+            dp_last = 0;
+        }
+        return;
+    } // Pieces
+    const uint64_t now = GetTickCount64();
+    {
+        const float fdt = dp_last ? std::clamp(float(now - dp_last) / 1000.f, 0.f, .1f) : 0.f;
+        dp_last = now;
+        die_fly(fdt);
+    }
+    if (ds.stage >= 0) {
+        const uint64_t due[4] = {0, 150, 600, 1400};
+        while (ds.stage < 4 && now >= ds.t0 + due[ds.stage]) {
+            die_stage(ds.stage);
+            ++ds.stage;
+        }
+        if (ds.stage >= 4) ds.stage = -1;
+        return;
+    }
+    if (!ds.id) {
+        if (now < ds.scan) return;
+        ds.scan = now + 1000;
+        Near cr[256];
+        const int n = creatures(cr, 256);
+        for (int i = 0; i < n && !ds.id; ++i) {
+            if (cr[i].id == cb.player_id || cr[i].hp <= 0 || cr[i].id == ds.fired) continue;
+            char t[32]{};
+            kja_companion_native::tag(cr[i].id, t);
+            if (!_stricmp(t, wc.tag)) ds.id = cr[i].id;
+        }
+        if (ds.id && ds.lines < 40) {
+            ++ds.lines;
+            log("WALKDIE63b watch walker=%08x", ds.id);
+        }
+        return;
+    }
+    nat::Facts f{};
+    if (nat::facts(ds.id, f, false) && f.valid && f.hp > 0 && fin(f.feet)) {
+        ds.feet = f.feet;
+        ds.yaw = f.yaw;
+        return;
+    }
+    const bool dead = f.valid && f.hp <= 0, seen = !(ds.feet.x == 0.f && ds.feet.y == 0.f && ds.feet.z == 0.f);
+    if (!dead || !seen) { // gone without a death (script removal, unreadable) or never seen alive: no scene, scan again
+        if (ds.lines < 40) {
+            ++ds.lines;
+            log("WALKDIE63b drop walker=%08x why=%s", ds.id, !seen ? "never_alive" : "gone_not_dead");
+        }
+        ds.id = 0;
+        ds.feet = V{};
+        return;
+    }
+    ds.fired = ds.id;
+    ds.id = 0;
+    ds.t0 = now;
+    ds.stage = 0;
+    if (ds.lines < 40) {
+        ++ds.lines;
+        log("WALKDIE63b dead walker=%08x hp=%d", ds.fired, f.hp);
+    }
+    die_stage(0);
+    ds.stage = 1;
+}
+inline void die_watch_safe(const kja_cb_k2& cb) { // no unwinding objects here (__try)
+    __try {
+        die_watch(cb);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        dc.on = false;
+        log("WALKDIE63b fault: scene off for this session");
+    }
 }
 inline void tick(const kja_cb_k2& cb) {
-    if (!wc.on || fault) return;
+    ward_track(cb);
+    die_watch_safe(cb);                              // Before the attack gates (runs in both modes)
+    if ((!wc.on && !wc.classic_on) || fault) return; // Classic has its own switch
     auto& rt = kja_enemy::runtime;
     const uint32_t now = GetTickCount();
     float dt = wk.last_ms ? float(now - wk.last_ms) / 1000.f : 0.f;
@@ -2806,7 +3392,8 @@ inline void tick(const kja_cb_k2& cb) {
     const auto world = kja_script::read();
     const bool classic = kja::galaxy_travel204::classic355 && kja::galaxy_travel204::classic355();
     const bool here = rt.module[0] && !_stricmp(rt.module, wc.module);
-    if (world.loading || world.no_world || world.fault || rt.in.loading || classic || !here || cb.area_id != wk.area) {
+    if (world.loading || world.no_world || world.fault || rt.in.loading || (classic && !wc.classic_on) ||
+        (!classic && !wc.on) || !here || cb.area_id != wk.area) { // Classic stays tracked
         if (wk.id) {
             clear_w();
             log("WALKER57J release id=%08x why=%s", wk.id,
@@ -2836,10 +3423,9 @@ inline void tick(const kja_cb_k2& cb) {
             if (!_stricmp(t, wc.tag)) wk.id = cr[i].id;
         }
         if (!wk.id) return;
-        wk.burst_t = rnd(1.5f, 3.f);
-        wk.salvo_t = rnd(5.f, 8.f);
-        log("WALKER57J found id=%08x area=%08x burst=%d x %.2f s salvo=1 tracking + 2 aimed range_m=%.0f", wk.id,
-            wk.area, wc.bolts, double(wc.gap), double(wc.range_m));
+        log("WALKER57J found id=%08x area=%08x burst=%d x %.2f s salvo=%d-%d every %.0f-%.0f s range_m=%.0f", wk.id,
+            wk.area, wc.bolts, double(wc.gap), wc.salvo_lo, wc.salvo_hi, double(wc.salvo_min), double(wc.salvo_max),
+            double(wc.range_m));
     }
     nat::Facts f{};
     if (!nat::facts(wk.id, f, false) || !f.valid || f.hp <= 0 || !fin(f.feet)) {
@@ -2849,13 +3435,74 @@ inline void tick(const kja_cb_k2& cb) {
         wk.search = 2.f;
         return;
     }
+    { // Pause / menu / dialogue / script scene / no focus freeze its timers and shots (as SPEEDER40)
+        const bool frz = rt.in.paused || rt.in.gui || rt.in.scripted || !rt.in.focus;
+        if (frz) {
+            if (!wk.frozen) {
+                wk.frozen = true;
+                ++wk.freezes;
+                if (wc.trace && wk.freezes <= 20)
+                    log("WALKER57J freeze why=%s n=%u",
+                        rt.in.paused     ? "pause"
+                        : rt.in.gui      ? "gui"
+                        : rt.in.scripted ? "scripted"
+                                         : "focus",
+                        wk.freezes);
+            }
+            return;
+        }
+        if (wk.frozen) {
+            wk.frozen = false;
+            if (wc.trace && wk.freezes <= 20) log("WALKER57J resume n=%u", wk.freezes);
+        }
+    }
     shots_w(dt);
     if (!opposed(wk.player, wk.id)) return; // still with the neutral mercs
     if (!wk.hostile_seen) {
         wk.hostile_seen = true;
-        log("WALKER57J hostile id=%08x", wk.id);
+        wk.burst_t = walker_balance::opening_s;
+        wk.salvo_t = walker_balance::first_salvo_s;
+        wk.stomp_cd = walker_balance::first_stomp_s;
+        wk.rocket_wait = walker_balance::first_salvo_s;
+        log("WALKER57J hostile id=%08x opening=%.1f first_salvo=%.1f", wk.id, double(wk.burst_t), double(wk.salvo_t));
     }
     const uintptr_t body = nat::creature(wk.id);
+    if (classic != wk.classic || wk.style < 0) {
+        if (classic != wk.classic) {
+            if (wk.stomp_t >= 0.f && wk.classic) script("kja_wk57_resume", wk.id);
+            wk.classic = classic;
+            wk.stomp_t = -1.f;
+            wk.stomp_cd = walker_balance::first_stomp_s;
+            wk.rocket_win = -1.f;
+            wk.rocket_wait = walker_balance::first_salvo_s;
+            wk.burst_t = std::max(wk.burst_t, walker_balance::opening_s);
+            wk.salvo_t = std::max(wk.salvo_t, walker_balance::first_salvo_s);
+            clear_w();
+            walker_balance::classic_deliveries.clear();
+            log("WALKER57J v006 mode=%s id=%08x", classic ? "classic" : "jka", wk.id);
+        }
+        ai_style(0, classic ? "classic" : "jka_host_salvos");
+    }
+    if (wk.recover_when_clear && !wk.left && !wk.salvo_left) {
+        if (!walker_balance::recover_after_projectiles(wk.left, wk.salvo_left, shots_pending())) return;
+        wk.recover_when_clear = false;
+        recover_w("projectiles_clear");
+    }
+    if (wk.recovery > 0.f) {
+        wk.recovery -= dt;
+        return;
+    }
+    if (classic) {
+        // The native gun remains live. Never start a stomp during a rocket window.
+        if (wk.stomp_t >= 0.f) {
+            stomp_tick(f, body, dt);
+            return;
+        }
+        classic_rockets(f, body, dt);
+        if (wk.rocket_win < 0.f && wk.recovery <= 0.f) stomp_tick(f, body, dt);
+        return;
+    }
+    if (stomp_tick(f, body, dt)) return;
     wk.burst_t -= dt;
     wk.salvo_t -= dt;
     if (wk.left > 0) {
@@ -2868,17 +3515,21 @@ inline void tick(const kja_cb_k2& cb) {
     } else if (wk.salvo_left > 0) {
         wk.gap_t -= dt;
         if (wk.gap_t <= 0.f) {
-            fire_rocket(f.feet, 3 - wk.salvo_left);
-            wk.gap_t = .32f;
+            fire_rocket(f.feet, wk.salvo_n - wk.salvo_left);
+            wk.gap_t = .45f;
             --wk.salvo_left;
         }
     } else if (wk.salvo_t <= 0.f) {
+        if (shots_pending()) return;
         wk.target = pick(body, f.feet);
         wk.salvo_t = wk.target ? rnd(wc.salvo_min, wc.salvo_max) : 1.f;
         if (wk.target) {
-            wk.salvo_left = 3;
+            wk.salvo_n = wk.salvo_left =
+                std::clamp(int(rnd(float(wc.salvo_lo), float(wc.salvo_hi) + .999f)), wc.salvo_lo, wc.salvo_hi);
             wk.gap_t = 0.f;
-            log("WALKER57J salvo target=%08x is_player=%d", wk.target, int(wk.target == wk.player));
+            wk.recover_when_clear = true;
+            log("WALKER57J salvo target=%08x is_player=%d rockets=%d", wk.target, int(wk.target == wk.player),
+                wk.salvo_n);
         }
     } else if (wk.burst_t <= 0.f) {
         wk.target = pick(body, f.feet);
@@ -2886,16 +3537,67 @@ inline void tick(const kja_cb_k2& cb) {
         if (wk.target) {
             wk.left = wc.bolts;
             wk.gap_t = 0.f;
+            if (wk.opening_burst) {
+                wk.opening_burst = false;
+                wk.recover_when_clear = true;
+            }
             log("WALKER57J burst target=%08x is_player=%d bolts=%d", wk.target, int(wk.target == wk.player), wc.bolts);
         }
     }
 }
 } // namespace walker57j
 
+// Scale the native damage payload once. CB01 owns the primary JKA weapon hit before it is encoded.
+inline int walker_hit(kja_throw_trace::Apply original, uintptr_t self, uintptr_t object, uintptr_t effect, int loading,
+                      uint32_t target, uint32_t creator, uint32_t spell, int* ints, uint32_t n) {
+    using namespace walker_balance;
+    __try {
+        if (!loading && creator && creator != target && ints && n > 17 && ints[14] > 0 &&
+            walker.matches(target, kja_cb_native::field<uint32_t>(object, 0x90), object)) {
+            const auto key = kja_cb_native::field<uint64_t>(effect, 0);
+            const bool wrist = wrist_delivery.matches(key, creator, walker);
+            if (wrist) wrist_delivery = {};
+            const bool classic = kja::galaxy_travel204::classic355 && kja::galaxy_travel204::classic355();
+            const auto weapon = classic && !wrist && spell == 0xffffffffu
+                                    ? classic_deliveries.take(key, creator, walker, GetTickCount64())
+                                    : Family::ordinary;
+            const auto family = effect_family(spell, wrist, weapon);
+            float scale = multiplier(family, walker57j::wc.rocket_mult);
+            { // x1.5 while a Stun / Droid Stun effect holds the walker (status 4 EffectStun, 3 EffectDroidStun)
+                static unsigned stun_logs63 = 0;
+                uint16_t st63 = 0;
+                if (kja_stun_native::status(object, st63) && (st63 == 3 || st63 == 4)) {
+                    scale *= 1.5f;
+                    if (stun_logs63 < 60) {
+                        ++stun_logs63;
+                        log("WALKER57J stunned bonus x1.5 status=%u kind=%s scale=%.2f", unsigned(st63), name(family),
+                            double(scale));
+                    }
+                }
+            }
+            if (scale > 1.f) {
+                const int before = ints[14];
+                scale_channels(ints, scale);
+                log("WALKER57J hit boosted mode=%s kind=%s creator=%08x spell=%d mask=0x%x total=%d->%d x%.1f",
+                    classic ? "classic" : "jka", name(family), creator, int(spell), unsigned(ints[17]), before,
+                    ints[14], double(scale));
+            } else if (walker_logs < 40 && spell != 0xffffffffu) {
+                ++walker_logs;
+                log("WALKER57J hit baseline creator=%08x spell=%d mask=0x%x total=%d", creator, int(spell),
+                    unsigned(ints[17]), ints[14]);
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    return pass(original, self, object, effect, loading);
+}
+
 inline void tick(const void* cbp) {
     if (!cbp) return;
     alignas(16) unsigned char fp[512];
     _fxsave(fp);
+    __try {
+        speeder57c::apply();
+    } __except (EXCEPTION_EXECUTE_HANDLER) {} // Swap in the Classic / JKA profile on a mode switch
     __try {
         tick_impl(*static_cast<const kja_cb_k2*>(cbp));
     } __except (EXCEPTION_EXECUTE_HANDLER) {

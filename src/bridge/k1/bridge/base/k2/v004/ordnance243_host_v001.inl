@@ -10,6 +10,14 @@ uint32_t hook361(uintptr_t body, uint32_t carried);
 const char* rocketHint361(uintptr_t body);
 bool stun361(uintptr_t body);
 void fireStun361(uintptr_t body);
+bool whip57Row(uintptr_t body);
+void fireWhip57(uintptr_t body); // The whipcord
+void configureWhip57(const wchar_t* ini);
+void whip57Frame(bool usable, DWORD actor);
+bool dart57Row(uintptr_t body, uint16_t& count);
+void fireDart57(uintptr_t body); // Toxic Darts
+void configureG5(const wchar_t* ini);
+void g5Frame(DWORD actor);
 bool bolt57Row(uintptr_t body, uint32_t& item, uint8_t& property);
 void fireBolt57(uintptr_t body);
 void ordnance243_cancel(uint32_t actor, uint32_t area, uint32_t epoch);

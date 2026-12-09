@@ -31,6 +31,15 @@ inline void feel_contact(bp::V3 point, bp::V3 normal, bp::Bolt bolt, FeelSurface
     const double scale = cfg.impact_pct / 100. * setting.size;
     const bool shield = surface == FeelSurface::Shield;
     const bool dust = surface == FeelSurface::Dirt;
+    if (kja_blaster13n_hook::b63_contact) { // Hit model on bodies / droids, cooling hole on stone / metal
+        const unsigned b63 = surface == FeelSurface::Flesh || surface == FeelSurface::Armor   ? 1u
+                             : surface == FeelSurface::Droid                                  ? 2u
+                             : surface == FeelSurface::Stone || surface == FeelSurface::Metal ? 3u
+                                                                                              : 0u;
+        if (b63)
+            kja_blaster13n_hook::b63_contact(kja_vec3{float(point.x), float(point.y), float(point.z)},
+                                             kja_vec3{float(normal.x), float(normal.y), float(normal.z)}, b63);
+    }
     const bool world = surface == FeelSurface::Stone || surface == FeelSurface::Metal || dust;
     const double life = (shield ? .24 : visible == FeelSurface::Kill ? .29 : .18) * (setting.impact_seconds / .30);
     const uint32_t marker_result = visible == FeelSurface::Kill ? 3u : visible == FeelSurface::Critical ? 2u : 1u;

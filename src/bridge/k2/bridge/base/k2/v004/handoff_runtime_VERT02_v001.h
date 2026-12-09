@@ -45,6 +45,8 @@ struct Runtime {
     // Rate limit for the reverse ack-miss diagnostic (new token or 250 ms).
     uint32_t ackmiss_token = 0;
     uint64_t ackmiss_at = 0;
+    bool cleardiag62 = false;
+    uint32_t cleardiag62_epoch = 0, cleardiag62_token = 0;
     // The reverse watchdog credits at most window_cfg.frame_cap_ms per K2 frame and
     //  never fires on the first frames after a stall (> KJA_STALE_MS) unless JA has echoed since. Default OFF keeps
     //  the VERT03 1000 ms wall-clock watchdog for every existing suite; handoff_bridge_HANDOFF02_v001.inl enables it.
@@ -211,6 +213,9 @@ struct Runtime {
         p.epoch = epoch;
         p.frame = frame;
         p.qpc = kja::now();
+        // The stamped copy asks JA to log this reverse probe only.
+        if (cleardiag62 && resuming && p.mode == Mode::resume && p.reason == Reason::reverse)
+            p.reserved |= 0x80000000u; // VERT02 Request opt-in, paired with slot173.
         p.actor = actor.id;
         p.area = actor.area;
         p.yaw = yaw;
@@ -347,6 +352,19 @@ struct Runtime {
                           (status->flags & (ready | clear | following)) == (ready | clear | following) &&
                           reverse_same(feet, status->feet, floor_epsilon) &&
                           std::fabs(std::sin(yaw - status->yaw)) < .002f && std::cos(yaw - status->yaw) > 0;
+        if (cleardiag62 && log && status && matching(tx.request, *status) &&
+            (status->flags & (ready | following | clear)) == (ready | following) &&
+            (cleardiag62_epoch != status->epoch || cleardiag62_token != status->token)) {
+            cleardiag62_epoch = status->epoch;
+            cleardiag62_token = status->token;
+            const double yaw_delta = double(status->yaw) - double(yaw);
+            log("CLEARDIAG62 v001 bridge epoch=%u token=%u host_frame=%u request_frame=%u echo_host_frame=%u "
+                "ja_frame=%u echo_qpc=%llu flags=0x%x native=%d dx_m=%.5f dy_m=%.5f dz_m=%.5f dyaw_rad=%.6f",
+                status->epoch, status->token, frame, tx.request.host_frame, status->host_frame, status->frame,
+                static_cast<unsigned long long>(status->qpc), status->flags, int(native_ready),
+                double(status->feet.x) - double(feet.x), double(status->feet.y) - double(feet.y),
+                double(status->feet.z) - double(feet.z), std::atan2(std::sin(yaw_delta), std::cos(yaw_delta)));
+        }
         // Name the failing ack term (need ready|clear|following=0xd)
         // so the retest decides RC-1.1e (legsYaw dyaw vs JA clear bit vs feet tolerance).
         if (log && !good && (ackmiss_token != tx.request.token || ticks - ackmiss_at >= 250)) {

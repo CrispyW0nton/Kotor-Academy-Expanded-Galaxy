@@ -339,6 +339,7 @@ void fpv02_pass_end(uintptr_t bp,bool shadow){
 extern "C" void __cdecl KjaFpvPartsBegin(uintptr_t gob,uintptr_t bp){
     if(!initialized||failed||GetCurrentThreadId()!=game_thread)return;
     kja_fpv02::hook_seen|=1;alignas(16) unsigned char fp[512];_fxsave(fp);
+    fpads57::mask_begin(gob,bp,false);
     sabervfx03c::pass_begin(gob,bp,false);
     KJA_DISM_PASS_BEGIN(gob,bp,false); // DISM04 corpse subtree/root hide for this draw pass
     fp327::timed(fp327::draw_mask, [&]{ return fpv02_pass_begin(gob,bp,false); });fp19b_mask_begin(gob,bp);if (fp327::active() && gob && gob==pose_stream.cache.gob) { fp327::begin_body(bp,false); fp327_gpu::begin(fp327_gpu::body,bp,frame,polled_equipment.player_id,polled_equipment.revision); }
@@ -349,12 +350,13 @@ extern "C" void __cdecl KjaFpvPartsEnd(uintptr_t bp){
     if(!initialized||failed||GetCurrentThreadId()!=game_thread)return;
     kja_fpv02::hook_seen|=2;alignas(16) unsigned char fp[512];_fxsave(fp);
     if (fp327::active()) { fp327_gpu::end(fp327_gpu::body,bp); fp327::end_body(bp,false); }
-    fp19b_mask_end(bp);fp327::timed(fp327::draw_mask, [&]{ return fpv02_pass_end(bp,false); });KJA_DISM_PASS_END(bp,false);sabervfx03c::pass_end(bp,false);_fxrstor(fp);
+    fp19b_mask_end(bp);fp327::timed(fp327::draw_mask, [&]{ return fpv02_pass_end(bp,false); });KJA_DISM_PASS_END(bp,false);sabervfx03c::pass_end(bp,false);fpads57::mask_end(bp,false);_fxrstor(fp);
 }
 #include "holster355_shadow_v001.inl"
 extern "C" void __cdecl KjaFpvShadowBegin(uintptr_t gob,uintptr_t bp){
     if(!initialized||failed||GetCurrentThreadId()!=game_thread)return;
     kja_fpv02::hook_seen|=4;alignas(16) unsigned char fp[512];_fxsave(fp);
+    fpads57::mask_begin(gob,bp,true);
     sabervfx03c::pass_begin(gob,bp,true);
     holster355_shadow::begin(gob,bp);
     KJA_DISM_PASS_BEGIN(gob,bp,true); // Same hide + visual re-pose for the shadow root
@@ -366,7 +368,7 @@ extern "C" void __cdecl KjaFpvShadowEnd(uintptr_t bp){
     if(!initialized||failed||GetCurrentThreadId()!=game_thread)return;
     kja_fpv02::hook_seen|=8;alignas(16) unsigned char fp[512];_fxsave(fp);
     if (fp327::active()) { fp327_gpu::end(fp327_gpu::shadow,bp); fp327::end_body(bp,true); }
-    fp327::timed(fp327::shadow_mask, [&]{ return fpv02_pass_end(bp,true); });KJA_DISM_PASS_END(bp,true);holster355_shadow::end(bp);sabervfx03c::pass_end(bp,true);_fxrstor(fp);
+    fp327::timed(fp327::shadow_mask, [&]{ return fpv02_pass_end(bp,true); });KJA_DISM_PASS_END(bp,true);holster355_shadow::end(bp);sabervfx03c::pass_end(bp,true);fpads57::mask_end(bp,true);_fxrstor(fp);
 }
 void fpv02_status(){
     log("FPV02 requested=%d hooks=%x deferred=%d draws=%u shadows=%u unsupported_draws=%u faults=%u two_sided=%d cull_begins=%u cull_restores=%u cull_refusals=%u cull_active=%d",

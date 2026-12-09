@@ -531,6 +531,8 @@ struct Request {
     const Profile* exact_profile = nullptr;
     bool picked355 = false;
     uint32_t blade_colour = 0xffffffffu;
+    const Asset* gore62_part = nullptr;
+    const Asset* gore62_stump = nullptr; /* GORE62 kjb_ blood caps */
     V spin_axis{0, 0, 1};
     float spin = 0; // World spin axis, rad/s
     bool checked52 = false;
@@ -1083,13 +1085,14 @@ template <class Backend> struct Runtime {
                 return no("no_walkmesh");
             }
             if (!p->subtree || p->has_patch) {
-                e.body = backend.create(p->subtree ? p->patch : p->body, true, r.id, r.origin);
+                e.body = backend.create(r.gore62_stump ? *r.gore62_stump : (p->subtree ? p->patch : p->body), true,
+                                        r.id, r.origin);
                 if (!e.body) {
                     abort_pending(true);
                     return no("body_create");
                 }
             }
-            e.part = backend.create(p->part, false, r.id, r.origin);
+            e.part = backend.create(r.gore62_part ? *r.gore62_part : p->part, false, r.id, r.origin);
             if (!e.part) {
                 abort_pending(true);
                 return no("part_create");

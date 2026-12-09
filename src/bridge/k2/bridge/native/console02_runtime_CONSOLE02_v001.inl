@@ -122,9 +122,35 @@ std::vector<Console02SpawnRow> console02_spawn_rows;
 bool console02_scope_filter = true;
 std::vector<uint8_t> console02_spawn_admitted;
 std::string console02_spawn_module;
+inline bool dathhide61_log(const Console02SpawnRow& s) {
+    static bool once = false;
+    if (!once) {
+        once = true;
+        log("DATHHIDE61 v001 spawn rows hidden first=%s", s.utc.c_str());
+    }
+    return true;
+}
+// Dathomir assets are never offered in the F6 Spawn list (rows stay in the catalog for scripted use).
+inline bool dathhide61_spawn(const Console02SpawnRow& s) {
+    static const char* ids[] = {"ksa_09563ba54481", "ksa_30ecd3dbb114", "ksa_de025f7618b9",
+                                "ksa_950ca7c37d6d", "ksa_a78b16bc957a", "ksa_eb735a7679df"};
+    for (const char* id : ids)
+        if (s.name == id || s.utc == id) return dathhide61_log(s);
+    std::string t = s.name + " " + s.utc + " " + s.group + " " + s.modules;
+    if (const auto* r = kja_spawnall::find(s.utc.c_str())) {
+        t += " ";
+        t += r->display;
+        t += " ";
+        t += r->origins;
+    }
+    for (char& c : t) c = char(tolower(static_cast<unsigned char>(c)));
+    return (t.find("dathomir") != std::string::npos || t.find("xaria") != std::string::npos) ? dathhide61_log(s)
+                                                                                             : false;
+}
 bool console02_spawn_visible(size_t n) {
-    return n < console02_spawn_rows.size() && ((!console02_scope_filter && !console02_spawn_rows[n].campaign) ||
-                                               (n < console02_spawn_admitted.size() && console02_spawn_admitted[n]));
+    return n < console02_spawn_rows.size() && !dathhide61_spawn(console02_spawn_rows[n]) &&
+           ((!console02_scope_filter && !console02_spawn_rows[n].campaign) ||
+            (n < console02_spawn_admitted.size() && console02_spawn_admitted[n]));
 }
 void console02_refresh_spawns(const devcon_native::Position& p, bool world) {
     const std::string module = world ? kja_devcon::lower(p.module) : "";

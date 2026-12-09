@@ -439,6 +439,46 @@ bool scene_safe_atris_fence(const char* module) {
 }
 
 static void follow58_sample(const kja_script::Sample& s);
+// Bind the MODRT visit where tick establishes it.
+struct EntryClock62Visit {
+    uint32_t modrt_visit=0, handoff_epoch=0, actor=0;
+    bool tainted=false, logged=false;
+};
+static EntryClock62Visit entryclk62_visit;
+void entryclk62_bind(){
+    if(entryclk62_visit.modrt_visit==module_rt.visit)return;
+    entryclk62_visit={module_rt.visit,handoff.epoch,handoff.actor.id,!handoff.actor.valid,false};
+}
+
+uint64_t entryclk62_overlap(const kja_script::Sample& script,const char* module,
+        uint64_t now,uint64_t visit,uint64_t grace,uint32_t signals,bool requested,bool world_ready){
+    auto& v=entryclk62_visit;
+    if(!v.modrt_visit||v.modrt_visit!=module_rt.visit)return 0;
+    if(!world_ready||signals||v.handoff_epoch!=handoff.epoch||v.actor!=handoff.actor.id)
+        v.tainted=true;
+    if(v.tainted||!requested||grace!=kja_scene_safe::entry_ms||
+        !module_rt.ready()||module_rt.terminal||!module_rt.armed||!module_rt.settled||
+        !module_rt.raw_valid||module_rt.raw_loading||module_rt.snapshot_lost_at||
+        module_rt.raw_reason||module_rt.scene_reason||module_rt.scene_seen||module_rt.last_story_reason||
+        kja_script::reason(script,true)!=KJA_SCRIPT_NONE||script.player_id!=v.actor||
+        module_rt.area!=handoff.actor.area||_stricmp(module_rt.module,module)||
+        !scene_safe_guard.have_visit||scene_safe_guard.visit!=visit||
+        scene_safe_guard.signals||scene_safe_guard.clearing)return 0;
+    const uint64_t from=std::max<uint64_t>(module_rt.entered_at,module_rt.entry_scene.quiet_since);
+    const uint64_t legacy=scene_safe_guard.entry_at;
+    if(!from||from>=legacy||legacy>now||now-legacy>=grace)return 0;
+    if(!v.logged){
+        const uint64_t old_remaining=grace-(now-legacy);
+        const uint64_t new_remaining=now-from<grace?grace-(now-from):0;
+        log("ENTRYCLK62 v001 module=%s modrt_entered_ms=%llu scene_grace_from=%llu saved_ms=%llu",
+            module,static_cast<unsigned long long>(module_rt.entered_at),
+            static_cast<unsigned long long>(from),
+            static_cast<unsigned long long>(old_remaining-new_remaining));
+        v.logged=true;
+    }
+    return from;
+}
+
 void scene_safe_sample(const kja_script::Sample& script,bool pre_consumer){
     static bool busy=false;
     if(GetCurrentThreadId()!=game_thread||busy)return;
@@ -467,8 +507,11 @@ void scene_safe_sample(const kja_script::Sample& script,bool pre_consumer){
         scene_safe_guard.visit=visit;
     }
     load355=module_rt.epoch;
-    const auto decision=scene_safe_guard.update({GetTickCount64(),visit,scene_safe_grace(module),
-        signals,requested,world_ready,player_owned||scene_safe_npcs_owned()});
+    const uint64_t now=GetTickCount64(), grace=scene_safe_grace(module);
+    const uint64_t overlap=entryclk62_on
+        ?entryclk62_overlap(script,module,now,visit,grace,signals,requested,world_ready):0;
+    const auto decision=scene_safe_guard.update({now,visit,grace,
+        signals,requested,world_ready,player_owned||scene_safe_npcs_owned(),overlap});
     if(previous!=signals||was_allowed!=decision.allows())
         log("SCENESAFE01 state module=%s frame=%u signals=%u cause=%u requested=%d "
             "approach=%d server_dialogue=%d client_dialogue=%d cutscene=%d stunt=%d movie=%d "

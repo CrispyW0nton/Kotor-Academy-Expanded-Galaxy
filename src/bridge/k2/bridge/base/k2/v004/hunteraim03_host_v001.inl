@@ -5224,6 +5224,7 @@ void configureHunterAim(const wchar_t* ini) {
     hunterEnabled = GetPrivateProfileIntW(L"hunteraim03", L"enabled", 0, ini) == 1;
     mountedWrist::enabled = GetPrivateProfileIntW(L"wristair163", L"review", 0, ini) == 1;
     mountedWrist::trace = GetPrivateProfileIntW(L"wristair163", L"trace", 0, ini) == 1;
+    mountedWrist::rightport61 = GetPrivateProfileIntW(L"wristair163", L"rightport61", 1, ini) != 0;
     hunterTrace = GetPrivateProfileIntW(L"hunteraim03", L"trace", 0, ini) == 1;
     kja_npc_pose::hunter_prepare = (hunterEnabled || mountedWrist::enabled) ? hunterPrepare : nullptr;
     kja_enemy::runtime.hunter_skinned = (hunterEnabled || mountedWrist::enabled) ? hunterSkinned : nullptr;

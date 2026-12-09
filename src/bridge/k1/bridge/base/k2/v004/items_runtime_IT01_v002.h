@@ -35,6 +35,20 @@ inline bool queued_native_item(const kja_item_native::Use& use) {
     return (animate_self && use.kind == kja_items::Self) || (animate_target_grenade && use.kind == kja_items::Grenade &&
                                                              use.target != KJA_ITEM_NONE && use.target != use.actor);
 }
+// (QUICKITEM355 port): a FRESH quick-slot self item is used at once while JA keeps the player.
+inline bool quick_live = true, quick_live_trace = false;
+inline bool (*quick_live_context)() = nullptr;
+inline void (*quick_live_present)(const kja_item_native::Use&) = nullptr;
+inline bool authorized(uintptr_t c);
+// Every self-use item row (medpacs, stims, antidotes, shields); bounty-hunter custom rows keep their own route.
+inline bool quick_self(const kja_item_native::Use& use) {
+    if (use.kind != kja_items::Self || kja_mdbh13s1::custom(use.spell)) return false;
+    const auto row = kja_item_native::row(use.spell);
+    return row ? true : false;
+}
+inline bool direct_live_self(uintptr_t c, const kja_item_native::Use& use, bool fresh) {
+    return quick_live && fresh && quick_live_context && quick_self(use) && authorized(c) && quick_live_context();
+}
 inline bool (*animation_boundary)(uintptr_t creature) = nullptr;
 inline uint32_t (*animation_epoch_source)() = nullptr;
 inline void (*animation_log)(const char*, ...) = nullptr;
@@ -79,8 +93,8 @@ inline kja_item_animation::Snapshot animation_snapshot(uintptr_t c, uintptr_t ac
 inline bool animation_candidate(uintptr_t c, const kja_item_animation::Snapshot& s) {
     if (!s.valid()) return false;
     kja_item_native::Use use{};
-    return kja_item_native::read_v002(c, s.values[0], s.values[1], s.values[3], use) &&
-           queued_native_item(use); // + launcher rows
+    return kja_item_native::read_v002(c, s.values[0], s.values[1], s.values[3], use) && queued_native_item(use) &&
+           !direct_live_self(c, use, s.count == 7); // + launcher rows;
 }
 inline void animation_revoke(const char* reason) {
     if (animation.live() && animation_log)
@@ -371,11 +385,43 @@ inline bool authorized(uintptr_t c) {
     return !kja_item_native::paused() && kja_item_native::field<uint32_t>(c, 4) == actor &&
            kja_item_native::field<uint32_t>(c, 0x90) == area;
 }
-inline int route_use_unguarded(uintptr_t c, uint32_t item, uint32_t property, uint32_t target) {
+// Same exact-EXE getters used by IT01 and TESTKIT01. A read failure is diagnostic only.
+struct QuickObservation {
+    int hp = -1, stack = -1, charges = -1, uses = -1;
+};
+inline QuickObservation quick_observe(const kja_item_native::Use& use) {
+    QuickObservation o{};
+    __try {
+        using namespace kja_item_native;
+        const auto s = server();
+        if (const auto c = s ? resolve(s, use.actor) : 0) {
+            if (field<uint32_t>(c, 0x90) == use.area) {
+                const auto hp = field<uintptr_t>(field<uintptr_t>(c, 0), 0x9c);
+                o.hp = reinterpret_cast<int16_t(__thiscall*)(uintptr_t, int)>(hp)(c, 0);
+            }
+        }
+        if (s) {
+            const auto item = resolve(s, use.item, true);
+            // A missing object may have retired or become unreadable; it is not a proven zero stack.
+            if (item && field<uint32_t>(item, 0x14) == use.item) {
+                o.stack = int(field<uint32_t>(item, 0x2cc) & 0xffffu);
+                o.charges = field<int32_t>(item, 0x298);
+                if (use.property <= 255)
+                    o.uses = int(reinterpret_cast<uint16_t(__thiscall*)(uintptr_t, uint8_t)>(0x603b50)(
+                        item, uint8_t(use.property)));
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    return o;
+}
+inline int route_use_unguarded(uintptr_t c, uint32_t item, uint32_t property, uint32_t target, bool fresh_action) {
     if (!authorized(c)) return -1;
     kja_item_native::Use use{};
     if (!kja_item_native::read_v002(c, item, property, target, use)) return -1; // + launcher rows
-    if (queued_native_item(use)) { // Self + GRENADE03 targeted grenade: native throw/effect/charge authority
+    const bool quick = direct_live_self(c, use, fresh_action);
+    // A stepped native action owns its effect and charge through completion.
+    if (quick_live && !fresh_action && quick_self(use)) return -1;
+    if (!quick && queued_native_item(use)) { // Self + GRENADE03 targeted grenade: native throw/effect/charge authority
         if (kja_item_native::launcher_rows && kja_bh13m::launcher_spell(use.spell)) {
             ++bh13m_native; // G or a K2 quick slot
             if (animation_log && bh13m_native_spell != use.spell) {
@@ -403,6 +449,7 @@ inline int route_use_unguarded(uintptr_t c, uint32_t item, uint32_t property, ui
     if (use.kind == kja_items::Self) {
         auto location = kja_item_native::field<kja_vec3>(c, 0x94);
         // Same native impact/charge ordering as the inventory instant-use path.
+        const auto before = quick && quick_live_trace ? quick_observe(use) : QuickObservation{};
         const bool dispatched = kja_item_native::impact(use, location);
         const auto event_observation = kja_shield_native::sample(use.actor, item, property, target);
         kja_shield_native::emit(dispatched ? "event8_returned" : "event8_not_dispatched", "immediate_event8",
@@ -410,6 +457,20 @@ inline int route_use_unguarded(uintptr_t c, uint32_t item, uint32_t property, ui
         if (dispatched) {
             ++effects;
             kja_item_native::consume(use);
+        }
+        if (quick) {
+            if (dispatched && quick_live_present) quick_live_present(use);
+            if (quick_live_trace && animation_log) {
+                const auto after = quick_observe(use);
+                animation_log(
+                    "QUICKITEM355 dispatch_return txn=%u actor=%08x area=%08x item=%08x property=%u spell=%u requested_target=%08x event_target=%08x event8_returned=%d consume_attempts=%d hp=%d->%d stack=%d->%d charges=%d->%d uses=%d->%d effect=unproven terminal=dispatch_only",
+                    accepted_count, use.actor, use.area, use.item, use.property, use.spell, use.target, use.actor,
+                    int(dispatched), int(dispatched), before.hp, after.hp, before.stack, after.stack, before.charges,
+                    after.charges, before.uses, after.uses);
+            }
+            // A false return from impact precedes the native Event 8 call. Only that case can fall back without
+            // replaying an effect or cost.
+            return dispatched ? 2 : -1;
         }
         if (!pending.waiting) {
             serial = kja_items::next(serial);
@@ -427,13 +488,13 @@ inline int route_use_unguarded(uintptr_t c, uint32_t item, uint32_t property, ui
     }
     return 2;
 }
-inline int route_use(uintptr_t c, uint32_t item, uint32_t property, uint32_t target) {
+inline int route_use(uintptr_t c, uint32_t item, uint32_t property, uint32_t target, bool fresh_action = true) {
     if (!authorized(c)) return -1;
     if (!immediate_gate.enter()) return 1;
     immediate_actor = c;
     int result = -1;
     __try {
-        result = route_use_unguarded(c, item, property, target);
+        result = route_use_unguarded(c, item, property, target, fresh_action);
     } __finally {
         immediate_actor = 0;
         immediate_gate.leave();
@@ -446,7 +507,8 @@ inline int route(uintptr_t c, uintptr_t action) {
     if (kja_item_native::field<uint32_t>(action, 0) != 0x2e || kja_item_native::field<uint16_t>(action, 0x6e) < 7)
         return -1;
     return route_use(c, kja_item_native::field<uint32_t>(action, 0x38), kja_item_native::field<uint32_t>(action, 0x3c),
-                     kja_item_native::field<uint32_t>(action, 0x44));
+                     kja_item_native::field<uint32_t>(action, 0x44),
+                     kja_item_native::field<uint16_t>(action, 0x6e) == 7); // 7 = fresh action
 }
 // The predicate is null unless [kja] npc_takeover=1. Dispatch -> 3: RunActions deletes the node on anything but 1/4 (C,
 // RunActions tail decompiled_0004.c ~12817-12840); select -> 0: the AI callers ignore the result (C,

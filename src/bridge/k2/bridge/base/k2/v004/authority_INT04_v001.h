@@ -64,7 +64,13 @@ struct Authority : kja::Authority {
     bool sg61_on = true, sg61_in = false;
     uint32_t sg61_ms = 800, sg61_slow_ms = 50, sg61_window_ms = 1500, sg61_graces = 0, sg61_held = 0, sg61_lost = 0;
     uint64_t sg61_slow_at = 0;
-    double sg61_slow_frame_ms = 0, sg61_frame_ms = 0, sg61_age = 0, sg61_slow_ago = -1, sg61_lost_age = 0;
+    double sg61_slow_frame_ms = 0, sg61_frame_ms = 0, sg61_age = 0, sg61_slow_ago = -1,
+           sg61_lost_age = 0; /* sp62_on/_ms/_window_ms/_spawn_at/_batch are bridge inputs (JR01) */
+    bool sp62_on = true, sp62_ext = false, sp62_end_held = false;
+    uint32_t sp62_ms = 2000, sp62_window_ms = 2000, sp62_graces = 0, sp62_batch = 0, sp62_used_batch = 0,
+             sp62_cur_batch = 0, sp62_ends = 0, sp62_end_batch = 0;
+    uint64_t sp62_spawn_at = 0;
+    double sp62_spawn_ago = -1, sp62_max_age = 0, sp62_end_max = 0;
     bool unsafe = false, refused_episode = false, unsafe_frame = false;
     bool lease_now() const { return classic_hold && lease_hold; }
     bool retreat_wanted(uint64_t clock, uint64_t freq) const {
@@ -144,17 +150,34 @@ private:
         }
         if (pf57_in && !pf57_grace && peer) ++pf57_held;
         pf57_in = pf57_grace;
-        // After a slow K2 frame keep an already JA-owned body through a stale JA heartbeat up to sg61_ms.
+        // After a slow K2 frame keep an already JA-owned body through a stale JA heartbeat up to sg61_ms; A batch = the
+        // bridge's NPC lease grants inside sp62_window_ms of its first one (JR01). One extension per batch may START in
+        // that window; once started it lasts until the heartbeat is back or the stale age reaches the limit
+        // max(sg61_ms, sp62_ms). Never stacks.
+        const bool sp62_can = sp62_on && sp62_spawn_at && clock >= sp62_spawn_at &&
+                              age_ms(sp62_spawn_at, clock, freq) < double(sp62_window_ms) &&
+                              sp62_used_batch != sp62_batch;
+        const bool sp62_recent = sp62_ext || sp62_can;
+        const uint32_t sg61_lim = sp62_recent && sp62_ms > sg61_ms ? sp62_ms : sg61_ms;
         const bool sg61_g =
-            sg61_on && !peer && !pf57_grace && pf57_was && sg61_ms > KJA_STALE_MS && header_ok && j &&
-            pf57_a < double(sg61_ms) && (j->flags & KJA_JA_RUNNING) && !(j->flags & KJA_JA_DEAD) &&
+            (sg61_on || sp62_recent) && !peer && !pf57_grace && pf57_was && sg61_lim > KJA_STALE_MS && header_ok && j &&
+            pf57_a < double(sg61_lim) && (j->flags & KJA_JA_RUNNING) && !(j->flags & KJA_JA_DEAD) &&
             (kja::valid_pose(*j) || (motion.last_good_at && age_ms(motion.last_good_at, clock, freq) <= 100.0)) &&
-            sg61_slow_at && clock >= sg61_slow_at && age_ms(sg61_slow_at, clock, freq) < double(sg61_window_ms);
+            (sp62_recent ||
+             (sg61_slow_at && clock >= sg61_slow_at && age_ms(sg61_slow_at, clock, freq) < double(sg61_window_ms)));
         if (sg61_g && !sg61_in) {
             ++sg61_graces;
             sg61_age = pf57_a;
             sg61_slow_ago = age_ms(sg61_slow_at, clock, freq);
         }
+        if (sg61_g && sp62_recent && !sp62_ext) {
+            sp62_ext = true;
+            ++sp62_graces;
+            sp62_used_batch = sp62_cur_batch = sp62_batch; // Start
+            sp62_spawn_ago = age_ms(sp62_spawn_at, clock, freq);
+            sp62_max_age = pf57_a;
+        }
+        if (sg61_g && sp62_ext && pf57_a > sp62_max_age) sp62_max_age = pf57_a;
         if (sg61_in && !sg61_g) {
             if (peer)
                 ++sg61_held;
@@ -162,6 +185,13 @@ private:
                 ++sg61_lost;
                 sg61_lost_age = pf57_a;
             }
+        }
+        if (sp62_ext && !sg61_g) {
+            sp62_ext = false;
+            ++sp62_ends;
+            sp62_end_batch = sp62_cur_batch;
+            sp62_end_held = peer; // End
+            sp62_end_max = !peer && std::isfinite(pf57_a) && pf57_a > sp62_max_age ? pf57_a : sp62_max_age;
         }
         sg61_in = sg61_g;
         if (why) {

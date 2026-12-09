@@ -39,4 +39,49 @@ inline const char* install(bool k1Campaign, bool enabled) {
     installed = true;
     return reason = "ok";
 }
+// The slot view shows an installed upgrade only when its tier <= the item's (cmp eax,[ebp-0x14c] / jg at 0x8CC8FE).
+// KOTOR I upgrades carry UpgradeLevel 1-4 and KOTOR I items are tier 0, so every real K1 upgrade was refused. K1
+// campaign only: both jg -> NOP (KOTOR I had no upgrade tiers). [bench57] upgrades=0 turns it off.
+inline const char* upgrades = "not_run";
+inline bool upgrades_installed = false;
+inline const char* install_upgrades(bool k1Campaign, bool enabled) {
+    if (upgrades_installed) return upgrades;
+    if (!k1Campaign) return upgrades = "not_k1";
+    if (!enabled) return upgrades = "disabled";
+    static const uintptr_t at[2] = {0x8CF52D, 0x8CC8FE};
+    static const uint8_t cmp_list[6] = {0x3b, 0x85, 0xd0, 0xfe, 0xff, 0xff}; // cmp eax,[ebp-0x130]
+    static const uint8_t cmp_slot[6] = {0x3b, 0x85, 0xb4, 0xfe, 0xff, 0xff}; // cmp eax,[ebp-0x14c]
+    static const uint8_t jg_list[2] = {0x7f, 0x20}, jg_slot[2] = {0x7f, 0x43}, nop2[2] = {0x90, 0x90};
+    const uint8_t* cmps[2] = {cmp_list, cmp_slot};
+    const uint8_t* jgs[2] = {jg_list, jg_slot};
+    int done = 0;
+    __try {
+        for (int i = 0; i < 2; ++i) {
+            const auto* p = reinterpret_cast<const uint8_t*>(at[i]);
+            if (std::memcmp(p - 6, cmps[i], 6)) return upgrades = "bytes_differ";
+            if (!std::memcmp(p, nop2, 2)) {
+                ++done;
+                continue;
+            }
+            if (std::memcmp(p, jgs[i], 2)) return upgrades = "bytes_differ";
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return upgrades = "unreadable";
+    }
+    if (done == 2) {
+        upgrades_installed = true;
+        return upgrades = "already";
+    }
+    for (int i = 0; i < 2; ++i) {
+        auto* p = reinterpret_cast<uint8_t*>(at[i]);
+        if (!std::memcmp(p, nop2, 2)) continue;
+        DWORD old = 0;
+        if (!VirtualProtect(p, 2, PAGE_EXECUTE_READWRITE, &old)) return upgrades = "protect_failed";
+        std::memcpy(p, nop2, 2);
+        VirtualProtect(p, 2, old, &old);
+        FlushInstructionCache(GetCurrentProcess(), p, 2);
+    }
+    upgrades_installed = true;
+    return upgrades = "ok";
+}
 } // namespace kja_bench57

@@ -1,5 +1,6 @@
 #pragma once
 #include "kill364.h"
+#include "walker_balance_v001.h"
 #include "../../protocol/kja_tank_projectile_TANKDROID02_v001.h"
 #include "../../protocol/kja_combat_win_CB01_v001.h"
 #include "equipment_v001.h"
@@ -58,7 +59,9 @@ struct RollInfo {
     bool form_eligible;
 }; // Dir/kick/target hp
 inline RollInfo last_roll{};
-inline uint16_t featduel57_melee = 0; // Melee feat ID for the duel exchange roll in progress (record +0x64), else 0
+inline uint16_t meleefeat57_feat = 0;
+inline uint32_t meleefeat57_player = 0; // The player's Z-selected melee feat (Live Combat), else 0
+inline uint16_t featduel57_melee = 0;   // Melee feat ID for the duel exchange roll in progress (record +0x64), else 0
 inline uint32_t guard149_rng = 0;
 inline uint32_t guard149_next() {
     if (!guard149_rng) {
@@ -73,6 +76,9 @@ inline uint32_t guard149_next() {
 inline bool guard149_saber(unsigned weapon) {
     return weapon == KJA_W_SABER || weapon == KJA_W_STAFF || weapon == KJA_W_SHORT;
 }
+inline bool guard149_blade63(unsigned weapon) {
+    return weapon == KJA_W_MELEE || weapon == KJA_W_MELEE_STAFF;
+}                                   // Melee blades guard melee
 inline bool miss_parry_cfg = false; // [kja] combat_miss_parry, native-faithful default
 // A blade or bolt that JA saw touch a Souls creature body is a K2 automatic hit; K2 still calculates the damage (weapon
 // dice, resistances, immunities). With the roll, a level 1 character had d20-5 against defense 32 (rancor) and 22
@@ -260,7 +266,9 @@ inline int damage_body(const kja_cb::DamageRequest& req, uint32_t area_id, kja_c
             req.kind == KJA_CB_BLASTER
                 ? kja_blaster::best_feat(req.ranged_family,
                                          [&](uint16_t f) { return kja_blaster_native::has(stats, f); })
-                : featduel57_melee;
+            : featduel57_melee                                                                       ? featduel57_melee
+            : (!opt.incoming && !opt.unarmed && !opt.creature && req.attacker == meleefeat57_player) ? meleefeat57_feat
+                                                                                                     : uint16_t(0);
         // JA decides that the blade or bolt made contact; K2's own attack roll 0x006e0b10(target,0,0) then rolls d20 +
         // attack bonus vs defense, natural 1/20, threat range and confirmation (forms 0x104/0x105/0x108), and Jedi
         // deflection 0x006e1c60. Results 1 hit, 2 critical, 3 automatic; anything else deals no damage. The trampoline
@@ -303,7 +311,9 @@ inline int damage_body(const kja_cb::DamageRequest& req, uint32_t area_id, kja_c
         verdict.defense = uint8_t(last_roll.defense);
         const bool guard149_saber_ready =
             opt.manual_guard149 && bl13_target_known &&
-            (guard149_saber(target_gear.right.weapon_class) || guard149_saber(target_gear.left.weapon_class));
+            (guard149_saber(target_gear.right.weapon_class) || guard149_saber(target_gear.left.weapon_class) ||
+             (req.kind != KJA_CB_BLASTER &&
+              (guard149_blade63(target_gear.right.weapon_class) || guard149_blade63(target_gear.left.weapon_class))));
         if (guard_runtime149::qualified(opt.manual_guard149) && !reflected && !opt.unarmed && !opt.creature &&
             !opt.rancor02_escape && !top_stab_now &&
             guard_runtime149::can_guard(result, opt.souls01_red, false, guard149_saber_ready)) {
@@ -381,6 +391,21 @@ inline int damage_body(const kja_cb::DamageRequest& req, uint32_t area_id, kja_c
                     total -= ward_hit.absorbed;
                     last_roll.total = total;
                     verdict.damage = int16_t(total);
+                }
+                if (!reflected && !opt.incoming && req.kind == KJA_CB_BLASTER && total > 0 &&
+                    walker_balance::walker.matches(req.target, area_id, t)) {
+                    const auto& weapon = req.hand ? equipped.left : equipped.right;
+                    const auto family = walker_balance::weapon_family(weapon.base_item);
+                    const float scale = walker_balance::multiplier(family, 1.f);
+                    if (scale > 1.f) {
+                        walker_balance::scale_channels(formatted.ints, scale);
+                        if (walker_balance::weapon_log)
+                            walker_balance::weapon_log(family, req.attacker, weapon.base_item, total,
+                                                       formatted.ints[14], scale);
+                        total = formatted.ints[14];
+                        last_roll.total = total;
+                        verdict.damage = int16_t(total);
+                    }
                 }
                 for (int channel = 0; channel < 14; ++channel)
                     if (formatted.ints[channel] > 0) enemykit_channels |= 1u << channel;

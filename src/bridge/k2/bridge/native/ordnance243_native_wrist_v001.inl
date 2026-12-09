@@ -33,7 +33,10 @@ bool ordnance243_row(uintptr_t body, uint16_t kind, uint32_t& item, uint16_t& co
         const auto inventory = kja_cb_native::field<uintptr_t>(body, 0x1150);
         const auto stats = kja_cb_native::field<uintptr_t>(body, 0x1198);
         DWORD rejected = 0, id = 0;
-        if (inventory && stats && learned(stats, 2, true) && !ordnance_host::worn(inventory, 0x80))
+        DWORD rejected63 = 0,
+              left63 = 0; // Only a left FLAME DEVICE beats the all-in-one flame; a shield no longer hides the row
+        if (inventory && stats && learned(stats, 2, true) &&
+            readSlot(inventory, stats, 0x80, rejected63, true, &left63) != bhwire::Flame)
             if (const auto all = allInOneWorn355(inventory)) {
                 item = kja_cb_native::field<uint32_t>(all, 0x14);
                 count = uint16_t(pools355(item).flame);

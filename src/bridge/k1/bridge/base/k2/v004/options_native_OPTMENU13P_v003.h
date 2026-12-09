@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdio>
+#include <cstdlib> // _set_invalid_parameter_handler
 #include "camera_distance_native_DUELCAM13O_v001.h"
 #include "options_layout_OPTMENU13P_v002.h"
 #include "../../../native/space_options_ini_SBOPTION01_v001.h"
@@ -25,6 +26,35 @@ inline void (*report)(const char*) = nullptr;
 inline void note(const char* text) {
     if (report) report(text);
 }
+// A *_s overflow used to fast-fail the whole game (0xc0000409) past every __try. This module's CRT is static (/MT), so
+// the handler only covers bridge code: the failing call returns its error and the game keeps running. Release builds
+// pass no expression / function / file, so the line carries the bridge-relative return addresses instead.
+inline void __cdecl crt_invalid_parameter(const wchar_t*, const wchar_t*, const wchar_t*, unsigned, uintptr_t) {
+    void* frames[8]{};
+    const unsigned count = CaptureStackBackTrace(1, 8, frames, nullptr);
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       reinterpret_cast<LPCWSTR>(&crt_invalid_parameter), &self);
+    char line[256];
+    int at =
+        snprintf(line, sizeof line,
+                 "OPTCRASH63 CRT invalid parameter; call returned an error, game kept running; stack (bridge+offset):");
+    for (unsigned i = 0; i < count && at > 0 && at < int(sizeof line) - 16; ++i) {
+        HMODULE owner = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           reinterpret_cast<LPCWSTR>(frames[i]), &owner);
+        const int n = owner && owner == self ? snprintf(line + at, sizeof line - size_t(at), " +%x",
+                                                        unsigned(uintptr_t(frames[i]) - uintptr_t(self)))
+                                             : snprintf(line + at, sizeof line - size_t(at), " ext");
+        if (n < 0) break;
+        at += n;
+    }
+    note(line);
+}
+inline void install_crt_handler() {
+    _set_invalid_parameter_handler(&crt_invalid_parameter);
+    note("OPTCRASH63 crt_handler installed=1");
+}
 inline bool extra_enabled = false, photo_enabled = false;
 inline int (*extra_read)(int) = nullptr;
 inline void (*extra_cycle)(int) = nullptr;
@@ -39,12 +69,18 @@ struct Option {
 inline constexpr int blocking_kind = 7, space_kind = 8, encounters_kind = 9;
 inline BlockingControl blocking;
 inline constexpr int force_wheel_kind = 10;
+inline constexpr int clash_kind = 11;
+inline bool (*clash_read)() = nullptr;
+inline bool (*clash_toggle)() = nullptr;
 inline bool (*force_wheel_read)() = nullptr;
 inline bool (*force_wheel_toggle)() = nullptr;
 inline const char* (*force_wheel_binding)() = nullptr;
 inline constexpr Option options[] = {
     {"Live Combat", kja_gui03::description, 0},
     {"Blocking", "Automatic uses standard blocking. Manual uses the guard input in JKA mode.", blocking_kind},
+    {"Dueling",
+     "Kotor Mix: random cinematic duel exchanges and randomly chosen KOTOR feats (today's JKA-mode combat). Off: no random duel exchanges or saber locks; pick Power Attack, Critical Strike or Flurry with the fire-mode key (Z) and every swing is decided by the KOTOR roll; a miss shows as the enemy's block or parry. Saved immediately.",
+     clash_kind},
     {"Force selection",
      "In JKA mode, select powers by scrolling or by holding the Force Wheel shortcut. Change its key in Keyboard > Game.",
      force_wheel_kind},
@@ -79,9 +115,9 @@ inline const char* description_for(int n) {
                        : "Automatic is active. Manual guard is unavailable.";
         const char* key = blocking.key_name ? blocking.key_name() : nullptr;
         if (key && *key) {
-            static char text[160];
-            sprintf_s(
-                text,
+            static char text[512]; // The guard label can be long ("Right Mouse or CAPSLOCK or Left Trigger")
+            _snprintf_s(
+                text, _TRUNCATE,
                 "In JKA, hold %s with a drawn lightsaber and face the attack. Guard works while standing or walking. Hold Attack to aim a bolt return.",
                 key);
             return text;
@@ -113,8 +149,8 @@ inline Page* state(uintptr_t p) {
 }
 inline void trace_page(const char* phase, const Page& s) {
     char message[180];
-    sprintf_s(message, "OPTIONEXIT162 host=%s phase=%s panel=%p instance=%u open=%d clones=%d", campaign, phase,
-              reinterpret_cast<void*>(s.p), s.instance, int(s.open), s.allocated);
+    _snprintf_s(message, _TRUNCATE, "OPTIONEXIT162 host=%s phase=%s panel=%p instance=%u open=%d clones=%d", campaign,
+                phase, reinterpret_cast<void*>(s.p), s.instance, int(s.open), s.allocated);
     note(message);
 }
 inline void __fastcall clicked(uintptr_t, uintptr_t, uintptr_t);
@@ -122,9 +158,9 @@ inline void __fastcall focused(uintptr_t, uintptr_t, uintptr_t);
 inline void diagnostic(const char* action, const char* reason, uintptr_t p, Rect r, Rect vp) {
     char text[320];
     const Rect pr = rect(p);
-    sprintf_s(text,
-              "OPTMENU13P %s reason=%s rect=%d,%d,%d,%d panel=%d,%d,%d,%d resolution=%dx%d fallback=F10/kja_camdist",
-              action, reason, r.x, r.y, r.w, r.h, pr.x, pr.y, pr.w, pr.h, vp.w, vp.h);
+    _snprintf_s(text, _TRUNCATE,
+                "OPTMENU13P %s reason=%s rect=%d,%d,%d,%d panel=%d,%d,%d,%d resolution=%dx%d fallback=F10/kja_camdist",
+                action, reason, r.x, r.y, r.w, r.h, pr.x, pr.y, pr.w, pr.h, vp.w, vp.h);
     note(text);
 }
 inline Rect viewport(uintptr_t p) {
@@ -234,44 +270,55 @@ inline void label_rows(Page& s) {
         char label[96];
         const int kind = options[n].kind;
         if (kind == blocking_kind)
-            sprintf_s(label, "Blocking: %s", (blocking.current() == 1) ? "Manual" : "Automatic");
+            _snprintf_s(label, _TRUNCATE, "Blocking: %s", (blocking.current() == 1) ? "Manual" : "Automatic");
         else if (kind == force_wheel_kind) {
             if (force_wheel_read && force_wheel_read())
-                sprintf_s(label, "Force selection: Wheel (%s)", force_wheel_binding ? force_wheel_binding() : "Alt+F");
+                _snprintf_s(label, _TRUNCATE, "Force selection: Wheel (%s)",
+                            force_wheel_binding ? force_wheel_binding() : "Alt+F");
             else
-                strcpy_s(label, "Force selection: Scroll (bottom right)");
+                strncpy_s(label, "Force selection: Scroll (bottom right)", _TRUNCATE);
         } else if (kind == space_kind)
-            sprintf_s(label, "Space battles: %s", !space_available ? "Unavailable" : space.battles ? "On" : "Off");
+            _snprintf_s(label, _TRUNCATE, "Space battles: %s",
+                        !space_available ? "Unavailable"
+                        : space.battles  ? "On"
+                                         : "Off");
+        else if (kind == clash_kind)
+            _snprintf_s(label, _TRUNCATE, "Dueling: %s",
+                        !clash_read    ? "Unavailable"
+                        : clash_read() ? "Off"
+                                       : "Kotor Mix");
         else if (kind == encounters_kind)
-            sprintf_s(label, "Random space encounters: %s",
-                      !space_available ? "Unavailable"
-                      : !space.battles ? "Requires Space battles"
-                      : space.random   ? "On"
-                                       : "Off");
+            _snprintf_s(label, _TRUNCATE, "Random space encounters: %s",
+                        !space_available ? "Unavailable"
+                        : !space.battles ? "Requires Space battles"
+                        : space.random   ? "On"
+                                         : "Off");
         else if (kind == 6)
-            strcpy_s(label, "Bug Report");
+            strncpy_s(label, "Bug Report", _TRUNCATE);
         else if (options[n].kind == 5)
-            strcpy_s(label, "Combat Guide");
+            strncpy_s(label, "Combat Guide", _TRUNCATE);
         else if (kind == 1) {
             if (camera_read && camera_set)
-                sprintf_s(label, "Camera Distance: %s %d.%d m", kja_camdist13o::preset_name(s.cm),
-                          ((s.cm + 5) / 10) / 10, ((s.cm + 5) / 10) % 10);
+                _snprintf_s(label, _TRUNCATE, "Camera Distance: %s %d.%d m", kja_camdist13o::preset_name(s.cm),
+                            ((s.cm + 5) / 10) / 10, ((s.cm + 5) / 10) % 10);
             else
-                strcpy_s(label, "Camera Distance: Unavailable");
+                strncpy_s(label, "Camera Distance: Unavailable", _TRUNCATE);
         } else if (options[n].kind == 0)
-            sprintf_s(label, "Live Combat: %s", s.live ? "On" : "Off");
+            _snprintf_s(label, _TRUNCATE, "Live Combat: %s", s.live ? "On" : "Off");
         else if (options[n].kind == 4)
-            sprintf_s(label, "Photo Mode: %s",
-                      photo_enabled ? (s.extra[2] ? "Armed / On" : "Off (click to arm)") : "Disabled (review pending)");
+            _snprintf_s(label, _TRUNCATE, "Photo Mode: %s",
+                        photo_enabled ? (s.extra[2] ? "Armed / On" : "Off (click to arm)")
+                                      : "Disabled (review pending)");
         else
-            sprintf_s(label, "%s: %s%+d cm", options[n].title, extra_enabled ? "" : "Disabled / ",
-                      s.extra[options[n].kind - 2]);
+            _snprintf_s(label, _TRUNCATE, "%s: %s%+d cm", options[n].title, extra_enabled ? "" : "Disabled / ",
+                        s.extra[options[n].kind - 2]);
         set_text(c + 0x178, label);
         place(c, s.layout.rows[i]);
         auto& flags = field<unsigned>(c, 0x1d4);
         const bool checked = (kind == 0 && s.live) || (kind == space_kind && space.battles) ||
                              (kind == encounters_kind && space.battles && space.random) ||
-                             (kind == blocking_kind && (blocking.current() == 1));
+                             (kind == blocking_kind && (blocking.current() == 1)) ||
+                             (kind == clash_kind && clash_read && !clash_read()); /* checked = Dueling on (Kotor Mix) */
         flags = (flags & ~1u) | (checked ? 1u : 0u);
         visible(c, s.open);
     }
@@ -310,10 +357,10 @@ inline void page(Page& s, bool open) {
                                                  : "SPACEOPT01 menu_readback setting=0");
         const auto stored = sboption01::preferences();
         char readback[144];
-        sprintf_s(readback,
-                  "NATIVEOPTIONS149 menu_readback blocking=%s manual_available=%d battles=%d encounters=%d mode=%s",
-                  (blocking.current() == 1) ? "Manual" : "Automatic", int(blocking.available()), int(stored.battles),
-                  int(stored.random), sboption01::jka_selected() ? "jka" : "classic");
+        _snprintf_s(readback, _TRUNCATE,
+                    "NATIVEOPTIONS149 menu_readback blocking=%s manual_available=%d battles=%d encounters=%d mode=%s",
+                    (blocking.current() == 1) ? "Manual" : "Automatic", int(blocking.available()), int(stored.battles),
+                    int(stored.random), sboption01::jka_selected() ? "jka" : "classic");
         note(readback);
     }
 }
@@ -369,6 +416,16 @@ inline void __fastcall clicked(uintptr_t p, uintptr_t, uintptr_t c) {
                     describe(p, "Blocking could not change. The row shows the current setting.");
                 } else
                     describe(p, description_for(n));
+                return;
+            } else if (options[n].kind == clash_kind) {
+                const bool saved = clash_toggle && clash_toggle();
+                label_rows(*s);
+                if (saved)
+                    describe(p, description_for(n));
+                else {
+                    note("CLASH57 preference_write_failed");
+                    describe(p, "Could not save Dueling. The row shows the current setting.");
+                }
                 return;
             } else if (options[n].kind == force_wheel_kind) {
                 const bool saved = force_wheel_toggle && force_wheel_toggle();
@@ -586,14 +643,15 @@ inline bool load(uintptr_t p) {
         LARGE_INTEGER ended{}, frequency{};
         if (QueryPerformanceCounter(&ended) && QueryPerformanceFrequency(&frequency) && frequency.QuadPart > 0) {
             char timing[110];
-            sprintf_s(timing, "OPTIONSTRIAL156 menu_bind_us=%.1f controls=%d",
-                      1.0e6 * double(ended.QuadPart - started.QuadPart) / double(frequency.QuadPart), s.appended);
+            _snprintf_s(timing, _TRUNCATE, "OPTIONSTRIAL156 menu_bind_us=%.1f controls=%d",
+                        1.0e6 * double(ended.QuadPart - started.QuadPart) / double(frequency.QuadPart), s.appended);
             note(timing);
         }
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         char reason[96];
-        sprintf_s(reason, "clone-transaction-%s-control-%d-code-%08lx", phase, control, GetExceptionCode());
+        _snprintf_s(reason, _TRUNCATE, "clone-transaction-%s-control-%d-code-%08lx", phase, control,
+                    GetExceptionCode());
         diagnostic("refuse", reason, p, s.layout.entry, viewport(p));
     }
     __try {
@@ -670,15 +728,15 @@ inline void trace_boot_settings() {
     const auto stored = sboption01::preferences();
     const auto admitted = sboption01::jka_selected() ? stored : sboption01::Options{};
     char message[380];
-    sprintf_s(message,
-              "OPTIONEXIT162 boot host=%s menu=%d hooks=%d live=%d blocking=%d "
-              "guard_available=%d camera_distance_cm=%d camera_presets=%d height_cm=%d shoulder_cm=%d "
-              "travel_available=%d stored_battles=%d stored_encounters=%d jka=%d gate_battles=%d gate_encounters=%d",
-              campaign, int(enabled), int(kja_gui03::installed), int(live_read && live_read()), blocking.current(),
-              int(blocking.available()), camera_read ? camera_read() : -1, int(extra_enabled),
-              extra_read ? extra_read(2) : 0, extra_read ? extra_read(3) : 0, int(sboption01::available()),
-              int(stored.battles), int(stored.random), int(sboption01::jka_selected()),
-              int(admitted.kja_space_battles_enabled()), int(admitted.kja_space_encounters_enabled()));
+    _snprintf_s(message, _TRUNCATE,
+                "OPTIONEXIT162 boot host=%s menu=%d hooks=%d live=%d blocking=%d "
+                "guard_available=%d camera_distance_cm=%d camera_presets=%d height_cm=%d shoulder_cm=%d "
+                "travel_available=%d stored_battles=%d stored_encounters=%d jka=%d gate_battles=%d gate_encounters=%d",
+                campaign, int(enabled), int(kja_gui03::installed), int(live_read && live_read()), blocking.current(),
+                int(blocking.available()), camera_read ? camera_read() : -1, int(extra_enabled),
+                extra_read ? extra_read(2) : 0, extra_read ? extra_read(3) : 0, int(sboption01::available()),
+                int(stored.battles), int(stored.random), int(sboption01::jka_selected()),
+                int(admitted.kja_space_battles_enabled()), int(admitted.kja_space_encounters_enabled()));
     note(message);
 }
 }

@@ -23,6 +23,7 @@ struct RightFit {
     Motion clips[5];
 };
 #include "wristair_right_v001.inl"
+#include "wristair_right61_v001.inl" // Right sleeve launcher wa163r_* + its rows
 
 struct Seat {
     hn::IO io;
@@ -43,6 +44,7 @@ struct Seat {
     const char* captureRefusal=nullptr;
     bool reported=false;
     bool paid=false, liveFlame273=false, stunBeam=false, flameOutlet=false;
+    bool rgear61=false; // The mounted gear is the right sleeve's own wa163r_* model
     unsigned pulses=0, available=0;
     uint32_t boltTarget=0, boltGeneration=0;
 };
@@ -179,13 +181,24 @@ bool offered(unsigned i,uint32_t attack,bool airborne) {
     return kind!=wa::Invalid && (seats[i].available&(1u<<kind))!=0;
 }
 
+// The right sleeve's own launcher only on the rows fitted for it, and only when every wa163r model ships.
+bool right61Ready() {
+    if (!rightport61) return false;
+    for (const auto* name:gearNamesRight) if (!packModelAvailable(name)) return false;
+    return true;
+}
+bool right61Row(const RightFit* r) { return r && r>=rightFits61 && r<rightFits61+sizeof(rightFits61)/sizeof(rightFits61[0]); }
+const wp::V& gearPort(const Seat& a,unsigned k) { return a.rgear61?portsRight[k]:ports[k]; }
+
 bool mounted(Seat& a,wa::Ability kind) {
     if (!current(a) || !a.fit || kind>=wa::Invalid) return false;
     wp::T elbow{}, hand{};
     const float length=a.right?a.right->forearm:a.fit->forearm;
     if (!readHook(a.body,forearm(a),elbow) || !readHook(a.body,handHook(a),hand) ||
         std::fabs(wp::length(hand.p-elbow.p)-length)>.025f) return false;
-    const auto* model=gearNames[a.flameOutlet ? wa::Flame : kind];
+    const unsigned gearKind=a.flameOutlet ? wa::Flame : kind;
+    a.rgear61=right61Row(a.right) && right61Ready();
+    const auto* model=a.rgear61?gearNamesRight[gearKind]:gearNames[gearKind];
     if (!packModelAvailable(model)) return false;
     const hc::Socket socket{forearm(a),mountLocal(a),true};
     const auto result=a.gear.ensure(0,a.key.actor,a.body,hc::Stow::back,model,socket,a.key.epoch);
@@ -376,7 +389,7 @@ void apply(Seat& a,wp::Cache& cache,wp::PartTRS* next,uint32_t frame,bool freeRi
             const int forearm=indices[forearmIndex(a)];
             const auto sleeve=wp::mul(global[forearm],fitTransform(a));
             const auto target=wp::rotate(wp::inverse(a.bodyWorld),chest.p-a.bodyWorld.p);
-            const auto exit=sleeve.p+wp::rotate(sleeve,ports[a.flameOutlet ? wa::Flame : a.kind]);
+            const auto exit=sleeve.p+wp::rotate(sleeve,gearPort(a,a.flameOutlet ? wa::Flame : a.kind));
             kja_hunteraim::turn_joint(map,local,global,forearm,
                 kja_hunteraim::swing(wp::rotate(sleeve,wp::V{1,0,0}),target-exit,25.*blend));
             next[forearm]=wp::native(local[forearm],&next[forearm]);
@@ -433,7 +446,7 @@ void capture(unsigned i,uintptr_t body,uint32_t frame) {
         wp::length(exit.p-elbow.p)>.48) { refuse("exit_or_forearm"); return; }
     const auto expected=wp::mul(elbow,fitTransform(a));
     const auto bore=wp::rotate(exit,wp::V{1,0,0});
-    const double pointError=wp::length(exit.p-expected.p-wp::rotate(expected,ports[a.flameOutlet ? wa::Flame : a.kind]));
+    const double pointError=wp::length(exit.p-expected.p-wp::rotate(expected,gearPort(a,a.flameOutlet ? wa::Flame : a.kind)));
     const double boreError=wp::length(bore-wp::rotate(expected,wp::V{1,0,0}));
     if (!std::isfinite(pointError) || !wp::finite(bore) || pointError>.02 || boreError>.05) {
         refuse("mount_transform",pointError,boreError); return;
@@ -469,6 +482,17 @@ const RightFit* rightFit(const Fit& fit) {
     return nullptr;
 }
 
+// A body with its own right row first (pmbis / pfbil); the span fallback fit on another body takes the generic
+// row; otherwise the old lookup. Only while the right sleeve's models ship, so a missing pack keeps the old rows.
+const RightFit* rightFit(uintptr_t body,const Fit& fit) {
+    char name[33]{};
+    if (body && right61Ready() && hn::model_name(body,name)) {
+        for (const auto& right:rightFits61) if (!_stricmp(name,right.model)) return &right;
+        if (&fit==&additionalPlayerFits[0] && _stricmp(name,fit.model)) return &rightFits61[rightGeneric61];
+    }
+    return rightFit(fit);
+}
+
 // Reopen the actual item slot for this cue. The same item may move between
 // forearms, so the item ID alone cannot safely keep the rendered lease.
 int playerSide(uint32_t actor,uint32_t item,wa::Ability kind) {
@@ -479,7 +503,11 @@ int playerSide(uint32_t actor,uint32_t item,wa::Ability kind) {
             const auto worn=kja_enemy::runtime.hk47_slot(owner,slot);
             if (!worn || nat::field<uint32_t>(worn,0x14)!=item) continue;
             const bool right=slot==256u;
-            if (right && kind==wa::Flame && bhgear02_host::allInOne355(worn)) return 1; // The flame keeps its arm pose
+            if (right && kind==wa::Flame) {
+                const bool all=bhgear02_host::allInOne355(worn);
+                if (right61Ready()) return all?3:4; // playerGate keeps it on the right sleeve when the row has a flame clip
+                if (all) return 1; // The flame keeps its arm pose
+            }
             const bool expected=kind==wa::Grapple || (kind==wa::Flame && !right) ||
                 ((kind==wa::Missile || kind==wa::Bolt) && right);
             return expected?(right?2:1):0;
@@ -495,9 +523,13 @@ int playerGate(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t cue,uint32_t
     const auto body=mdjet13s1::body_now(actor);
     const auto* fit=fitFor(body,true);
     if (!fit) return 2;
-    const auto side=playerSide(actor,item,kind);
+    auto side=playerSide(actor,item,kind);
+    if (side>=3) { // The right flame comes from the cuff only on a right-launcher row with a flame clip
+        const auto* r=rightFit(body,*fit);
+        side=right61Row(r) && r->clips[wa::Flame].name ? 2 : (side==3 ? 1 : 0);
+    }
     if (!side) return -1;
-    const auto* right=side==2?rightFit(*fit):nullptr;
+    const auto* right=side==2?rightFit(body,*fit):nullptr;
     if (side==2 && !right) return 2;
     const wa::Key key{GetCurrentProcessId(),actor,0,epoch,area,cue};
     if (key.matches(a.key) && (a.body!=body || a.right!=right || !current(a))) {
@@ -517,6 +549,8 @@ int playerGate(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t cue,uint32_t
         const bool attached=exact && mounted(a,a.kind);
         if (trace) log("WRISTAIR163 player_grant actor=%08x epoch=%u area=%08x cue=%u item=%08x body=%s forearm=%s attached=%d",
             actor,epoch,area,cue,item,fit->model,forearm(a),int(attached));
+        if (trace && a.right) log("WRISTAIR163 RIGHTPORT61 actor=%08x cue=%u row=%s fit=%s gear=%s kind=%d",
+            actor,cue,a.right->model,fit->model,(a.rgear61?gearNamesRight:gearNames)[a.flameOutlet ? wa::Flame : a.kind],int(a.kind));
         if (trace) log("WRISTAIR163 player_clip actor=%08x epoch=%u cue=%u clip=%s release_ms=%u airborne=%d exact=%d",
             actor,epoch,cue,clip.name,clip.release,int(airborne),int(exact));
         if (!attached) { retire(wa::playerSlot,true); return 2; }
@@ -555,6 +589,16 @@ int playerLiveFlameReady(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t po
     return mountedWrist::playerGate(actor,area,epoch,pose,item,wristair163::Flame,false,true);
 }
 
+// The whipcord start point = wa163_exit of the gear mounted on the player sleeve during a
+// Grapple cue (right sleeve: wa163r_hook), K2 world metres, from the shot-origin capture. False = no fresh sample (1/8 s).
+bool playerCordExit62(float out[3], bool* rightSleeve) {
+    const auto& a=mountedWrist::seats[wristair163::playerSlot];
+    if (!out || !a.motion || a.kind!=wristair163::Grapple || !a.shot.stamp ||
+        kja::now()-a.shot.stamp>=kja::frequency()/8) return false;
+    for (unsigned k=0;k<3;++k) out[k]=a.shot.origin[k];
+    if (rightSleeve) *rightSleeve=a.right!=nullptr; // the seat forearm names: rforearm_g when set
+    return true;
+}
 // From the fitted nozzle toward the point the player aims at.
 void flameDraw355(const kja_ja_block& j) {
     auto& a=mountedWrist::seats[wristair163::playerSlot];
@@ -599,6 +643,26 @@ void playerWristStop(bool world) {
 
 bool playerWristTrace() { return mountedWrist::trace; }
 
+// (whipcord). Cue ids 0x40000000|n never meet a JA exchange seq or a hook request (bit 31). A busy seat returns -1, else
+// playerGate's answer (0 / 1 = mounted, 2 / -1 = refused: the caller keeps its own clip).
+
+int playerOwnCue62(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t item,unsigned kind) {
+    auto& a=mountedWrist::seats[wristair163::playerSlot];
+    if (a.motion || kind>1) return -1;
+    static uint32_t serial=0;
+    serial=(serial+1)&0x3fffffffu; if (!serial) serial=1;
+    const int r=mountedWrist::playerGate(actor,area,epoch,0x40000000u|serial,item,kind ? wristair163::Grapple : wristair163::Bolt,
+        (pose_stream.paired.flags&KJA_JA_ON_GROUND)==0);
+    if (a.motion) a.hookBeat=GetTickCount64();
+    return r;
+}
+// The seat's item while a bridge-owned pose runs (0 otherwise); a Grapple pose gets its hookBeat for max(1 s, its clip).
+uint32_t playerOwnItem62() {
+    auto& a=mountedWrist::seats[wristair163::playerSlot];
+    if (!a.motion || (a.key.cue&0xc0000000u)!=0x40000000u) return 0;
+    if (a.kind==wristair163::Grapple && GetTickCount64()-a.start<std::max<uint64_t>(1000u,uint64_t(a.motion->duration*1000.f))) a.hookBeat=GetTickCount64();
+    return a.item;
+}
 void playerWristPaid(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t cue,uint32_t item) {
     auto& a=mountedWrist::seats[wristair163::playerSlot];
     if (a.key.matches({GetCurrentProcessId(),actor,0,epoch,area,cue}) && a.item==item) a.paid=true;

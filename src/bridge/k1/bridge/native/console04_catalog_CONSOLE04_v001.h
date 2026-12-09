@@ -854,9 +854,9 @@ inline const Appearance appearances[] = {
      {"DP_Republic_Soldier_Helmet_M_C01", "DP_RepSoldMC1", "F", "DP_RepSoldMC1", "DP_RepSoldMC1", ""}},
     {721, "Unique_DP_Holo_Revan", {"Unique_DP_Holo_Revan", "DP_HoloRevan", "F", "DP_HoloRevan", "", ""}},
     {722, "Star_Forge_Revan", {"Star_Forge_Revan", "N_DarthRevan", "F", "N_DarthRevan", "", ""}},
-    {723, "Creature_Rancor_Dathomir", {"Creature_Rancor_Dathomir", "dat_rancor", "S", "", "", ""}},
+    {723, "****", {"****", "", "", "", "", ""}}, /* Hidden */
     {724, "Creature_Borhek", {"Creature_Borhek", "c_borhek", "S", "", "", ""}},
-    {725, "KPM_Xaria", {"KPM_Xaria", "p_xariabb", "B", "p_xariabb", "p_xariabb", "199"}},
+    {725, "****", {"****", "", "", "", "", ""}}, /* Hidden */
     {726, "Creature_Nydak_Diligent", {"Creature_Nydak_Diligent", "c_nydak", "S", "", "", ""}},
     {727, "Clan_Ordo_Basilisk_Test", {"Clan_Ordo_Basilisk_Test", "c_bslkordo", "L", "", "", ""}},
     {728, "Clan_Ordo_Basilisk_Enemy_Test", {"Clan_Ordo_Basilisk_Enemy_Test", "c_bslkenemy", "L", "", "", ""}},
@@ -24429,7 +24429,7 @@ inline const Feat feats[] = {{0, "", ""},
 inline const char* class_names[] = {
     "Soldier",      "Scout",         "Scoundrel",     "Jedi Guardian",   "Jedi Consular",        "Jedi Sentinel",
     "Combat Droid", "Expert Droid",  "Minion",        "Tech Specialist", "BountyHunter(CUT!!!)", "Jedi Weapon Master",
-    "Jedi Master",  "Jedi Watchman", "Sith Marauder", "Sith Lord",       "Sith Assassin",        "Dathomir Witch"};
+    "Jedi Master",  "Jedi Watchman", "Sith Marauder", "Sith Lord",       "Sith Assassin",        "Class 17"};
 struct Quest {
     const char* tag;
     const char* states;

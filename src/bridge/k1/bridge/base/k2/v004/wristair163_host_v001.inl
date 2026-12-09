@@ -555,6 +555,16 @@ int playerLiveFlameReady(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t po
     return mountedWrist::playerGate(actor,area,epoch,pose,item,wristair163::Flame,false,true);
 }
 
+// The whipcord start point = wa163_exit of the gear mounted on the player sleeve during a
+// Grapple cue (right sleeve: wa163r_hook), K2 world metres, from the shot-origin capture. False = no fresh sample (1/8 s).
+bool playerCordExit62(float out[3], bool* rightSleeve) {
+    const auto& a=mountedWrist::seats[wristair163::playerSlot];
+    if (!out || !a.motion || a.kind!=wristair163::Grapple || !a.shot.stamp ||
+        kja::now()-a.shot.stamp>=kja::frequency()/8) return false;
+    for (unsigned k=0;k<3;++k) out[k]=a.shot.origin[k];
+    if (rightSleeve) *rightSleeve=a.right!=nullptr; // the seat forearm names: rforearm_g when set
+    return true;
+}
 // From the fitted nozzle toward the point the player aims at.
 void flameDraw355(const kja_ja_block& j) {
     auto& a=mountedWrist::seats[wristair163::playerSlot];
@@ -599,6 +609,26 @@ void playerWristStop(bool world) {
 
 bool playerWristTrace() { return mountedWrist::trace; }
 
+// (whipcord). Cue ids 0x40000000|n never meet a JA exchange seq or a hook request (bit 31). A busy seat returns -1, else
+// playerGate's answer (0 / 1 = mounted, 2 / -1 = refused: the caller keeps its own clip).
+
+int playerOwnCue62(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t item,unsigned kind) {
+    auto& a=mountedWrist::seats[wristair163::playerSlot];
+    if (a.motion || kind>1) return -1;
+    static uint32_t serial=0;
+    serial=(serial+1)&0x3fffffffu; if (!serial) serial=1;
+    const int r=mountedWrist::playerGate(actor,area,epoch,0x40000000u|serial,item,kind ? wristair163::Grapple : wristair163::Bolt,
+        (pose_stream.paired.flags&KJA_JA_ON_GROUND)==0);
+    if (a.motion) a.hookBeat=GetTickCount64();
+    return r;
+}
+// The seat's item while a bridge-owned pose runs (0 otherwise); a Grapple pose gets its hookBeat for max(1 s, its clip).
+uint32_t playerOwnItem62() {
+    auto& a=mountedWrist::seats[wristair163::playerSlot];
+    if (!a.motion || (a.key.cue&0xc0000000u)!=0x40000000u) return 0;
+    if (a.kind==wristair163::Grapple && GetTickCount64()-a.start<std::max<uint64_t>(1000u,uint64_t(a.motion->duration*1000.f))) a.hookBeat=GetTickCount64();
+    return a.item;
+}
 void playerWristPaid(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t cue,uint32_t item) {
     auto& a=mountedWrist::seats[wristair163::playerSlot];
     if (a.key.matches({GetCurrentProcessId(),actor,0,epoch,area,cue}) && a.item==item) a.paid=true;

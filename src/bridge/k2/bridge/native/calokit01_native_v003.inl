@@ -16,7 +16,7 @@ bool sameArea(uintptr_t body, uint32_t area) {
 bool nativeImpact(uint32_t actor, uint32_t target, uint32_t area, Attack attack, bool incoming,
                   bool* pullPassed = nullptr, uint32_t cue = 0, bool classic = false, unsigned pulse = 0,
                   int fragmentation = 0, bool k2Evasion = false, unsigned playerFlameFx = 0,
-                  flamelive273::Victim* flameVictim = nullptr) {
+                  flamelive273::Victim* flameVictim = nullptr, bool wristFragment = false) {
     if (pullPassed) *pullPassed = false;
     if (attack == Rocket)
         kja_speeder40_state::allow(target, GetTickCount()); // Wrist rockets hurt the speeder in flight
@@ -111,7 +111,14 @@ bool nativeImpact(uint32_t actor, uint32_t target, uint32_t area, Attack attack,
         const int before = hp(live);
         const auto payload = effect(actor, encoded);
         if (!payload) return false;
-        apply(live, payload);
+        const bool walker_wrist =
+            attack == Rocket && (!fragmentation || wristFragment) && walker_balance::walker.matches(target, area, live);
+        if (walker_wrist) walker_balance::wrist_delivery = {field<uint64_t>(payload, 0), actor, walker_balance::walker};
+        __try {
+            apply(live, payload);
+        } __finally {
+            if (walker_wrist) walker_balance::wrist_delivery = {};
+        }
         const auto currentServer = server();
         const auto current = currentServer ? creature(currentServer, target) : 0;
         const int lost = current == victim && field<uint32_t>(current, 0x90) == area ? before - hp(current) : 0;

@@ -27,6 +27,7 @@
 #include "actions_native_INT04_v001.h"
 #include "interact_lease_core_INT04_v001.h"
 #include "interact01_native_INTERACT01_v001.h" // (c010 r19): R key, placeable rescue, labels/trace
+#include "lootlive61_v001.h" // Containers open and loot with no lease
 
 namespace kja_int04_flow {
 inline char drawn_key[16]="R"; // The bound interact key (drawn "E: Use" prompt)
@@ -139,6 +140,21 @@ inline void click_inner04(const kja_int03::Frame& f,const Native& n,bool key=fal
     const kja_int04::Choice* want=kja_int04::ring.current();
     const bool default_choice=!want||(want->src==kja_int04::Src::deflt&&want->index==0);
     const kja_int04::Choice chosen=want?*want:kja_int04::Choice{};
+    // A click during an open's wait cancels that open (another target) or is refused (the same container).
+    if(kja_lootlive61::busy()){
+        if(kja_lootlive61::pend.target==t.id){++state.refused;++kja_int03::state.refused;
+            INT04_LOG("INT04 refuse reason=busy target=%08x route=lootlive61",t.id);return;}
+        kja_lootlive61::cancel("target",f.now);
+    }
+    // Use on an unlocked, untrapped container in reach runs K2's own two passes with no lease (JA keeps the
+    // body). Any skip (logged) takes the INT04 dispatch below exactly as before.
+    if(want&&chosen.cls==kja_int04::Cls::use&&t.kind==Kind::placeable
+        &&kja_lootlive61::try_begin(n,t.id,f.now,feet,f.drawn,f.fight)){
+        ++state.issued;++kja_int03::state.issued;kja_int03::state.last_target=t.id;remember_target(t);
+        INT04_LOG("INT04 issue target=%08x action=%s cls=%s lease=0 route=lootlive61",t.id,chosen.label,
+            kja_int04::cls_name(chosen.cls));
+        return;
+    }
     // D7: arm the Bash waiver before the dispatch (CSWCDoor::OnAttackAction -> SendAttackRequest may reach
     // QueueAttackActions inside ExecuteTargetAction); disarmed below when the dispatch does not run.
     const bool is_bash=want&&chosen.cls==kja_int04::Cls::bash;
@@ -252,15 +268,23 @@ inline void adopt_safe04(const kja_int03::Frame& f,const Native& n){__try{adopt_
 
 // Per bridge frame, in place of kja_int03::frame. Returns true while the interaction hold runs (the bridge leases the
 // body, or with interact_lease=0 reports KJA_SCRIPT_APPROACH as c008 did).
+// One guarded step per frame (wait, cancels, pass 2, LastUsedBy evidence). A fault counts in LOOTLIVE61's own
+// ledger (2 turn it off for the session), never in INT03's.
+inline void lootlive61_safe04(const kja_int03::Frame& f,const Native* n){
+    __try{kja_lootlive61::tick(n,f.now,f.requested,f.drawn,f.fight,f.click,f.scene,f.paused);}
+    __except(EXCEPTION_EXECUTE_HANDLER){kja_lootlive61::fault("tick",kja_lootlive61::pend.target);}
+}
 inline bool frame(const kja_int03::Frame& f,const Shown& shown){
     auto& S=kja_int03::state;
     if(!state.hold.held&&state.have_target&&f.now>state.target_until)state.have_target=false; // D8
     const bool window=S.window.step(f.paused,f.now,kja_int03::cfg);
     if(!f.requested){
+        kja_lootlive61::cancel("kja_off",f.now);
         if(state.hold.held){INT03_LOG("INT03 release reason=kja_off origin=%s target=%08x",origin_name(state.hold.origin),state.hold.target);end_hold();}
         S.edge.reset();S.raw.reset();S.window.close();clear_ring();state.key_edge.reset();kja_interact01::drawn.id=none;return false;
     }
     Native n;const bool have=kja_int03::native_safe(n);
+    lootlive61_safe04(f,have?&n:nullptr);
     if(have&&(state.offer_actor!=n.pid||state.offer_area!=n.area)){
         clear_ring();kja_int04::memory=kja_int04::Memory{};state.offer_actor=n.pid;state.offer_area=n.area;
     }

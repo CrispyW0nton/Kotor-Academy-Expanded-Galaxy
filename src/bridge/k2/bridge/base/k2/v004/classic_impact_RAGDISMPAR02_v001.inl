@@ -10,6 +10,7 @@ using Contact = kja_mesh_wire::Contact;
 struct Hand {
     uint32_t id = KJA_ITEM_NONE, cls = KJA_W_NONE;
     unsigned side = 0;
+    uint32_t base = KJA_BASE_NONE;
 };
 struct BladePose {
     Hand hand{};
@@ -105,7 +106,7 @@ Hand equipped(uint32_t actor, unsigned side) {
     const auto c = kja_cb_native::creature(kja_cb_native::server(), actor);
     if (!c || side > 1 || !kja_equip::read(c, actor, gear)) return {};
     const auto& w = side ? gear.left : gear.right;
-    return {w.object_id, w.weapon_class, side};
+    return {w.object_id, w.weapon_class, side, w.base_item};
 }
 BladePose sample(uint32_t actor, const Hand& hand) {
     BladePose out{};
@@ -130,6 +131,55 @@ BladePose sample(uint32_t actor, const Hand& hand) {
     return out;
 }
 
+Hand exact_scheduled_weapon(uint32_t source, uint32_t index, uintptr_t data) {
+    const auto actor = kja_cb_native::creature(kja_cb_native::server(), source);
+    const auto round = actor ? field<uintptr_t>(actor, 0x10dc) : 0;
+    if (!round || index >= 50) return {};
+    using GetRecord = uintptr_t(__thiscall*)(uintptr_t, int);
+    if (reinterpret_cast<GetRecord>(0x5908c0)(round, int(index)) != data) return {};
+    const unsigned type = field<uint8_t>(data, 0x3a);
+    if (type != 1 && type != 2 && type != 6) return {};
+    using GetWeapon = uintptr_t(__thiscall*)(uintptr_t, int);
+    const auto item = reinterpret_cast<GetWeapon>(0x591e10)(round, int(type));
+    if (!item) return {};
+    const auto id = field<uint32_t>(item, 0x14);
+    auto weapon = equipped(source, 0);
+    if (weapon.id != id) weapon = equipped(source, 1);
+    return weapon.id == id ? weapon : Hand{};
+}
+
+// Match the principal Classic ranged wound independently of the dismemberment observer.
+void queue_walker(Source kind, uint32_t source, uint32_t target, uint32_t event, uint32_t delay, uintptr_t data) {
+    using namespace walker_balance;
+    static Delivery record;
+    static uint64_t recorded_at = 0;
+    const bool ranged_record = kind == Source::ranged_record;
+    if (ranged_record) record = {};
+    if ((!ranged_record && kind != Source::ranged_damage) || !data || !walker.id || target != walker.id ||
+        control.combat_mode != KJA_COMBAT_CLASSIC || output.player_owner == KJA_OWNER_JA)
+        return;
+    const auto now = GetTickCount64();
+    if (ranged_record) {
+        if (event != 15) return;
+        const auto server = kja_cb_native::server();
+        const auto body = server ? kja_cb_native::creature(server, target) : 0;
+        if (body != walker.body || !kja_cb_native::is_enemy(server, target, source)) return;
+        const auto family = weapon_family(exact_scheduled_weapon(source, delay, data).base);
+        if (family == Family::ordinary) return;
+        record = {0, source, walker, family, 0};
+        recorded_at = now;
+        return;
+    }
+    const auto shot = record;
+    record = {};
+    if (event != 5 || delay > 3000 || shot.creator != source || now - recorded_at > 100 ||
+        !shot.target.matches(walker.id, walker.area, walker.body) || field<uint16_t>(data, 8) != 0x26 ||
+        field<uint32_t>(data, 0x18) != source || field<uint32_t>(data, 0x1c) != 0xffffffffu)
+        return;
+    const auto key = field<uint64_t>(data, 0);
+    if (key) classic_deliveries.remember({key, source, walker, shot.family, now + 4000}, now);
+}
+
 // ScheduleMeleeImpactEvents and ScheduleRangedImpactEvents each queue their attack record before their principal wound.
 // Reflections, misses and item/script effects call the scheduler at different sites. Read the event payload before
 // native ownership.
@@ -142,20 +192,8 @@ void queue_impl(uintptr_t caller, uint32_t src, uint32_t target, uint32_t event,
         const auto b = body(target);
         const auto srv = kja_cb_native::server();
         if (!b.root || kja_cb_native::hp(b.server) <= 0 || !kja_cb_native::is_enemy(srv, target, src)) return;
-        const auto c = kja_cb_native::creature(srv, src);
-        const auto round = c ? field<uintptr_t>(c, 0x10dc) : 0;
-        if (!round || delay >= 50) return;
-        using GetRecord = uintptr_t(__thiscall*)(uintptr_t, int);
-        if (reinterpret_cast<GetRecord>(0x5908c0)(round, int(delay)) != data) return;
-        const unsigned type = field<uint8_t>(data, 0x3a);
-        if (type != 1 && type != 2 && type != 6) return;
-        using GetWeapon = uintptr_t(__thiscall*)(uintptr_t, int);
-        const auto item = reinterpret_cast<GetWeapon>(0x591e10)(round, int(type));
-        if (!item) return;
-        const auto id = field<uint32_t>(item, 0x14);
-        auto w = equipped(src, 0);
-        if (w.id != id) w = equipped(src, 1);
-        if (w.id != id || id == KJA_ITEM_NONE || w.cls == KJA_W_NONE) return;
+        const auto w = exact_scheduled_weapon(src, delay, data);
+        if (w.id == KJA_ITEM_NONE || w.cls == KJA_W_NONE) return;
         record = {b, w, src, kind, kja_cb::now()};
         return;
     }
@@ -183,10 +221,13 @@ void queue_impl(uintptr_t caller, uint32_t src, uint32_t target, uint32_t event,
         }
 }
 void queue(uintptr_t site, uint32_t source, uint32_t target, uint32_t event, uint32_t delay, uintptr_t data) {
-    if (!live || ragpar::source(site) == Source::unknown) return;
+    const auto kind = ragpar::source(site);
+    if (kind == Source::unknown) return;
     __try {
-        queue_impl(site, source, target, event, delay, data);
+        queue_walker(kind, source, target, event, delay, data);
+        if (live) queue_impl(site, source, target, event, delay, data);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
+        walker_balance::classic_deliveries.clear();
         invalidate();
     }
 }
@@ -388,6 +429,7 @@ void frame(bool allowed) {
 }
 void rejected_schedule() {
     // No native payload survives the original call. Abandon outstanding attribution on a failed queue.
+    walker_balance::classic_deliveries.clear();
     if (live) invalidate();
 }
 void configure() {

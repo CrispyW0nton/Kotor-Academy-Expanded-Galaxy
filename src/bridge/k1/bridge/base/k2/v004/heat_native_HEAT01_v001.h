@@ -202,8 +202,9 @@ inline void tick(const kja_cb_k2& s, const kja_loadout& gear, void (*log)(const 
         rt.vent_down = down;
     }
     const auto& w = gear.right.weapon_class == KJA_W_NONE ? gear.left : gear.right;
-    const kja_heat::Cfg c =
+    kja_heat::Cfg c =
         kja_heat_keys::build_cfg(K, rt.tier, kja_heat::family_of(w.weapon_class), rt.vent_presses, s.host_epoch, now);
+    kja_ads57::spread(c); // The player spread while aiming (blended)
     kja_heat::write_block(rt.map.data->cfg, c);
     if (!K.enabled) {
         rt.have_status = false;

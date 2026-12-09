@@ -100,16 +100,22 @@ void duelcam13o_service() {
     if (!kja::read(shared->ja, ackb) || kja::age_ms(ackb.qpc, kja::now(), kja::frequency()) > KJA_STALE_MS ||
         !(ackb.flags & KJA_JA_RUNNING))
         return;
-    if (ackb.frame < duelcam13o.ja_frame) duelcam13o.sent = -1; // JA restarted: its cvar came back from its own config
+    if (ackb.frame < duelcam13o.ja_frame) {
+        duelcam13o.sent = -1;
+        kja_ads57::sent_h = -100000;
+    } // JA restarted: its cvar came back from its own config
     duelcam13o.ja_frame = ackb.frame;
-    if (duelcam13o.sent == duelcam13o.cm) return;
+    const int ads_cm = kja_ads57::cm(duelcam13o.cm), ads_h = kja_ads57::horz(); // Blended aim distance / shoulder
+    if (duelcam13o.sent == ads_cm && kja_ads57::sent_h == ads_h) return;
     if (control.pending(output, &ackb, kja::now(), kja::frequency()) || control.motion.waiting) return;
+    const bool shoulder_changed = kja_ads57::sent_h != ads_h; // Distance + shoulder in one EXEC batch
     output.command = KJA_CMD_EXEC;
-    sprintf_s(output.command_text, "set kja_duelcam13o_dist_cm %d", duelcam13o.cm);
+    sprintf_s(output.command_text, "set kja_duelcam13o_dist_cm %d;set cg_thirdPersonHorzOffset %d", ads_cm, ads_h);
     control.stamp_command(output, kja::now());
     control.external_pending = true;
-    duelcam13o.sent = duelcam13o.cm;
-    if (duelcam13o.log)
-        log("DUELCAM13O push kja_duelcam13o_dist_cm=%d seq=%u ja_frame=%u", duelcam13o.cm, output.command_seq,
-            ackb.frame);
+    duelcam13o.sent = ads_cm;
+    kja_ads57::sent_h = ads_h;
+    if (duelcam13o.log && (!kja_ads57::aiming || kja_ads57::full || shoulder_changed))
+        log("DUELCAM13O push dist_cm=%d shoulder=%d seq=%u ja_frame=%u ads57=%d ease=%.2f", ads_cm, ads_h,
+            output.command_seq, ackb.frame, int(kja_ads57::aiming), double(kja_ads57::camera_ease()));
 }

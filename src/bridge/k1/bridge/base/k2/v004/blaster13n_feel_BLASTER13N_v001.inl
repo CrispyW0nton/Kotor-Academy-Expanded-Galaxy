@@ -436,6 +436,9 @@ void wall_fx(bp::V3 at, bp::V3 normal, bp::Bolt bolt,
     scorch(at, normal, seed, k);
     smoke(at, normal, 1, seed, k, .3);
     ++n.wall;
+    if (kja_blaster13n_hook::b63_contact)
+        kja_blaster13n_hook::b63_contact(kja_vec3{float(at.x), float(at.y), float(at.z)},
+                                         kja_vec3{float(normal.x), float(normal.y), float(normal.z)}, 3u);
 }
 void hit_fx(bp::V3 at, bp::V3 normal, bp::Bolt bolt, bool crit, uint32_t seed) { // flesh_impact.efx + a hit flash
     if (!cfg.impacts) return;

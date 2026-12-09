@@ -270,7 +270,7 @@ bool grappleImpact361(DWORD actor,DWORD area,DWORD target,DWORD generation) {
     if (!hk160VmReady(vm)) return false;
     int saved=-1;bool applied=false;
     const bool settled=hk160StunEffect(vm,actor,target,15,saved,applied,3.f);
-    log("JETGEAR361 grapple target=%08x generation=%u save=%d applied=%d",target,generation,saved,int(applied));
+    log("JETGEAR361 whipcord target=%08x generation=%u save=%d applied=%d",target,generation,saved,int(applied));
     return settled && applied;
 }
 

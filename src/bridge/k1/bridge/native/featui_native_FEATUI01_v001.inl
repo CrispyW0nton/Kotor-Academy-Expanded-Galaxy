@@ -189,6 +189,10 @@ inline bool power_rule(const Actor& a, uint16_t id, Rule& out, bool& defined) {
             defined = false;
             return true;
         }
+        if ((id >= 286 && id <= 298) || (out.name >= 136488u && out.name <= 136513u)) {
+            defined = false;
+            return true;
+        } // KPM_XARIA_* (Dathomir) powers are never listed
         memcpy(out.icon, reinterpret_cast<const void*>(row + 0x14), 16);
         std::fill(std::begin(out.power_required), std::end(out.power_required), -1);
         for (int group = 0; group < 2; ++group) {

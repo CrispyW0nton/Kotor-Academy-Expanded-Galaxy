@@ -1,5 +1,9 @@
 #include "melee_policy_runtime_MELEE01_v001.h"
 #pragma once
+inline void (*kja_meleefeat57_hook)(uintptr_t, uint32_t, uint32_t) = nullptr; // meleefeat57_v002.h step
+inline int (*kja_meleefeat57_style)() = nullptr; // meleefeat57_v002.h style -> kja_cb_k2.flags bits 21-22
+inline bool (*kja_clash57_hook)() =
+    nullptr; // Set by clash57_option_v002.h (true = Live Combat, clashes only from moves)
 #include "../../protocol/kja_module_core_MOD01b_v001.h"
 #include "throwfix02_policy_v001.h"
 #include "../../protocol/kja_lock_feats_LOCKFEAT01_v001.h"
@@ -68,6 +72,7 @@ struct Runtime {
     void (*visual_cut_weapon)(uint32_t, const kja_cb_k2&, const kja_cut_event&, uint32_t) = nullptr;
     void (*receipt_observer)(uint32_t, const kja_cb_event&, const kja_dism::Gate::Receipt&, const kja_cb_k2&) = nullptr;
     uint32_t cut_weapon[KJA_CB_EVENTS]{};
+    uint32_t cut_base[KJA_CB_EVENTS]{};    /* Player hand base item at the accepted hit, 0xffffffff = NPC / unknown */
     bool mdrag13s1_sharp[KJA_CB_EVENTS]{}; // native equipped slashing classification at the actual roll
     bool mdrag13s1_cut(const kja_cut_event& c) const {
         const auto& r = cut_gate.hits[c.hit_sequence % KJA_CB_EVENTS];
@@ -635,6 +640,7 @@ struct Runtime {
         const auto slot = e.sequence % KJA_CB_EVENTS;
         cut_weapon[slot] = e.weapon_class;
         cut_colour[slot] = colour;
+        cut_base[slot] = 0xffffffffu;
         mdrag13s1_sharp[slot] = false;
         kja_dism13m::note_finisher(cursor.session, e.sequence, false);
         cut_gate.record(cursor.session, e, true, true, observation == 1, damager, kja_cb::now(), kja_cb::frequency(),
@@ -675,6 +681,7 @@ struct Runtime {
         const auto slot = hit.sequence % KJA_CB_EVENTS;
         cut_weapon[slot] = weapon;
         cut_colour[slot] = colour;
+        cut_base[slot] = 0xffffffffu;
         mdrag13s1_sharp[slot] = false;
         kja_cut_event cut{};
         cut.sequence = hit.sequence + 1;
@@ -941,6 +948,10 @@ struct Runtime {
             was_active = active;
             state.flags = active ? (KJA_CB_ENABLED | (native_damage ? KJA_CB_NATIVE_DAMAGE : 0)) : 0;
             if (active) state.flags = kja_melee::player_flags(state.flags, kja_melee::current_player_tier);
+            if (active && kja_clash57_hook && kja_clash57_hook())
+                state.flags |= 0x00100000u; // KJA_CB_CLASH_MOVES -> JA (no NPC auto-parry, no random lock)
+            if (active && kja_meleefeat57_style)
+                state.flags |= (uint32_t(kja_meleefeat57_style()) & 3u) << 21; // Z mode -> JA melee style (0x00600000)
             if (dismember && native_damage && active) {
                 state.flags |= KJA_CB_DISMEMBER_CAPABLE;
                 if (visible_cut_query && resolve_cut_query) state.flags |= kja_cut_query::Capability;
@@ -956,6 +967,7 @@ struct Runtime {
                         lock_feats(game_thread, state.host_epoch, p,
                                    kja_lock_feats::primary(current.right.weapon_class, current.left.weapon_class));
             }
+            if (kja_meleefeat57_hook) kja_meleefeat57_hook(p, id, state.area_id); // Z melee feat mode -> CB01 roll
             const auto origin = field<kja_vec3>(p, 0x94);
             const uintptr_t ids = field<uintptr_t>(area, 0x194);
             const int count = field<int>(area, 0x198);
@@ -1375,6 +1387,8 @@ struct Runtime {
                                                            event.point);
                     }
                     cut_weapon[event.sequence % KJA_CB_EVENTS] = event.weapon_class;
+                    cut_base[event.sequence % KJA_CB_EVENTS] =
+                        req.attacker == state.player_id ? (event.hand ? gear.left : gear.right).base_item : 0xffffffffu;
                     mdrag13s1_sharp[event.sequence % KJA_CB_EVENTS] = mdrag13s1_native_sharp;
                     cut_colour[event.sequence % KJA_CB_EVENTS] = (event.hand ? gear.left : gear.right).color;
                     const bool party_source =
@@ -1533,6 +1547,13 @@ struct Runtime {
                 if (!droid_shown53 && droid_receipt50 && !incoming && req.kind != KJA_CB_BLASTER &&
                     req.kind != KJA_CB_SABER && kja_blaster13n_hook::droid_melee)
                     kja_blaster13n_hook::droid_melee(req.point, event.sequence, detail.result == 2);
+                // A landed melee-WEAPON hit on a non-droid -> g62_spray (weapon class filtered in the hook)
+                if (!droid_shown53 && !droid_receipt50 && !mesh_miss && kja_blaster13n_hook::gore62_melee &&
+                    presentation364() && (req.kind == KJA_CB_MELEE || req.kind == KJA_CB_CONTACT) &&
+                    verdict.status == KJA_CB_VS_ROLLED && verdict.damage > 0 && verdict.result >= KJA_CB_HIT &&
+                    verdict.result <= KJA_CB_AUTO && !(droid_impact50 && droid_impact50(req.target)))
+                    kja_blaster13n_hook::gore62_melee(req.point, req.target, event.weapon_class, event.sequence,
+                                                      (verdict.flags & KJA_CB_VF_KILLED) != 0);
                 if (incoming) verdict.flags |= KJA_CB_VF_INCOMING; // After build_verdict, any status
                 if (detail.rolled && !fault && req.kind == KJA_CB_BLASTER && detail.result == KJA_CB_MISS)
                     kja_blaster_native::miss_text(req.target, state.area_id);

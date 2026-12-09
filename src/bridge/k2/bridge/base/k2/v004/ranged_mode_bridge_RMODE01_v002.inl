@@ -20,6 +20,20 @@ std::string ranged_mode_refusal_screen, ranged_mode_refusal_console, ranged_mode
 void ranged_mode_overlay(uintptr_t mi, float dt) {
     if (ranged_mode_previous) ranged_mode_previous(mi, dt);
     namespace bn = kja_blaster_native;
+    if (ranged_mode_hud && input02_active && party01_valid && input02_drawn && !host.gui && !host.paused &&
+        !host.scripted_reason) {
+        char ml[112];
+        int w = 0, h = 0;
+        if (kja_meleefeat57::hud(ml, sizeof(ml), ranged_mode_key_label.c_str(), polled_equipment.player_id) &&
+            kja_int03_hud::native_gui_size(w, h)) {
+            const bool banner = GetTickCount64() < kja_meleefeat57::banner_until;
+            const float rgb[] = {banner ? 1.f : .55f, banner ? 1.f : .9f, banner ? .4f : 1.f};
+            kja_int03_hud::Point at{float(w) * .122f, float(h) - 196.f * std::clamp(h / 1080.f, .75f, 1.5f) -
+                                                          float(std::clamp(hud06_desired, 0, 400))};
+            kja_int03_hud::gl_text(ml, at, rgb, .9f, w, h);
+            return;
+        }
+    }
     if (!ranged_mode_hud || !bn::mode_enabled || !bn::state.enabled || !bn::modes.mask || !input02_active ||
         !party01_valid || !input02_drawn || host.gui || host.paused || host.scripted_reason ||
         bn::state.player != polled_equipment.player_id || bn::state.revision != polled_equipment.revision ||
@@ -155,6 +169,7 @@ void ranged_mode_sample(bool blocked) {
             kja_ranged_modes::name(bn::modes.selected));
     }
     bn::mode_input(active, down, polled_equipment.player_id, polled_equipment.revision);
+    kja_meleefeat57::input(active, down, polled_equipment.player_id); // The same key cycles melee feats in Live Combat
     static uint32_t reported = 0;
     if (reported != bn::mode_changes) {
         reported = bn::mode_changes;

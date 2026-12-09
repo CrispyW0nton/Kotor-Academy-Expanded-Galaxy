@@ -369,7 +369,7 @@ static void __fastcall main_render(uintptr_t self, void*, float dt) {
         } else {
             runtime.active = false;
             apply_at(self, false);
-            kja_hud::kja_hud_apply(false);
+            kja_hud::hudone62_retail_fallback();
             stage = "retail_restore";
             native_started = true;
             reinterpret_cast<Render>(0x0074b3f0)(self, dt);

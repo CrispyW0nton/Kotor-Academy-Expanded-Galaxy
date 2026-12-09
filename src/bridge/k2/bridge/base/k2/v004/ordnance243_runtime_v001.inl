@@ -409,13 +409,10 @@ void grenade01_fire_unsafe(const ordnance_host::Fire& fired) {
         return;
     }
     const auto row = grenade01_rows[slot];
-    if (row.spell==input::hook) {
-        hookItem=row.item;
-        if (!++hookSerial) ++hookSerial;
-        return;
-    }
     if (input::hostedRocket(row.spell) && row.property==1) { grenade01_toast("Reloading",1600); return; }
     if (row.spell == input::stun) { bhgear02_host::fireStun361(context.body); return; }
+    if (row.spell == input::whip57) { bhgear02_host::fireWhip57(context.body); return; }
+    if (row.spell == input::dart57) { bhgear02_host::fireDart57(context.body); return; }
     if (row.spell == input::bolt57) { bhgear02_host::fireBolt57(context.body); return; }
     if (row.spell == input::flame) return; // Only a held edge can reach FLAMELIVE273.
     if (input::hostedRocket(row.spell)) {
@@ -524,8 +521,6 @@ void grenade01_frame(const kja_script::Sample& scene) {
         stunAt=now+2000;
         bhgear02_host::fireStun361(context.body);
     }
-    if (hookItem && ((grenade01_selected!=input::hook && grenade01_selected!=input::flame) || grenade01_index(input::hook)<0 ||
-        grenade01_rows[grenade01_index(input::hook)].item!=hookItem)) hookItem=0;
     if (fire.spell) {
         const auto shot = fire;
         fire = {};

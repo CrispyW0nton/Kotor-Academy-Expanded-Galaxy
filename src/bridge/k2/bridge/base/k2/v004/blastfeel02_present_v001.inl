@@ -36,6 +36,8 @@ inline kja_blastfeel02::Surface feel_surface(uint32_t target, int damage) {
                         return FeelSurface::Shield;
             }
         }
+        // The active Walker has its own exact encounter identity, independent of droid model families.
+        if (walker_balance::walker.matches(target, combat_stream.state.area_id, c)) return FeelSurface::Droid;
         char model[33]{};
         if (kja_dismdroid_native::model_seh(target, model)) {
             for (const char* prefix :

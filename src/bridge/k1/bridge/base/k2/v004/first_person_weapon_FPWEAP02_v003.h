@@ -1,4 +1,5 @@
 #pragma once
+#include "fp_ads_math_v001.h" // FP sight look-through math
 // Per-shot kick gain / recovery speed of the selected fire mode.
 namespace kja_fpweap02_mode {
 inline double gain = 1.0, recover = 1.0;

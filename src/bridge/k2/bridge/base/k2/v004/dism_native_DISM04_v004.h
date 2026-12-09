@@ -91,6 +91,11 @@ inline void route_log(bool exact, const char* model, const char* why, uint32_t t
 }
 inline uint32_t (*cut_colour)(uint32_t, const kja_cut_event&) = nullptr;
 inline bool (*cut_faces_ready)(const Profile&) = nullptr;
+inline bool (*gore62_caps)(uint32_t, const kja_cut_event&, const Profile&, const Asset*&,
+                           const Asset*&) = nullptr;                    // kjb_ blood caps, melee weapons
+inline bool (*gore62_refuse)(uint32_t, const kja_cut_event&) = nullptr; // Blunt melee = blood only
+inline void (*gore62_cut)(uint32_t, const kja_cut_event&, const Profile&, kja_vec3,
+                          kja_vec3) = nullptr; // Spurt / droid sparks at the seam
 inline void (*cut_skin)(uintptr_t, const kja_vec3&, const float*) = nullptr;
 inline void (*cut_hold)() = nullptr;
 inline RefusalBudget refusals;
@@ -2074,8 +2079,17 @@ inline void accept_impl(uint32_t session, const kja_cb_k2& host, const kja_cut_e
     }
     runtime.backend.last_guard = BackendImpl::GuardInfo{};
     if (cut_colour) r.blade_colour = cut_colour(session, event); // values only; no change to lethal gate
+    if (gore62_refuse && !p->mechanical && !strike && gore62_refuse(session, event)) {
+        no("gore62_blunt");
+        return;
+    }
+    if (gore62_caps)
+        gore62_caps(session, event, *p, r.gore62_part, r.gore62_stump); // Stump / piece use the kjb_ copies
     if (runtime.cut(r, label, model, why)) {
         route_log(strict, model.c_str(), "cut", event.target, event.hit_sequence);
+        if (gore62_cut)
+            gore62_cut(session, event, *p, kja_vec3{float(r.origin.x), float(r.origin.y), float(r.origin.z)},
+                       kja_vec3{float(r.velocity.x), float(r.velocity.y), float(r.velocity.z)});
         const auto& entry = runtime.entries.back();
         if (diag)
             diag("RAGDISM09 commit target=%08x generation=%u hit=%u session=%u seq=%u joint=%s part=%08x pieces=%u",

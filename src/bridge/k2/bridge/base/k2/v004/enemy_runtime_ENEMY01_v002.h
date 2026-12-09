@@ -77,6 +77,7 @@ namespace { bool boba162Equipped(uint32_t actor,uint32_t area); }
 #include "speeder40_state_v001.h"
 namespace kja_forcepwr13 { inline bool knock(uint32_t,uint32_t,bool); } // Existing native knockdown owner
 namespace kja_enemy {
+inline bool rider57_hold=false; // The 233tel walker's commander is seated (bhabilclass02 rider57)
 struct Runtime;
 inline int (*hk181_strike_route)(Runtime&,unsigned,const kja_cb_event&,const kja_cb_k2&,
     uint64_t,uint64_t,kja_cb::DamageRequest&)=nullptr;
@@ -2229,6 +2230,7 @@ struct Runtime {
             uint32_t classes[8]{};const int nclasses=nat::classes(e.object_id,classes,8);
             char tag[32]{};kja_companion_native::tag(e.object_id,tag);
             if(kja_speeder40_state::tagged(tag)){blocked142("speeder40");continue;} // A scripted vehicle, never a JA grant
+            if(rider57_hold&&!_stricmp(tag,"233_mercc")){blocked142("rider57");continue;} // Seated in the walker, K2 + host only
             if(!_stricmp(tag,"kja_acpt_walker")){blocked142("walker57");continue;} // Stock K2 AI + host JKA attacks (speeder40_runtime walker57j)
             if(scene_admit&&!scene_admit(module,tag)){blocked142("scene_actor");continue;}
             char label[128]{};kja_droid_native::appearance_label(nat::creature(e.object_id),label);

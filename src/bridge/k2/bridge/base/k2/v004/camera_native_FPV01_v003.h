@@ -78,9 +78,11 @@ bool camera_begin_CAM01(uintptr_t mod, uintptr_t camera, const kja_ja_block& j) 
                                                 : kja_fpv09::clamp_hfov_max(kja_fpv09::config.hfov_max)),
                                       near_m)
               : kja_fpv03::Projection{};
-    const float fov = kja_mobfx::lens(
-        kja_forcejka::fov(first ? projected.vertical : kja_cam::vertical_fov(j.fov_x_deg, aspect)),
-        first); // Real host lens, existing compare/restore; Sprint/dash delta after it (first person only with mobility_fx_fp=1)
+    float fov = kja_ads57::lens(
+        kja_mobfx::lens(kja_forcejka::fov(first ? projected.vertical : kja_cam::vertical_fov(j.fov_x_deg, aspect)),
+                        first),
+        first);
+        /* Aim lens */ // Real host lens, existing compare/restore; Sprint/dash delta after it (first person only with mobility_fx_fp=1)
     if (!fov) return false;
     {
         static int last = -1;
@@ -206,7 +208,9 @@ bool camera_begin_CAM01(uintptr_t mod, uintptr_t camera, const kja_ja_block& j) 
     if (first && !fpvm01_exclusive())
         fp327::timed(fp327::weapon_pose, [&] { return fpweap02_frame(j, fov, aspect); });
     else
-        fpweap02_off();              // (QW3/QW4): per-frame layer state; no-op when the key is 0
+        fpweap02_off(); // (QW3/QW4): per-frame layer state; no-op when the key is 0
+    fov = fpads57::prepare(j, eye, fov, aspect, near_m,
+                           first);   // FP sight lens + aim blend; returns fov unchanged when off
     if (first) fpweap02_hud_proof(); // Silent at rollback
     const float k2_near =
         kja_fpv09::near_baseline(*reinterpret_cast<float*>(camera + 0x210), cam_saved.near_written, cam_saved.near_z,
@@ -221,8 +225,9 @@ bool camera_begin_CAM01(uintptr_t mod, uintptr_t camera, const kja_ja_block& j) 
     {
         kja_ja_block view = j;
         if (first) kicked = fpweap02_view(view);
+        if (!kicked) kja_ads57::shake(view);
         camera_quat(view, q);
-    } // FPWEAP02 QW4: visual kick only (identity unless presenting)
+    } /* Fire shake, view only */ // FPWEAP02 QW4: visual kick only (identity unless presenting)
     {
         kja_vec3 pos = eye;
         if (!first)

@@ -186,7 +186,8 @@ inline std::vector<uint32_t> compose(const std::vector<Row>& table, const std::v
 // Only the Force selector needs ordered slots. The shared input Wheel keeps its existing numeric-list contract for
 // other callers and regression fixtures.
 struct Wheel : kja_input02::Wheel {
-    uint32_t parked = kja_input02::none; // The selection held while the power list is empty (dialog, loot screen)
+    uint32_t parked = kja_input02::none;   // The selection held while the power list is empty (dialog, loot screen)
+    uint32_t fallback = kja_input02::none; // The stand-in list chose while the parked power was missing
     void list(std::vector<uint32_t> next, uint32_t context) {
         std::set<uint32_t> seen;
         next.erase(std::remove_if(next.begin(), next.end(),
@@ -199,19 +200,34 @@ struct Wheel : kja_input02::Wheel {
             active = false;
             epoch = context;
             parked = kja_input02::none;
+            fallback = kja_input02::none;
         }
         ids = std::move(next);
         // An empty list parks the selection instead of forgetting it (player: "the selected power resets")
         if (ids.empty()) {
-            if (selected != kja_input02::none) parked = selected;
+            if (selected != kja_input02::none && selected != fallback) parked = selected;
             selected = kja_input02::none;
+            fallback = kja_input02::none;
             return;
         }
+        // (GH #16): the parked power returns when listed again, unless the player picked another one meanwhile.
         if (parked != kja_input02::none) {
-            if (std::find(ids.begin(), ids.end(), parked) != ids.end()) selected = parked;
-            parked = kja_input02::none;
+            const bool untouched = selected == kja_input02::none || selected == fallback;
+            if (!untouched) {
+                parked = kja_input02::none;
+                fallback = kja_input02::none;
+            } else if (std::find(ids.begin(), ids.end(), parked) != ids.end()) {
+                selected = parked;
+                parked = kja_input02::none;
+                fallback = kja_input02::none;
+            }
         }
-        if (std::find(ids.begin(), ids.end(), selected) == ids.end()) selected = ids.front();
+        if (std::find(ids.begin(), ids.end(), selected) == ids.end()) {
+            if (selected != kja_input02::none && selected != fallback && parked == kja_input02::none)
+                parked = selected; // Keep it
+            selected = ids.front();
+            fallback = parked != kja_input02::none ? selected : kja_input02::none;
+        }
     }
     bool step(uint32_t total, bool live, uint64_t ms) {
         const int32_t delta = int32_t(total - last_total);

@@ -338,10 +338,10 @@ void devcon_toggle(bool open) {
     if (!open) bugreport50::close_panel();
     featui01::close(open ? "console_open" : "console_closed");
     const bool was = InterlockedExchange(&devcon_open, open ? 1 : 0) != 0;
-    if (!open) {
+    if (!open && was) {
         InterlockedExchange(&devcon_quarantine, 1);
         devcon_quarantine_since = GetTickCount64();
-    }
+    } // Quarantine only after a real close
     if (open && !was) {
         ++consolefix4_open_serial;
         consolefix4_panel_reported = false;

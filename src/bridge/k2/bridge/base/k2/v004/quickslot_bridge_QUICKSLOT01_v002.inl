@@ -154,6 +154,38 @@ void qs355_self(uint64_t now) {
         qs355_until = 0;
     }
 }
+// An entry whose callback (entry+0xC, adjust +0x10 = 0) is 0x007791A0 casts spells.2da row (entry ID & 0xDFFFFFFF);
+// rows 0x102..0x10C take 0x0077D120 and stay native. In JKA mode such a press is cast through kja_force02's F path
+// instead of K2's click (whose cast took the camera).
+bool qs60_divert(uintptr_t mi, int g, uint64_t now) {
+    if (!kja_force02::quick_enabled) return false;
+    bool alt_ok = true;
+    if (kja_qs01::op_for(kja_qs01_native::alt_held(alt_ok), qs01_cfg.alt_cycles) != kja_qs01::Op::click) return false;
+    kja_qs01_native::SlotView v;
+    if (!kja_qs01_native::read_slot(mi, g, v) || v.slot.count <= 0 || v.slot.group_id != g) return false;
+    int k = kja_qs01::entry_index(v.slot);
+    if (k < 0) k = 0; // ExecuteSelfAction: the selected entry, else entry 0
+    uint32_t spell = 0;
+    __try {
+        const auto data = *reinterpret_cast<const uintptr_t*>(mi + kja_qs01_native::LISTS +
+                                                              uint32_t(g) * kja_qs01_native::LIST_STRIDE);
+        if (!data) return false;
+        const auto e = data + uint32_t(k) * kja_qs01_native::ENTRY_SIZE;
+        if (*reinterpret_cast<const uintptr_t*>(e + 0xc) != 0x007791a0u ||
+            *reinterpret_cast<const int32_t*>(e + 0x10) != 0)
+            return false;
+        if (!(*reinterpret_cast<const uint32_t*>(e + 0x30) & 1u)) return false; // disabled: K2 prints its own refusal
+        spell = *reinterpret_cast<const uint32_t*>(e + 8) & 0xdfffffffu;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+    if (spell >= 0x102 && spell <= 0x10c) return false;
+    if (!kja_force02::quick_request(spell)) return false; // not a power the F path knows: K2's click, as before
+    kja_qs01_native::labels.fired_at[g] = now;
+    qs01_log("QUICKLIVE60 key=%c slot=%d spell=%u route=jka_cast (K2 click skipped)", kja_qs01::digit_for_slot(g),
+             g + 1, spell);
+    return true;
+}
 // KjaFrame, after host/scripted are sampled: latched presses -> K2's own click (or cycle) on that quick slot; label
 // state.
 void qs01_frame(const kja_script::Sample& scene) {
@@ -240,6 +272,7 @@ void qs01_frame(const kja_script::Sample& scene) {
             qs01_log("QUICKSLOT01 key=%c slot=%d result=no_interface", kja_qs01::digit_for_slot(s), s + 1);
             continue;
         }
+        if (control.active && qs60_divert(mi, s, now)) continue; // A Force power -> the F path
         const auto r = kja_qs01_native::fire(mi, s, qs01_cfg.alt_cycles);
         if (r.ok) kja_qs01_native::labels.fired_at[s] = now;
         if (r.ok && r.op == kja_qs01::Op::click && control.active) qs355_until = now + 700;

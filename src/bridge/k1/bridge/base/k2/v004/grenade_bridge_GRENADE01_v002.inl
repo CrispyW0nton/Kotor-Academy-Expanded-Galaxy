@@ -59,8 +59,9 @@ bool grenade13n_charge_hand(uint16_t selected = 0) {
 const char* grenade01_name(uint16_t spell) {
     if (spell == quick_ordnance::stun) return "Wrist Stun Ray";
     if (spell == quick_ordnance::bolt57) return "Wrist Blaster";
-    if (spell == quick_ordnance::hook) return "Grapnel";
-    if (spell == quick_ordnance::flame) return "Wrist Flame Projector";
+    if (spell == quick_ordnance::whip57) return "Whipcord";
+    if (spell == quick_ordnance::dart57) return "Toxic Darts";
+    if (spell == quick_ordnance::flame) return "Flamethrower"; // (was "Wrist Flame Projector")
     if (spell == quick_ordnance::regular) return "Wrist Rocket";
     if (spell == quick_ordnance::tracking) return "Tracking Wrist Rocket";
     if (const auto* r = grenade01_launcher(spell) ? kja_bh13m::row(spell) : nullptr) return r->name;
@@ -82,7 +83,9 @@ const char* grenade01_kind(uint16_t spell) {
     return r ? (r->dart ? "Dart" : "Rocket") : "Grenade";
 }
 unsigned grenade01_order(uint16_t spell) {
-    if (spell == quick_ordnance::hook || spell == quick_ordnance::stun) return 2003u;
+    if (spell == quick_ordnance::stun) return 2003u;
+    if (spell == quick_ordnance::whip57) return 2004u;
+    if (spell == quick_ordnance::dart57) return 2005u;
     if (spell == quick_ordnance::bolt57) return 2004u;
     if (spell == quick_ordnance::flame) return 2002u;
     if (quick_ordnance::hostedRocket(spell)) return 2000u + (spell - quick_ordnance::regular);
@@ -101,7 +104,6 @@ bool grenade01_scan_unsafe() {
                        ? kja_item_native::resolve(srv, polled_equipment.player_id)
                        : 0;
     if (!c) return false;
-    uint32_t bagHook = 0;
     bool bagRocket = false;
     ordnance_host::hint = "No usable ordnance";
     const bool ready = bh13m_cfg.launcher && kja_item_native::launcher_ready(c);
@@ -116,8 +118,6 @@ bool grenade01_scan_unsafe() {
         const char* tag = kja_item_native::field<const char*>(it, 0x28);
         const auto itemBase = kja_item_native::field<uint32_t>(it, 0x0c);
         if (tag && itemBase == 117 && !_stricmp(tag, "kja_bhrocket")) bagRocket = true;
-        if (tag && itemBase == 114 && !_stricmp(tag, "kja_bhhook") && !bagHook)
-            bagHook = kja_item_native::field<uint32_t>(it, 0x14);
         const bool rocket = ready && type == kja_bh13m::ItemtypeRocket;
         if (type != 6 && !rocket)
             continue; // native grenade category (IT01 grenade_item), BH13M: + worn-launcher rockets
@@ -150,9 +150,6 @@ bool grenade01_scan_unsafe() {
     const auto right = inv ? ordnance_host::worn(inv, 256) : 0;
     if (bagRocket || (right && kja_cb_native::field<uint32_t>(right, 0x0c) == 117))
         ordnance_host::hint = bhgear02_host::rocketHint361(c);
-    const uint32_t hook = 0;
-    (void)bagHook;
-    if (hook) rows[n++] = {quick_ordnance::hook, 0, hook, 0};
     for (const uint16_t kind : {quick_ordnance::regular, quick_ordnance::tracking}) {
         uint32_t item = 0;
         uint16_t uses = 0;
@@ -167,6 +164,12 @@ bool grenade01_scan_unsafe() {
     const bool flameWorn = bhgear02_host::ordnance243_row(c, quick_ordnance::flame, flameItem, flameUses);
     if (flameWorn) rows[n++] = {quick_ordnance::flame, flameUses, flameItem, 0};
     if (bhgear02_host::stun361(c)) rows[n++] = {quick_ordnance::stun, 0, KJA_ITEM_NONE, 0};
+    if (n < grenade01_row_cap && bhgear02_host::whip57Row(c)) rows[n++] = {quick_ordnance::whip57, 0, KJA_ITEM_NONE, 0};
+    {
+        uint16_t d57 = 0;
+        if (n < grenade01_row_cap && bhgear02_host::dart57Row(c, d57))
+            rows[n++] = {quick_ordnance::dart57, d57, KJA_ITEM_NONE, uint8_t(d57 ? 0 : 1)};
+    }
     {
         uint32_t boltItem = 0;
         uint8_t boltProperty = 0; // The wrist blaster row (Classic)

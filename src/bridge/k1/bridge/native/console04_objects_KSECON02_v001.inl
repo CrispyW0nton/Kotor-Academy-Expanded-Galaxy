@@ -7,6 +7,10 @@ inline bool add_class(Console04Context& c, const std::vector<std::string>& a) {
     int row = 0, count = 0, first = 0, level = 0;
     if (flags.count != 3 || !flags.force || !kja_devcon::integer(a[2], 0, 32, row))
         return result(c, op, "refused: classes add <loaded class ID> force [confirm]");
+    if (row == 17) { // Class 17 (Dathomir) cannot be added from the console
+        log("CLASSBLOCK62 v001 refused classes add class=17 target=%08x", unsigned(c.target));
+        return result(c, op, "This class is not available.");
+    }
     if (!may_write(c, op)) return true;
     if (!native::class_exists(c, row)) return result(c, op, "refused: absent or invalid loaded class definition");
     if (!native::class_count(c, count) || !c.read(341, {i(1), o(c.target)}, first) ||

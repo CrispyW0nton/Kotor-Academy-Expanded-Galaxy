@@ -263,7 +263,23 @@ bool guard_qualified149() {
     return guard_preferences.read() >= 0 && native_enabled && mask_keys && input01.valid && guardKey > 0 && !open_fault;
 }
 bool manual_effective149() {
-    return guard_qualified149() && guard_preferences.read() == 1 && control.combat_mode == KJA_COMBAT_ACTION;
+    const bool r63 = guard_qualified149() && guard_preferences.read() == 1 && control.combat_mode == KJA_COMBAT_ACTION;
+    { // Why Manual blocking is or is not effective, logged when any input changes
+        static int last63 = -1;
+        static unsigned n63 = 0;
+        const int pref63 = guard_preferences.read();
+        const int code63 = (pref63 == 1 ? 1 : 0) | (native_enabled ? 2 : 0) | (mask_keys ? 4 : 0) |
+                           (input01.valid ? 8 : 0) | (guardKey > 0 ? 16 : 0) | (open_fault ? 32 : 0) |
+                           (control.combat_mode == KJA_COMBAT_ACTION ? 64 : 0) | (r63 ? 128 : 0);
+        if (code63 != last63 && n63 < 200) {
+            ++n63;
+            last63 = code63;
+            log("MDDUEL63a manual chosen=%d effective=%d native=%d mask_keys=%d input01=%d key=%d open_fault=%d action=%d",
+                int(pref63 == 1), int(r63), int(native_enabled), int(mask_keys), int(input01.valid), guardKey,
+                int(open_fault), int(control.combat_mode == KJA_COMBAT_ACTION));
+        }
+    }
+    return r63;
 }
 unsigned guard_contact149(const kja_cb_k2& combat, uint32_t producer, const kja_cb_event& e, bool ranged) {
     if (!manual_effective149() || !input01_effective[guardKey] || !host.foreground || !foreground() || host.gui ||

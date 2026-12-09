@@ -1,5 +1,9 @@
 #include "melee_policy_runtime_MELEE01_v001.h"
 #pragma once
+inline void (*kja_meleefeat57_hook)(uintptr_t, uint32_t, uint32_t) = nullptr; // meleefeat57_v002.h step
+inline int (*kja_meleefeat57_style)() = nullptr; // meleefeat57_v002.h style -> kja_cb_k2.flags bits 21-22
+inline bool (*kja_clash57_hook)() =
+    nullptr; // Set by clash57_option_v002.h (true = Live Combat, clashes only from moves)
 #include "throwfix02_policy_v001.h"
 #include "../../protocol/kja_lock_feats_LOCKFEAT01_v001.h"
 #include "../../protocol/kja_enemy03_ENEMY03_v001.h"
@@ -68,6 +72,7 @@ struct Runtime {
     void (*visual_cut_weapon)(uint32_t, const kja_cb_k2&, const kja_cut_event&, uint32_t) = nullptr;
     void (*receipt_observer)(uint32_t, const kja_cb_event&, const kja_dism::Gate::Receipt&, const kja_cb_k2&) = nullptr;
     uint32_t cut_weapon[KJA_CB_EVENTS]{};
+    uint32_t cut_base[KJA_CB_EVENTS]{};    /* Player hand base item at the accepted hit, 0xffffffff = NPC / unknown */
     bool mdrag13s1_sharp[KJA_CB_EVENTS]{}; // native equipped slashing classification at the actual roll
     bool mdrag13s1_cut(const kja_cut_event& c) const {
         const auto& r = cut_gate.hits[c.hit_sequence % KJA_CB_EVENTS];
@@ -635,6 +640,7 @@ struct Runtime {
         const auto slot = e.sequence % KJA_CB_EVENTS;
         cut_weapon[slot] = e.weapon_class;
         cut_colour[slot] = colour;
+        cut_base[slot] = 0xffffffffu;
         mdrag13s1_sharp[slot] = false;
         kja_dism13m::note_finisher(cursor.session, e.sequence, false);
         cut_gate.record(cursor.session, e, true, true, observation == 1, damager, kja_cb::now(), kja_cb::frequency(),
@@ -675,6 +681,7 @@ struct Runtime {
         const auto slot = hit.sequence % KJA_CB_EVENTS;
         cut_weapon[slot] = weapon;
         cut_colour[slot] = colour;
+        cut_base[slot] = 0xffffffffu;
         mdrag13s1_sharp[slot] = false;
         kja_cut_event cut{};
         cut.sequence = hit.sequence + 1;
@@ -941,6 +948,10 @@ struct Runtime {
             was_active = active;
             state.flags = active ? (KJA_CB_ENABLED | (native_damage ? KJA_CB_NATIVE_DAMAGE : 0)) : 0;
             if (active) state.flags = kja_melee::player_flags(state.flags, kja_melee::current_player_tier);
+            if (active && kja_clash57_hook && kja_clash57_hook())
+                state.flags |= 0x00100000u; // KJA_CB_CLASH_MOVES -> JA (no NPC auto-parry, no random lock)
+            if (active && kja_meleefeat57_style)
+                state.flags |= (uint32_t(kja_meleefeat57_style()) & 3u) << 21; // Z mode -> JA melee style (0x00600000)
             if (dismember && native_damage && active) {
                 state.flags |= KJA_CB_DISMEMBER_CAPABLE;
                 if (visible_cut_query && resolve_cut_query) state.flags |= kja_cut_query::Capability;
@@ -956,6 +967,7 @@ struct Runtime {
                         lock_feats(game_thread, state.host_epoch, p,
                                    kja_lock_feats::primary(current.right.weapon_class, current.left.weapon_class));
             }
+            if (kja_meleefeat57_hook) kja_meleefeat57_hook(p, id, state.area_id); // Z melee feat mode -> CB01 roll
             const auto origin = field<kja_vec3>(p, 0x94);
             const uintptr_t ids = field<uintptr_t>(area, 0x194);
             const int count = field<int>(area, 0x198);
@@ -1176,9 +1188,9 @@ struct Runtime {
                                                          : !kja_blaster_native::metadata(event, req, state)))
                     valid = false;
                 const bool speeder50w_target = kja_speeder40_state::id != 0 && req.target == kja_speeder40_state::id;
-                const int mesh_status = valid && mesh_confirm && !speeder50w_target
-                                            ? mesh_confirm(cursor.session, state, event, req)
-                                            : 1; // Its hull box, not the hidden pilot's mesh
+                const bool mesh_queried = valid && mesh_confirm && !speeder50w_target;
+                const int mesh_status = mesh_queried ? mesh_confirm(cursor.session, state, event, req)
+                                                     : 1; // Its hull box, not the hidden pilot's mesh
                 // A cold requested actor captures at its next native draw. Keep the coarse event and adjacent cut in
                 // the existing unacked ring for at most 50 ms; no roll, token charge or verdict yet.
                 if (mesh_status == 2) {
@@ -1187,7 +1199,15 @@ struct Runtime {
                 }
                 const bool mesh_miss = mesh_status == 0;
                 if (mesh_miss) valid = false; // no triangle => no native dispatch or tempo charge
-                const bool gate_ok = valid;   // DAMAGE01 funnel
+                const auto& walker = walker_balance::walker;
+                bool trace_walker = false;
+                if (diagnostic && event.kind == KJA_CB_BLASTER && walker.id && event.target == walker.id &&
+                    state.area_id == walker.area) {
+                    const auto server = kja_cb_native::server();
+                    trace_walker = server && walker.matches(event.target, state.area_id,
+                                                            kja_cb_native::creature(server, event.target));
+                }
+                const bool gate_ok = valid; // DAMAGE01 funnel
                 if (valid && kja_companion::party(state, req.attacker) && kja_companion::party(state, req.target) &&
                     (kja_companion_native::summon_saber_ally(req.attacker, state.player_id) ||
                      kja_companion_native::summon_saber_ally(req.target, state.player_id)))
@@ -1391,6 +1411,8 @@ struct Runtime {
                                                            event.point);
                     }
                     cut_weapon[event.sequence % KJA_CB_EVENTS] = event.weapon_class;
+                    cut_base[event.sequence % KJA_CB_EVENTS] =
+                        req.attacker == state.player_id ? (event.hand ? gear.left : gear.right).base_item : 0xffffffffu;
                     mdrag13s1_sharp[event.sequence % KJA_CB_EVENTS] = mdrag13s1_native_sharp;
                     cut_colour[event.sequence % KJA_CB_EVENTS] = (event.hand ? gear.left : gear.right).color;
                     const bool party_source =
@@ -1544,9 +1566,29 @@ struct Runtime {
                 if (!droid_shown53 && droid_receipt50 && !incoming && req.kind != KJA_CB_BLASTER &&
                     req.kind != KJA_CB_SABER && kja_blaster13n_hook::droid_melee)
                     kja_blaster13n_hook::droid_melee(req.point, event.sequence, detail.result == 2);
+                // A landed melee-WEAPON hit on a non-droid -> g62_spray (weapon class filtered in the hook)
+                if (!droid_shown53 && !droid_receipt50 && !mesh_miss && kja_blaster13n_hook::gore62_melee &&
+                    presentation364() && (req.kind == KJA_CB_MELEE || req.kind == KJA_CB_CONTACT) &&
+                    verdict.status == KJA_CB_VS_ROLLED && verdict.damage > 0 && verdict.result >= KJA_CB_HIT &&
+                    verdict.result <= KJA_CB_AUTO && !(droid_impact50 && droid_impact50(req.target)))
+                    kja_blaster13n_hook::gore62_melee(req.point, req.target, event.weapon_class, event.sequence,
+                                                      (verdict.flags & KJA_CB_VF_KILLED) != 0);
                 if (incoming) verdict.flags |= KJA_CB_VF_INCOMING; // After build_verdict, any status
-                if (detail.rolled && !fault && req.kind == KJA_CB_BLASTER && detail.result == KJA_CB_MISS)
-                    kja_blaster_native::miss_text(req.target, state.area_id);
+                const bool emit_blaster_miss =
+                    detail.rolled && !fault && req.kind == KJA_CB_BLASTER && detail.result == KJA_CB_MISS;
+                if (emit_blaster_miss) kja_blaster_native::miss_text(req.target, state.area_id);
+                if (trace_walker) {
+                    diagnostic(
+                        "WALKHIT57 session=%u epoch=%u seq=%u shot=%u actor=%08x target=%08x area=%08x mesh=%s dispatch=%d rolled=%d d20=%u bonus=%d def=%u result=%u damage=%d hp=%d->%d miss_text=%d",
+                        cursor.session, event.host_epoch, event.sequence, event.attack_token, event.attacker,
+                        event.target, state.area_id,
+                        !mesh_queried ? "unqueried"
+                        : mesh_miss   ? "miss"
+                                      : "admitted",
+                        int(dispatch), int(detail.rolled && !fault), unsigned(detail.natural), int(detail.bonus),
+                        unsigned(detail.defense), unsigned(detail.result), int(detail.damage), target_hp_before,
+                        detail.rolled && !fault ? int(detail.target_hp) : -1, int(emit_blaster_miss));
+                }
                 if (kja_blaster13n_hook::verdict && req.kind == KJA_CB_BLASTER && !heat_group_echo &&
                     ((dispatch && !fault && detail.rolled) || tempo_defended || mesh_miss)) // Presentation only
                 {

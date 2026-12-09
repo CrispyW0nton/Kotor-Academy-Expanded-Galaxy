@@ -340,6 +340,35 @@ inline void burst(const Camera& c, const Burst& b, uint64_t now) {
     }
 }
 
+// The station never logged host_mesh / host_burst / render_fault for an accepted rocket, so each silent refusal on the
+// draw path logs once per reason, only while a flight or burst is waiting to be drawn.
+unsigned refused63 = 0;
+inline bool pending63() {
+    for (const auto& flight : tracks.flights)
+        if (flight.count) return true;
+    for (const auto& b : tracks.bursts)
+        if (b.kind) return true;
+    return false;
+}
+inline void refuse63(unsigned bit, const char* why, int a = 0, int b = 0) {
+    if (refused63 & bit) return;
+    refused63 |= bit;
+    log("WRISTFIX63 draw_refused why=%s a=%d b=%d pending=%d", why, a, b, int(pending63()));
+}
+inline void gate63() {
+    if (!admitted || !pending63()) return;
+    if (draw_fault)
+        refuse63(1u, "draw_fault");
+    else if (GetCurrentThreadId() != game_thread)
+        refuse63(2u, "thread");
+    else if (!forcevisible139_host::live())
+        refuse63(4u, "forcevisible139_not_live");
+    else if (!vfx01.wasActive)
+        refuse63(8u, "vfx01_inactive");
+    else if (last_draw != frame && !wglGetCurrentContext())
+        refuse63(16u, "no_gl_context");
+}
+
 inline bool render() {
     GLint vp[4]{}, depth = 0, buffer = 0, fbo = 0;
     glGetIntegerv(GL_VIEWPORT, vp);
@@ -348,15 +377,35 @@ inline bool render() {
     if (kja_sabervfx05_gl::proc("glBindFramebuffer") || kja_sabervfx05_gl::proc("glBindFramebufferEXT"))
         glGetIntegerv(0x8ca6, &fbo);
     Camera camera{};
-    if (fbo || depth <= 0 || (buffer != GL_BACK && buffer != GL_BACK_LEFT) || vp[2] < 320 || vp[3] < 240 ||
-        !gunworld01::camera(vp[2], vp[3], camera))
+    if (fbo) {
+        refuse63(32u, "framebuffer_bound", fbo);
         return false;
+    } // Same gate, one reason per line
+    if (depth <= 0) {
+        refuse63(64u, "no_depth_bits", depth);
+        return false;
+    }
+    if (buffer != GL_BACK && buffer != GL_BACK_LEFT) {
+        refuse63(128u, "draw_buffer", buffer);
+        return false;
+    }
+    if (vp[2] < 320 || vp[3] < 240) {
+        refuse63(256u, "viewport", vp[2], vp[3]);
+        return false;
+    }
+    if (!gunworld01::camera(vp[2], vp[3], camera)) {
+        refuse63(512u, "camera", vp[2], vp[3]);
+        return false;
+    }
     audio.update(&camera);
     bool submitted = false;
     const auto now = GetTickCount64();
     tracks.expire(now);
     kja_sabervfx05_gl::render(camera, [&](auto&) {
-        if (!textures.prepare()) return;
+        if (!textures.prepare()) {
+            refuse63(1024u, "textures");
+            return;
+        }
         glEnable(GL_TEXTURE_2D);
         for (auto& flight : tracks.flights) {
             if (!flight.count) continue;
@@ -378,6 +427,7 @@ inline bool render() {
         }
         submitted = true;
     });
+    if (!submitted) refuse63(2048u, "sabervfx05_render_skipped");
     return submitted;
 }
 
@@ -401,7 +451,8 @@ inline void overlay(uintptr_t mi, float dt) {
             reset(false);
             log("WRISTVIS233 render_fault");
         }
-    }
+    } else
+        gate63(); // Say why a waiting flight is not drawn
     if (previous) previous(mi, dt);
 }
 

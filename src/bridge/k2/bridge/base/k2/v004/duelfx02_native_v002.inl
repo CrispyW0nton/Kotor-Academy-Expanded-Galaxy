@@ -470,7 +470,7 @@ const char* sub(const char* step,const char* why){sprintf_s(why_buf,"%s.%s",step
 void tick_raw(){dmg13o_service();  if(!mapping.open()){wire(mapping.state,0);return;}cfg.qpc=kja::now();cfg.host=combat_stream.state.host_epoch;cfg.area=combat_stream.state.area_id;
  // Bit 1 is NPC-only first-person scope (bit 0 remains the DUEL13N2 pause hold).
  if(cfg.npc_pairs&&!(pose_stream.paired.flags&KJA_JA_THIRD_PERSON))cfg.receiver_state|=2u;else cfg.receiver_state&=~2u;
- const char* term=scope_term();cfg.on=term?0:1;const int h13n2=hold13n2_step();if(h13n2==2)end("menu_pause"); // Keeps Cfg.on, receiver_state and the deadline while holding
+ const char* term=scope_term();if(!term&&kja_clash57_hook&&kja_clash57_hook())term="clash57_dueling_off"; /* Dueling Off = no duel exchange */cfg.on=term?0:1;const int h13n2=hold13n2_step();if(h13n2==2)end("menu_pause"); // Keeps Cfg.on, receiver_state and the deadline while holding
  if(cfg.admit&&cfg.trace&&std::strcmp(term?term:"ok",scope_last)){scope_last=term?term:"ok";log("DUEL13M scope on=%u term=%s",cfg.on,scope_last);}
  if(cfg.area!=sum_area){if(sum_area)summary(true);sum_area=cfg.area;}
  Status next{};const bool got=read(mapping.data->status,next);const auto qnow=kja::now(),qf=kja::frequency();

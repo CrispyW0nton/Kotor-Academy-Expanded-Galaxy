@@ -142,6 +142,37 @@ void install_test(const wchar_t* ini) { // DllMain: before the exe lists its Wor
         test_on = true;
     }
 }
+// The exe's loader above mounts the account's KOTOR II Workshop items in BOTH campaigns; a Workshop 2DA then replaces
+// ours (#4: K1 creator table_short, wrong faces). DllMain, before the exe runs it: loader -> xor al,al; ret
+// (DeSteamify's form, read by report as loader=off). No player switch. Not the Steam exe = nothing to do.
+const char* off_status = "not_run";
+int off_items = -1;
+bool off_told = false;
+void install_off() {
+    if (!steam_host()) {
+        off_status = "not_steam_host";
+        return;
+    }
+    unsigned char* p = reinterpret_cast<unsigned char*>(loader_va);
+    off_items = *reinterpret_cast<const volatile int*>(count_va);
+    if (!memcmp(p, loader_off, 3)) {
+        off_status = "already";
+        return;
+    }
+    if (memcmp(p, loader_on, 9)) {
+        off_status = "bytes_differ";
+        return;
+    }
+    DWORD old = 0;
+    if (!VirtualProtect(p, 3, PAGE_EXECUTE_READWRITE, &old)) {
+        off_status = "protect_failed";
+        return;
+    }
+    memcpy(p, loader_off, 3);
+    VirtualProtect(p, 3, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 3);
+    off_status = off_items > 0 ? "ok_late" : "ok";
+}
 void report() { // every frame from md13s1_pad_poll: one line 3 s after the first frame, again when the count changes (max 4)
     static uint64_t at = 0;
     static int last = -2;
@@ -150,6 +181,10 @@ void report() { // every frame from md13s1_pad_poll: one line 3 s after the firs
     if (!at) at = now + 3000;
     if (now < at || told >= 4) return;
     at = now + 5000;
+    if (!off_told) {
+        off_told = true;
+        log("WSOFF64 workshop loader off: %s items_at_patch=%d", off_status, off_items);
+    }
     if (!steam_host()) {
         if (last != -1) {
             last = -1;

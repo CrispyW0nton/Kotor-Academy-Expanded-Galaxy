@@ -244,6 +244,53 @@ inline void kja_hud_restore() {
     kja_hud_apply(false);
 } // game thread only; never from DllMain
 
+inline bool hudone62_enabled = false;
+struct HudOne62State {
+    uint32_t frame = 0;
+    bool decided = false, hidden = false;
+    uint64_t report_at = 0;
+    unsigned suppressed = 0;
+};
+inline HudOne62State hudone62{};
+
+inline void hudone62_present(uint32_t frame, bool action, const char* why) {
+    auto& h = hudone62;
+    if (h.decided && h.frame == frame) return;
+    h.decided = true;
+    h.frame = frame;
+    kja_hud_apply(action);
+    const bool hidden = state().swapped_now != 0;
+    if (hidden != h.hidden) {
+        KJA_HUD_LOG("HUDONE62 v001 edge to=%s why=%s frame=%u", hidden ? "action" : "classic",
+                    action && !hidden ? "unavailable" : why, frame);
+        h.hidden = hidden;
+    }
+    const uint64_t now = GetTickCount64();
+    if (!h.report_at) h.report_at = now;
+    if (now - h.report_at >= 1000) {
+        if (h.suppressed)
+            KJA_HUD_LOG("HUDONE62 v001 suppressed_opposite=%u interval_ms=%llu frame=%u", h.suppressed,
+                        static_cast<unsigned long long>(now - h.report_at), frame);
+        h.suppressed = 0;
+        h.report_at = now;
+    }
+}
+
+// Early exits in the host frame also resolve to Classic. The render fallback runs on the HUD02 game thread and owns
+// target cleanup and drawing only.
+struct HudOne62Frame {
+    const uint32_t& frame;
+    ~HudOne62Frame() {
+        if (hudone62_enabled) hudone62_present(frame, false, "release");
+    }
+};
+inline void hudone62_retail_fallback() {
+    if (hudone62_enabled) {
+        if (hudone62.hidden) ++hudone62.suppressed;
+    } else
+        kja_hud_apply(false);
+}
+
 // For `kja status`.
 inline void kja_hud_status(char* out, size_t n) {
     const State& s = state();

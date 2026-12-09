@@ -26,6 +26,10 @@ inline void (*verdict)(uint32_t attacker, uint32_t target, const kja_vec3& point
                        bool killed) = nullptr;
 // CB01 accepted a damaging melee / unarmed contact on a droid body. Presentation only.
 inline void (*droid_melee)(const kja_vec3& point, uint32_t seed, bool crit) = nullptr;
+inline void (*gore62_melee)(const kja_vec3& point, uint32_t target, uint32_t weapon, uint32_t seed,
+                            bool killed) = nullptr;
+inline void (*b63_contact)(const kja_vec3& point, const kja_vec3& normal,
+                           unsigned kind) = nullptr; // 1 body, 2 droid, 3 world
 // DROIDLIVE53 cosmetic suppression bolt, with no CB01 or weapon command.
 inline void (*droidlive53_miss)(uint32_t, uint32_t, const kja_equipped_weapon&, bool, const kja_vec3&, float,
                                 unsigned) = nullptr;

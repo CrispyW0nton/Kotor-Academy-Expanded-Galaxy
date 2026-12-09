@@ -181,6 +181,12 @@ inline void tick(const kja_form_rules::Table& table, kja_form_rules::Setup setup
     if (race < 0) return;
     int tier = speed_tier(id, combat, frame);
     auto desired = kja_style::plan(table, setup, form, tier, enabled, rule_state, true, live, tempo, offhand, id, race);
+    if (enabled && table.buffs) {
+        const int ads57_b = kja_ads57::bonus(live);
+        if (ads57_b) kja_style::add(desired, kja_style::atk, ads57_b, false, id, race);
+        const int ads57_a = kja_ads57::ads_bonus(live);
+        if (ads57_a) kja_style::add(desired, kja_style::atk, ads57_a, false, id, race);
+    } // Blaster bonus + full-aim bonus
     auto old = lifecycle.record.plan;
     const char* reason = !rule_state || !live           ? "live_off"
                          : old.shape != setup.shape     ? "shape"

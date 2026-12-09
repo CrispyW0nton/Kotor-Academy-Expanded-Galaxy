@@ -26,6 +26,7 @@ struct Sample {
     bool requested;
     bool world_ready;
     bool owned;
+    uint64_t entry_overlap_at = 0;
 };
 
 struct Decision {
@@ -41,12 +42,14 @@ struct Guard {
     uint32_t signals = 0;
     bool have_visit = false, clearing = false, reported_watchdog = false, had_owner = false;
 
+    uint64_t entry_overlap_at = 0;
+
     Cause world_cause(uint64_t now, uint64_t entry_grace) const {
-        return !have_visit                              ? Cause::transition
-               : signals                                ? Cause::scene
-               : now - entry_at < entry_grace           ? Cause::entry
-               : clearing && now - clear_at < settle_ms ? Cause::settling
-                                                        : Cause::none;
+        return !have_visit                                                            ? Cause::transition
+               : signals                                                              ? Cause::scene
+               : now - (entry_overlap_at ? entry_overlap_at : entry_at) < entry_grace ? Cause::entry
+               : clearing && now - clear_at < settle_ms                               ? Cause::settling
+                                                                                      : Cause::none;
     }
 
     Decision update(const Sample& s) {
@@ -69,6 +72,7 @@ struct Guard {
             reported_watchdog = false;
         }
         signals = s.signals;
+        entry_overlap_at = changed || !s.world_ready || s.signals ? 0 : s.entry_overlap_at;
         had_owner = s.owned;
         const bool stalled =
             s.world_ready && s.owned && signals && !reported_watchdog && s.now - progress_at >= watchdog_ms;

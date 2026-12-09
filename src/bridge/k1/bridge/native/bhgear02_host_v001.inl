@@ -150,9 +150,15 @@ Device devices[] = {
 void configure(const wchar_t* ini) {
     kja_mandjet50::configure(ini);
     kja_calo_host::configureBeta(ini);
+    kja_tall57::configure(ini); // [trackrocket243] tall_rows tall_blast
+    trackrocket243::tallVictims=kja_tall57::blastOn?&kja_tall57::blastVictims:nullptr;
+    configureWhip57(ini); // [bhkit57_whip]
+    configureG5(ini); // [bhkit57_feats] [bhkit57_darts]
     using namespace kja_ranged_mode_key;
     log("BENCH57 workbench tier gate %s", kja_bench57::install(ini_text(ini, L"bhauthority", L"profile", L"") == "K1Campaign",
         ini_uint(ini, L"bench57", L"enabled", 1) != 0)); // (case-81e2518b8d)
+    log("BENCH64 upgrade tier gate %s (K1: any upgrade fits any item, as in KOTOR I)", kja_bench57::install_upgrades(
+        ini_text(ini, L"bhauthority", L"profile", L"") == "K1Campaign", ini_uint(ini, L"bench57", L"upgrades", 1) != 0));
     if (!ini_uint(ini, L"kja", L"bhgear02", 0)) return;
     const auto campaign = ini_text(ini, L"bhauthority", L"profile", L"");
     profile = campaign == "K2" ? 2 : campaign == "K1Campaign" ? 3 : 0;
@@ -450,11 +456,26 @@ void fireStun361(uintptr_t body) {
     } __except(EXCEPTION_EXECUTE_HANDLER) { grenade01_toast("Projector unavailable",1200); }
 }
 
+// Ledger::selected carries
+// (press serial << 8) | bhwire::Bolt for 300 ms after the press, else 0.
+namespace wristone62 {
+inline uint32_t serial = 0;
+inline DWORD at = 0;
+inline void press() { serial = (serial + 1) & 0xffffffu; if (!serial) serial = 1; at = GetTickCount(); }
+inline DWORD selected() { return serial && GetTickCount() - at < 300 ? (DWORD(serial) << 8) | DWORD(bhwire::Bolt) : 0; }
+inline uint32_t launcher(uintptr_t body) { // the worn right-forearm item id (dart57Row / whip57Row checked it is the launcher)
+    const auto inv = body ? kja_cb_native::field<uintptr_t>(body, 0x1150) : 0;
+    const auto it = inv ? ordnance_host::worn(inv, 256) : 0;
+    const uint32_t id = it ? kja_cb_native::field<uint32_t>(it, 0x14) : 0;
+    return id == KJA_ITEM_NONE ? 0 : id;
+}
+}
 // The Alt+G picker's wrist blaster row, Classic only (patch_wheelbolt57_v001 docstring): the worn
 // all-in-one's bolt property (WRISTBOLT57) or a kja_bhbolt on the right forearm, with the bolt learned (device 3).
 bool bolt57Row(uintptr_t body, uint32_t& item, uint8_t& property) {
     __try {
-        if (!enabled || fault || !body || !kja::galaxy_travel204::classic355 || !kja::galaxy_travel204::classic355()) return false;
+        const bool classic62 = kja::galaxy_travel204::classic355 && kja::galaxy_travel204::classic355();
+        if (!enabled || fault || !body || (!classic62 && !(kja_enemy::runtime.live() && kja_enemy::runtime.in.action))) return false;
         const auto inv=kja_cb_native::field<uintptr_t>(body,0x1150);
         const auto stats=kja_cb_native::field<uintptr_t>(body,0x1198);
         if (!inv || !stats || !learned(stats,3,true)) return false;
@@ -476,6 +497,11 @@ void fireBolt57(uintptr_t body) {
         uint32_t id=0; uint8_t property=0;
         if (!bolt57Row(body,id,property) || !kja_item_runtime::original_select || !kja_item_runtime::authorized(body)) {
             grenade01_toast("Wrist blaster unavailable",1600); return;
+        }
+        if (!(kja::galaxy_travel204::classic355 && kja::galaxy_travel204::classic355())) {
+            wristone62::press();
+            log("WRISTONE62 v001 wheel bolt press=%u item=%08x property=%u", wristone62::serial, id, unsigned(property));
+            grenade01_toast("Wrist blaster", 900); return;
         }
         const auto target=kja_target02::force_target();
         const auto enemy=kja_target02::resolve_hostile(kja_target02::client(),target);
@@ -516,6 +542,8 @@ bool queueWristRocket(uint32_t actor,uint32_t area,uint32_t epoch,uint32_t item,
     return true;
 }
 
+#include "bhkit57_g5_host_v001.inl" // Own Whipcord / Toxic Darts feats + the Toxic Darts row
+#include "bhkit57_whip_host_v003.inl" // The whipcord + tied-up stun + per-body cord
 #include "ordnance243_native_wrist_v001.inl"
 
 void frame(bool allowed, DWORD actor, DWORD area, DWORD epoch, DWORD tick, unsigned __int64 qpc) {
@@ -527,9 +555,10 @@ void frame(bool allowed, DWORD actor, DWORD area, DWORD epoch, DWORD tick, unsig
     if (usable) playergear256FinishLastUse(actor,area,epoch,gear);
     else playergear256Exhausted = {};
     if (kja_calo_host::playerWristReview()) {
-        const DWORD hook=usable?usableHook(actor,gear):0;
+        const DWORD hook=0; // usableHook never matched (that .uti carries kja_bhrocket)
         const auto kind=kja_calo_host::playerWristKind();
-        const auto item=kind==2 ? hook : !usable || !kind ? 0 :
+        const uint32_t own62=usable ? kja_calo_host::playerOwnItem62() : 0;
+        const auto item=own62 ? own62 : kind==2 ? hook : !usable || !kind ? 0 :
             kind==bhwire::Flame && gear.flameItem ? gear.flameItem : wristItemId(actor,kind);
         kja_calo_host::playerWristWorn(usable,actor,area,epoch,item);
         if (hook) kja_calo_host::playerWristHook(actor,area,epoch,hook);
@@ -563,9 +592,7 @@ void frame(bool allowed, DWORD actor, DWORD area, DWORD epoch, DWORD tick, unsig
             book->belt = gear.belt;
             book->mask = mask;
             auto& hook=shared->hooks[book-shared->books];
-            const bool tool=ordnance_host::admitted && ordnance_host::context.actor==actor &&
-                ordnance_host::context.area==area && ordnance_host::context.epoch==epoch &&
-                ordnance_host::hookItem && ordnance_host::hookSerial;
+            const bool tool=false; // Hooks keeps the jet thrust + modifiers
             if (!same) hook={};
             if (!tool || hook.item!=ordnance_host::hookItem || hook.command!=ordnance_host::hookSerial) {
                 const DWORD thrust=hook.thrust; hook={}; hook.thrust=thrust;
@@ -586,7 +613,7 @@ void frame(bool allowed, DWORD actor, DWORD area, DWORD epoch, DWORD tick, unsig
                 }
             }
             hudFuel=book->pools.fuel;
-            book->selected = 0;
+            book->selected = wristone62::selected();
             flightHintReady = gear.belt == 1;
             book->flameItem = gear.flameItem;
             const bool inputSafe = gear.flameItem && (ordnance_host::flameInput.item || ordnance_host::customFlameKey) &&
@@ -630,6 +657,8 @@ void frame(bool allowed, DWORD actor, DWORD area, DWORD epoch, DWORD tick, unsig
             bhwire::link().release();
         }
     }
+    whip57Frame(usable, actor); // The cord
+    g5Frame(actor); // The feats come with Wrist Ordnance
     if (!usable) kja_calo_host::playerLiveFlameStop(!kja_enemy::runtime.in.loading);
     calokit01WristFrame(usable, actor, area, epoch,gear.flameItem);
 }

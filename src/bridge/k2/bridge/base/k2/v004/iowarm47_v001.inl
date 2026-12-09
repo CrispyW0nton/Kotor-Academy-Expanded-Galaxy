@@ -46,6 +46,12 @@ static std::vector<std::string> warm_names; // written before the worker starts,
 static unsigned a_files = 0, a_missing = 0, a_ranges = 0;
 static double a_mb = 0, a_seconds = 0;
 static bool a_let_go = false;
+namespace sw61 { // Forward declarations (body: streamwarm61_v002.inl, included before install)
+static std::atomic<bool> on{false};
+static HANDLE take(LPCSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE);
+static void learn(LPCSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE, uint64_t, bool, bool);
+static bool drop(LPCSTR);
+}
 
 static bool rel(const char* p, std::string& out) { // lower-case path below the game folder
     char full[MAX_PATH];
@@ -74,8 +80,17 @@ static HANDLE WINAPI hook_create(LPCSTR name, DWORD access, DWORD share, LPSECUR
     LARGE_INTEGER a, b;
     QueryPerformanceCounter(&a);
     if (main) main_io.store(1);
-    HANDLE h = real_create(name, access, share, sa, disp, flags, tpl);
-    DWORD err = GetLastError();
+    HANDLE h = sw61::on ? sw61::take(name, access, share, sa, disp, flags, tpl) : INVALID_HANDLE_VALUE;
+    const bool sw_handed = h != INVALID_HANDLE_VALUE;
+    DWORD err = 0;
+    if (!sw_handed) {
+        h = real_create(name, access, share, sa, disp, flags, tpl);
+        err = GetLastError();
+    }
+    if (h == INVALID_HANDLE_VALUE && err == ERROR_SHARING_VIOLATION && sw61::on && sw61::drop(name)) {
+        h = real_create(name, access, share, sa, disp, flags, tpl);
+        err = GetLastError();
+    } // Our spare held it
     if (h == INVALID_HANDLE_VALUE && err == ERROR_SHARING_VIOLATION &&
         holding.load()) { // our read-ahead may hold this file: it lets go for good, then one more try
         let_go.store(1);
@@ -98,6 +113,8 @@ static HANDLE WINAPI hook_create(LPCSTR name, DWORD access, DWORD share, LPSECUR
                 handles.erase(h);
         } catch (...) {}
     }
+    if (sw61::on && h != INVALID_HANDLE_VALUE)
+        sw61::learn(name, access, share, sa, disp, flags, tpl, uint64_t(b.QuadPart - a.QuadPart), sw_handed, main);
     if (main) {
         const uint64_t dt = uint64_t(b.QuadPart - a.QuadPart);
         f_ticks += dt;
@@ -363,6 +380,7 @@ static DWORD WINAPI worker(LPVOID ahead) {
     }
 }
 
+#include "streamwarm61_v002.inl" // Spare handles for streamed sounds ([kja] streamwarm, default 0 = off)
 static bool install() {
     wchar_t ini[MAX_PATH];
     path(ini, L"kja_bridge.ini");
@@ -400,6 +418,7 @@ static bool install() {
     if (t) CloseHandle(t);
     log("IOWARM47 on v002 open_hook=%d read_hook=%d list_files=%u list_ranges=%u ahead=%d worker=%d", int(a), int(b),
         unsigned(names.size()), unsigned(warm.size()), int(ahead), int(t != nullptr));
+    sw61::start(ini); // [kja] streamwarm (default 0 = off)
     return a || b;
 }
 
@@ -437,6 +456,7 @@ static void tick() { // once per game frame, main thread
         log("IOWARM47 read ahead files=%u missing=%u ranges=%u MB=%.1f seconds=%.1f let_go_for_game=%d", a_files,
             a_missing, a_ranges, a_mb, a_seconds, int(a_let_go));
     }
+    sw61::tick(); // Its log lines, main thread
 }
 static void set_live(bool v) {
     live.store(v ? 1 : 0);
