@@ -7,6 +7,7 @@
 // This program as a whole is therefore distributed under the GNU General Public License, version 3 or (at your option) any later
 // version. See LICENSE-GPL-3.0.txt and THIRD_PARTY_NOTICES.md next to the source.
 using System.Collections.Concurrent;
+using System.Reflection;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -52,6 +53,12 @@ public static class Nexus
     /// <summary>The best reference known so far (after <see cref="ResolveAsync"/>: with the file id).</summary>
     public static NexusRef? Lookup(ArchiveItem a) => known.TryGetValue(a.Sha256, out var r) ? r : Parse(a);
 
+    /// <summary>0.1.16: Nexus Mods' API policy asks every application to name itself on each API request (Application-Name and
+    /// Application-Version headers). Sent on the one API request kja-dl makes (the public GraphQL file lookup); still no key, no sign-in.</summary>
+    const string AppName = "KotorAcademySetup";
+    static readonly string AppVersion = (typeof(Nexus).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                                         ?? typeof(Nexus).Assembly.GetName().Version?.ToString(3) ?? "0.0.0").Split('+')[0];
+
     const string FilesQuery = "query($m:ID!,$g:ID!){modFiles(modId:$m,gameId:$g){fileId uri sizeInBytes}}";
 
     /// <summary>Finds the file id of every Nexus row through Nexus's public GraphQL API (no sign-in): the file whose stored name is
@@ -63,8 +70,13 @@ public static class Nexus
         {
             try
             {
-                using var resp = await http.PostAsJsonAsync("https://api.nexusmods.com/v2/graphql",
-                    new { query = FilesQuery, variables = new { m = grp.Key.ModId.ToString(), g = grp.Key.GameId.ToString() } }, ct);
+                using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.nexusmods.com/v2/graphql")
+                {
+                    Content = JsonContent.Create(new { query = FilesQuery, variables = new { m = grp.Key.ModId.ToString(), g = grp.Key.GameId.ToString() } })
+                };
+                req.Headers.Add("Application-Name", AppName);
+                req.Headers.Add("Application-Version", AppVersion);
+                using var resp = await http.SendAsync(req, ct);
                 if (!resp.IsSuccessStatusCode) continue;
                 using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
                 if (!doc.RootElement.TryGetProperty("data", out var data) || !data.TryGetProperty("modFiles", out var files) || files.ValueKind != JsonValueKind.Array) continue;

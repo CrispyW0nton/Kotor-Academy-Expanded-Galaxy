@@ -27,5 +27,5 @@ Nexus Mods application registration; it identifies itself as KotorAcademySetup.
 
 ## Sites
 
-kja-dl downloads each file from the page its author published it on. Nexus Mods files are downloaded either by the player pressing the
+kja-dl downloads each file from the page its author published it on. Nexus Mods files are downloaded by the player pressing the
 site's own download button. Since 0.1.14 kja-dl asks for no Nexus Mods API key and never uses one.
