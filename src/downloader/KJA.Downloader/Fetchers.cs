@@ -6,7 +6,7 @@ using CG.Web.MegaApiClient;
 
 namespace KJA.Downloader;
 
-public enum ItemState { Queued, Downloading, Verifying, Done, AlreadyPresent, NeedsBrowser, Failed }
+public enum ItemState { Queued, Downloading, Verifying, Done, AlreadyPresent, NeedsBrowser, Failed, Interrupted, Note }   // 0.1.13: Interrupted (browser download stopped; resumed or re-queued)
 
 /// <summary>Progress / result for one archive. Bytes are of the archive being written.</summary>
 public sealed record ItemStatus(ArchiveItem Item, ItemState State, long BytesDone = 0, string? Detail = null);
@@ -162,6 +162,7 @@ public sealed class MegaFetcher
 /// changed page) returns a reason and the item goes to the browser window.</summary>
 public sealed class DeadlyStreamFetcher(HttpClient http, HttpFetcher fetcher)
 {
+    const string Echoes95dSha256 = "e2ea5023b07d352f3f1559c4b84c3b274dbf49282a2a6233f84b1db41baedb7d";
     static readonly Regex Csrf = new(@"csrfKey[""']?\s*[:=]\s*[""'](?<k>[0-9a-f]{32})[""']", RegexOptions.IgnoreCase);
     static readonly Regex FileLink = new(@"<a[^>]+href=[""'](?<u>[^""']*do=download[^""']*r=\d+[^""']*)[""'][^>]*>.*?</a>", RegexOptions.IgnoreCase | RegexOptions.Singleline);
 
@@ -227,9 +228,31 @@ public sealed class DeadlyStreamFetcher(HttpClient http, HttpFetcher fetcher)
         }
         if (pick == null)   // the author renamed the file: take the one whose announced size is the build's; the checksum decides
             foreach (var u in links.Distinct().Take(12))
-                if (await fetcher.LengthAsync(u, dl, ct) == a.Bytes) { pick = u; break; }
+                if (await PickerLengthAsync(a, u, dl, ct) == a.Bytes) { pick = u; break; }
         if (pick == null) return "the page no longer lists the build's file (name and size both differ)";
         return await fetcher.FetchAsync(a, pick, dir, progress, ct, dl);
+    }
+
+    async Task<long?> PickerLengthAsync(ArchiveItem a, string url, string referer, CancellationToken ct)
+    {
+        // Only the Echoes .95d pin has a verified Range HEAD route.
+        if (!string.Equals(a.Sha256, Echoes95dSha256, StringComparison.OrdinalIgnoreCase))
+            return await fetcher.LengthAsync(url, referer, ct);
+
+        // Deadly Stream picker responses can report the archive size only in Content-Range.
+        using var req = new HttpRequestMessage(HttpMethod.Head, url);
+        req.Headers.Referrer = new Uri(referer);
+        req.Headers.Range = new RangeHeaderValue(0, 0);
+        using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (!resp.IsSuccessStatusCode || string.Equals(resp.Content.Headers.ContentType?.MediaType, "text/html", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var range = resp.Content.Headers.ContentRange;
+        if (range is { From: 0, To: 0, Length: > 0 } && string.Equals(range.Unit, "bytes", StringComparison.OrdinalIgnoreCase))
+            return range.Length;
+        // An HTTP 200 with no Content-Range may be the server's normal HEAD response.
+        var length = resp.Content.Headers.ContentLength;
+        return resp.StatusCode == HttpStatusCode.OK && range == null && length is > 0 ? length : null;
     }
 
     /// <summary>As <see cref="FetchAsync"/>, retrying twice after a pause when the site answers 403 / 429 (rate limiting: the same

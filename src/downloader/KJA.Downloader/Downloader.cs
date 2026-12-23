@@ -10,8 +10,6 @@ public sealed class DownloadOptions
     public int DeadlyStreamParallel { get; init; } = 2;
     /// <summary>Try Deadly Stream guest downloads before asking the player to click.</summary>
     public bool DeadlyStreamGuest { get; init; } = true;
-    /// <summary>The player's own Nexus personal API key, when they gave one. A Premium account then needs no clicks for Nexus files.</summary>
-    public string? NexusKey { get; init; }
 }
 
 /// <summary>Fetches every archive the build needs into one folder. Automatic routes run first; whatever needs the player's click
@@ -47,20 +45,12 @@ public sealed class Downloader : IDisposable
         var dss = todo.Where(a => a.Route == Route.DeadlyStream).ToList();
         var nexus = todo.Where(a => a.Route == Route.Browser && Nexus.IsNexus(a)).ToList();
         if (nexus.Count > 0) await Nexus.ResolveAsync(http, nexus, ct);   // file ids, so each page is one click from its download
-        var nexusAuto = !string.IsNullOrWhiteSpace(opt.NexusKey) && nexus.Count > 0;
-        foreach (var a in todo.Where(a => (a.Route == Route.Browser && !(nexusAuto && nexus.Contains(a))) || (a.Route == Route.DeadlyStream && !opt.DeadlyStreamGuest)))
+        foreach (var a in todo.Where(a => a.Route == Route.Browser || (a.Route == Route.DeadlyStream && !opt.DeadlyStreamGuest)))
         { needs.Add(a); progress?.Report(new ItemStatus(a, ItemState.NeedsBrowser, 0, Nexus.IsNexus(a) ? "press Slow download on the file's Nexus page" : "needs a click on the site's own page")); }
-        async Task NexusPremium()
-        {
-            if (!nexusAuto) return;
-            var (left, _) = await NexusApi.FetchAllAsync(http, opt.NexusKey!, nexus, dir, progress, ct);
-            foreach (var (a, why) in left) { needs.Add(a); progress?.Report(new ItemStatus(a, ItemState.NeedsBrowser, 0, why)); }
-        }
         await Task.WhenAll(
             Run(direct, opt.DirectParallel, a => Catalog.DirectUrl(a) is { } u ? fetcher.FetchAsync(a, u, dir, progress, ct) : Task.FromResult<string?>("no direct link")),
             Run(megas, 1, a => mega.FetchAsync(a, dir, progress, ct)),
-            opt.DeadlyStreamGuest ? Run(dss, opt.DeadlyStreamParallel, a => ds.FetchPoliteAsync(a, dir, progress, ct)) : Task.CompletedTask,
-            NexusPremium());
+            opt.DeadlyStreamGuest ? Run(dss, opt.DeadlyStreamParallel, a => ds.FetchPoliteAsync(a, dir, progress, ct)) : Task.CompletedTask);
         return items.Where(needs.Contains).ToList();   // catalog order
     }
 

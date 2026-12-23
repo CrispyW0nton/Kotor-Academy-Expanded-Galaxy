@@ -4,12 +4,10 @@ using KJA.Downloader;
 
 // Machine interface (Setup drives this):
 //   kja-dl --list <list.json> | --csv <PLAYER_DOWNLOADS.csv>  --dest <archive dir>  [--report <report.json>] [--json] [--no-browser]
-//          [--route direct,mega,deadlystream,browser] [--only <name part>] [--max <n>] [--nexus-key-file <file>]
-//   --nexus-key-file: a text file holding the player's own Nexus personal API key (or the KJA_NEXUS_APIKEY environment variable).
-//     With a Premium account the Nexus files then download without clicks. The key is never printed, logged or stored.
+//          [--route direct,mega,deadlystream,browser] [--only <name part>] [--max <n>]
 //   list.json = [{"name": "...", "sha256": "...", "bytes": 123, "page": "https://..."}]
 //   --json: one JSON object per line on stdout, flushed:
-//     {"event":"queued|progress|verified|needs-click|window-open|waiting-for-clicks|failed|done","name":..,"bytes":..,"total":..,"route":..,"reason":..}
+//     {"event":"queued|progress|verified|needs-click|window-open|waiting-for-clicks|interrupted|failed|done","name":..,"bytes":..,"total":..,"route":..,"reason":..}
 //   0.4: the click window opens at the FIRST needs-click (event window-open comes just before it) while the automatic routes carry
 //   on; later needs-click files join the same window. When the automatic part is over and files still wait for the player, one
 //   waiting-for-clicks event says how many ("missing"); the program then waits, without a time limit, until the window closes.
@@ -23,11 +21,6 @@ Console.OutputEncoding = new UTF8Encoding(false);
 // A slow or unstable connection can raise the stall limit (seconds without any data before a download is retried): KJA_DL_STALL_SECONDS
 if (int.TryParse(Environment.GetEnvironmentVariable("KJA_DL_STALL_SECONDS"), out var stallSeconds) && stallSeconds is >= 5 and <= 3600) HttpFetcher.StallLimit = TimeSpan.FromSeconds(stallSeconds);
 
-string? NexusKey()
-{
-    try { if (Opt("--nexus-key-file") is { } f && File.Exists(f)) return File.ReadLines(f).FirstOrDefault()?.Trim(); } catch (IOException) { }
-    return Environment.GetEnvironmentVariable("KJA_NEXUS_APIKEY") is { Length: > 0 } k ? k.Trim() : null;
-}
 if (Opt("--dest") is { } dest) return await Machine(dest);
 
 if (args.Length < 2) { Console.WriteLine("usage: kja-dl --list <json> | --csv <csv> --dest <dir> [--report <json>] [--json] [--no-browser]\n       kja-dl classify <csv> | get <csv> <dir> [--route r,r] [--only text] [--max n] [--browser]"); return 1; }
@@ -53,7 +46,7 @@ var progress = new Progress<ItemStatus>(s =>
 HttpFetcher.ProbeOnly = args.Contains("--probe");
 using var dl = new Downloader();
 var t0 = DateTime.Now;
-var needs = await dl.RunAutomaticAsync(pick, dir, new DownloadOptions { NexusKey = NexusKey() }, progress, CancellationToken.None);
+var needs = await dl.RunAutomaticAsync(pick, dir, new DownloadOptions(), progress, CancellationToken.None);
 Console.WriteLine($"automatic part done in {(DateTime.Now - t0).TotalSeconds:N0} s; {needs.Count} need a click");
 if (needs.Count > 0 && args.Contains("--browser"))
 {
@@ -140,6 +133,10 @@ async Task<int> Machine(string destDir)
                 Emit("needs-click", a, 0, s.Detail); break;
             case ItemState.Failed:
                 lock (gate) reason[a] = s.Detail ?? "failed"; break;
+            case ItemState.Note:   // 0.1.15: what the download window did (page loads, presses, pop-ups, downloads), for Setup's log
+                Emit("note", a, 0, s.Detail); break;
+            case ItemState.Interrupted:   // 0.1.13: a browser download stopped; the reason and what happens next go to Setup's log
+                Emit("interrupted", a, s.BytesDone, s.Detail); break;
         }
     });
 
@@ -147,7 +144,7 @@ async Task<int> Machine(string destDir)
     try
     {
         using var d = new Downloader();
-        var click = await d.RunAutomaticAsync(todo, destDir, new DownloadOptions { NexusKey = NexusKey() }, sink, CancellationToken.None);
+        var click = await d.RunAutomaticAsync(todo, destDir, new DownloadOptions(), sink, CancellationToken.None);
         if (live != null)
         {
             List<ArchiveItem> Open() { lock (gate) return click.Where(a => reason[a] != null).ToList(); }

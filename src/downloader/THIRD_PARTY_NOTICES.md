@@ -12,8 +12,7 @@ Parts of `KJA.Downloader/Nexus.cs` and `KJA.Downloader/BrowserQueueForm.cs` are 
 contributors, licensed under the GNU General Public License version 3 ("The Wabbajack Codebase is under the GPLv3 license"):
 
 - `Wabbajack.DTOs/DownloadStates/ManualDownloadUrls.cs`: the per-file page a download is sent to on Nexus Mods.
-- `Wabbajack.Networking.NexusApi/NexusApi.cs`, `Endpoints.cs`: the validate and download-link calls of the Nexus Mods API.
-- `Wabbajack.Downloaders.Nexus/NexusDownloader.cs`: Premium accounts download through the API, other accounts through the site's page.
+- `Wabbajack.Downloaders.Nexus/NexusDownloader.cs`: downloads go through the site's own page.
 - `Wabbajack.App.Avalonia/ViewModels/Installers/Preflight/AutoOpenPlanner.cs`: when the next manual-download page opens.
 
 The code was rewritten for this program (C#, WinForms + WebView2) and changed: December 2, 2026. kja-dl does not use Wabbajack's
@@ -29,4 +28,4 @@ Nexus Mods application registration; it identifies itself as KotorAcademySetup.
 ## Sites
 
 kja-dl downloads each file from the page its author published it on. Nexus Mods files are downloaded either by the player pressing the
-site's own download button, or through the Nexus Mods API with the player's own API key (Premium members only, as Nexus requires).
+site's own download button. Since 0.1.14 kja-dl asks for no Nexus Mods API key and never uses one.

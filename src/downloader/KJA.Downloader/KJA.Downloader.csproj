@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>KJA.Downloader</RootNamespace>
-    <Version>0.1.11</Version>
+    <Version>0.1.15</Version>
   </PropertyGroup>
 
   <ItemGroup>
