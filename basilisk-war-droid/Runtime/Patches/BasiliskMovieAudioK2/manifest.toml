@@ -1,0 +1,12 @@
+[patch]
+id = "basilisk-movie-audio-k2"
+name = "Basilisk Movie Audio K2"
+version = "0.1.1"
+author = "CrispyW0nton"
+description = "Selects Bink WaveOut for OndMov07 when the legacy DirectSound output is silent."
+requires = []
+conflicts = []
+[patch.supported_versions]
+kotor2_steam_aspyr_modded_live = "306F3CF9C45B8D9A086AFE10964A3512FC202477D7F8398511B297550990AE51"
+
+kotor2_steam_aspyr = "6A522E71631DCEE93467BD2010F3B23D9145326E1E2E89305F13AB104DBBFFEF"

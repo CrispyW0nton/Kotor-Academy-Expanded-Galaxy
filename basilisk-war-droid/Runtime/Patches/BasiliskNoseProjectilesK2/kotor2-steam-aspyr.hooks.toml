@@ -1,0 +1,22 @@
+[metadata]
+target_versions = ["306F3CF9C45B8D9A086AFE10964A3512FC202477D7F8398511B297550990AE51", "6A522E71631DCEE93467BD2010F3B23D9145326E1E2E89305F13AB104DBBFFEF"]
+
+[[hooks]]
+address = 0x68f301
+type = "detour"
+function = "DispatchBasiliskNose"
+original_bytes = [0xc7, 0x45, 0xf0, 0x0, 0x0, 0x0, 0x0]
+
+[[hooks.parameters]]
+source = "ebp"
+type = "pointer"
+
+[[hooks]]
+address = 0x828bff
+type = "detour"
+function = "ResolveBasiliskNosePacket"
+original_bytes = [0x8b, 0x15, 0xa4, 0xb4, 0xa1, 0x0]
+
+[[hooks.parameters]]
+source = "ebp"
+type = "pointer"

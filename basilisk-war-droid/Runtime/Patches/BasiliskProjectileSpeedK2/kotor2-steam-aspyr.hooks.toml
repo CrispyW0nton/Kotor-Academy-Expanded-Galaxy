@@ -1,0 +1,16 @@
+[metadata]
+target_versions = ["306F3CF9C45B8D9A086AFE10964A3512FC202477D7F8398511B297550990AE51", "6A522E71631DCEE93467BD2010F3B23D9145326E1E2E89305F13AB104DBBFFEF"]
+
+# FUN_00548b10: all distance-based path modifiers converge here, before
+# duration = distance / speed * 1000. x87 stack is empty at this boundary.
+# EBP-10 holds speed, EBP-70 the server actor, EBP-14 the spell row.
+# Replay the untouched FLD/FCOMP and native duration/impact scheduling.
+[[hooks]]
+address = 0x00548cfb
+type = "detour"
+function = "ScaleBasiliskProjectileSpeed"
+original_bytes = [0xd9, 0x45, 0xf0, 0xdc, 0x1d, 0x38, 0x6b, 0x98, 0x00]
+
+[[hooks.parameters]]
+source = "ebp"
+type = "pointer"

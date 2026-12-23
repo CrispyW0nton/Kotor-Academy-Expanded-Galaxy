@@ -1,0 +1,3 @@
+LIBRARY BasiliskMovieAudioK2
+EXPORTS
+    SelectBasiliskMovieAudio

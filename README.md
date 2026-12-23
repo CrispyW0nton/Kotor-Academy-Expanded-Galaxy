@@ -104,6 +104,10 @@ which opens a prefilled issue here (that needs a GitHub account).
 Press **Check for Updates** in the launcher. The update downloads in the background and is applied the next time you press
 **Play**. Your saves, options and key bindings are kept.
 
+## Basilisk War Droid
+[Basilisk War Droid 1.0.3](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/download/installer-v0.2.80/Basilisk_War_Droid_1.0.3.zip) is ShaolinGhost's own KOTOR II mod, which Kotor Academy uses.
+The source code of its installer and its other programs is in [basilisk-war-droid](basilisk-war-droid).
+
 ## Credits and licences
 Kotor Academy builds on the work of many others. See [CREDITS.md](CREDITS.md) and the licence texts in [licenses](licenses).
 

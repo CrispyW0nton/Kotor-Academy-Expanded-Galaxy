@@ -1,0 +1,4 @@
+LIBRARY BasiliskNoseProjectilesK2
+EXPORTS
+    DispatchBasiliskNose
+    ResolveBasiliskNosePacket

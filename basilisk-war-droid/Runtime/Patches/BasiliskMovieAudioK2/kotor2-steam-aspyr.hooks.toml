@@ -1,0 +1,10 @@
+[metadata]
+target_versions = ["306F3CF9C45B8D9A086AFE10964A3512FC202477D7F8398511B297550990AE51", "6A522E71631DCEE93467BD2010F3B23D9145326E1E2E89305F13AB104DBBFFEF"]
+[[hooks]]
+address = 0x40d012
+type = "detour"
+function = "SelectBasiliskMovieAudio"
+original_bytes = [0x8b, 0x85, 0x10, 0xff, 0xff, 0xff]
+[[hooks.parameters]]
+source = "ebp"
+type = "pointer"

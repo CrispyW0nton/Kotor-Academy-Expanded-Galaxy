@@ -1,0 +1,14 @@
+[metadata]
+target_versions = ["306F3CF9C45B8D9A086AFE10964A3512FC202477D7F8398511B297550990AE51", "6A522E71631DCEE93467BD2010F3B23D9145326E1E2E89305F13AB104DBBFFEF"]
+
+# 863650: ECX visual saved at EBP-34; uint16 animation argument at EBP+8.
+# Replay argument load/store after the exact-model compatibility mapping.
+[[hooks]]
+address = 0x00863659
+type = "detour"
+function = "ResolveBasiliskCastLoop"
+original_bytes = [0x66, 0x8b, 0x45, 0x08, 0x66, 0x89, 0x45, 0xf4]
+
+[[hooks.parameters]]
+source = "ebp"
+type = "pointer"
