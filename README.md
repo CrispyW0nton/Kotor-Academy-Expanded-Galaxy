@@ -9,18 +9,18 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
 ## How to install
 
 **1. Before you start**
-- From Steam, install these games and start each one once. Use the English version, with no beta branch:
+- From Steam or GOG, install these games and start each one once. Use the English version, with no beta branch:
   - *Knights of the Old Republic*
   - *Knights of the Old Republic II - The Sith Lords*
-  - *Jedi Knight: Jedi Academy*
-- In Steam, unsubscribe from every Workshop mod for *Knights of the Old Republic II*. Setup (v36 and newer) checks this and does not
+  - *Jedi Knight: Jedi Academy* (from Steam or GOG)
+- Steam only: unsubscribe from every Workshop mod for *Knights of the Old Republic II*. Setup (v36 and newer) checks this and does not
   install while any are still there: press **Open my subscriptions**, unsubscribe, start Steam once so it removes them, then press **Check again**.
 - Setup copies files from your own games, so they must be unmodified. If you installed mods with KOTORModSync, Setup (v29 and
   later) takes the original files from KOTORModSync's own backup of the game by itself. If other mods changed the game folders, first
-  use Steam's **Verify integrity of game files** on each game (Properties > Installed Files). Setup tells you which game it is if it
+  use Steam's **Verify integrity of game files** on each game (Properties > Installed Files), or in GOG Galaxy **Manage installation** > **Verify / Repair**. Setup tells you which game it is if it
   finds changed files. An install folder made with an older Setup: download the current `KJA-Setup.exe` and press **Install / Repair**.
-- GOG: Setup recognises the GOG versions of the games. KOTOR II from GOG is not supported yet; Setup tells you so, and you can choose
-  a Steam copy of KOTOR II if you have one. GOG support is being finished, and Setup updates itself when it is ready.
+- GOG: supported since v0.2.99. The [v0.2.99 page](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/beta-v0.2.99) has the guide
+  for GOG and says how much room you need. Download `KJA-Setup.exe` from that page, not from the Installer release, and choose a new, empty install folder.
 - Install *Star Wars: The Old Republic* (free to play). Setup needs it.
 - Install the [Microsoft .NET 9 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/9.0).
 - Free space with Setup v36 and newer on a normal Windows (NTFS) drive: about **83 GB** at the peak while installing and about **76 GB**
@@ -34,7 +34,7 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   launcher cannot shrink it there. Setup (v33 and newer) checks the drive's block size and says how much room it needs. An NTFS drive is best.
 
 **2. Install**
-- Download **`KJA-Setup.exe`** (38.3 MB) from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.80) into an empty folder of its own outside Downloads, Desktop and OneDrive. Use this Setup, not the `KJA-Setup.exe` attached to a game release (beta-v0.2.x): that one is only the launcher's update helper and cannot install the game. A folder such as `C:\KJA_Setup` works; run it there. Setup keeps itself current: each time it starts, it checks the release and replaces itself with a newer Setup if there is one. A Setup downloaded before December 4, 2026 (v024 or older) cannot do this: download it once more. This installer installs v0.2.80; the launcher then updates it to the current release (v0.2.81) in one step (see **3. Updates**). If Windows Security or your antivirus stops or removes Setup or the launcher, add the Setup folder and the install folder as exclusions, then run Setup again.
+- Download **`KJA-Setup.exe`** (38.3 MB) from the [Installer release](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/installer-v0.2.80) into an empty folder of its own outside Downloads, Desktop and OneDrive. Steam: use this Setup, not the `KJA-Setup.exe` attached to a game release (beta-v0.2.x). GOG: use the `KJA-Setup.exe` from the [v0.2.99 page](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/beta-v0.2.99). A folder such as `C:\KJA_Setup` works; run it there. Setup keeps itself current: each time it starts, it checks the release and replaces itself with a newer Setup if there is one. A Setup downloaded before December 4, 2026 (v024 or older) cannot do this: download it once more. This installer installs v0.2.80; the launcher then updates it to the current release (v0.2.81) in one step (see **3. Updates**). If Windows Security or your antivirus stops or removes Setup or the launcher, add the Setup folder and the install folder as exclusions, then run Setup again.
 - Check the folders it found. Set **Install Kotor Academy to** to a short path without spaces, for example `D:\KotorAcademy`.
   If an install stopped part-way, just run Setup again: it opens the same install folder and places only the files still missing.
 - **Install: Full / Lite** (Setup v36 and newer): **Lite** leaves out the HD cutscenes (it unticks **Upscaled cutscenes**); **Full** ticks it again.
@@ -83,7 +83,7 @@ Need help? Join our [Discord](https://discord.gg/zyU7su59Hd) and send `KJA_SETUP
   until it says it is the current Setup (v34 or newer). That refreshes the copy the launcher uses. Nothing is installed again.
 
 ### Why about 185 GB
-The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR II engine), each with the HD textures and HD movies, plus models including the character creator heads: 152.5 GB right after Setup, which wants 30 GB of working room on top while it installs. Your Steam games are only read. The first time the launcher opens, it cleans up in the background: it shares the identical movies between the two campaigns and uses Windows file compression. Measured on a clean install: 152.5 GB after Setup, **75.6 GB** after the clean-up. Explorer's folder size can show more, because it counts the shared movies twice. Setup v36 and newer do this while they install (NTFS drives), so the install needs far less free space; measured figures will follow.
+The install is two complete campaign folders (KOTOR II, and KOTOR I on the KOTOR II engine), each with the HD textures and HD movies, plus models including the character creator heads: 152.5 GB right after Setup, which wants 30 GB of working room on top while it installs. Your own games are only read. The first time the launcher opens, it cleans up in the background: it shares the identical movies between the two campaigns and uses Windows file compression. Measured on a clean install: 152.5 GB after Setup, **75.6 GB** after the clean-up. Explorer's folder size can show more, because it counts the shared movies twice. Setup v36 and newer do this while they install (NTFS drives), so the install needs far less free space; measured figures will follow.
 
 ## Known issues
 - **Launch check: `game/BasiliskLauncher.exe` missing** (Play refused), or Setup reports that `Basilisk_War_Droid_1.0.3.zip` has the wrong size.
