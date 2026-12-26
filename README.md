@@ -19,7 +19,7 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   later) takes the original files from KOTORModSync's own backup of the game by itself. If other mods changed the game folders, first
   use Steam's **Verify integrity of game files** on each game (Properties > Installed Files), or in GOG Galaxy **Manage installation** > **Verify / Repair**. Setup tells you which game it is if it
   finds changed files. An install folder made with an older Setup: download the current `KJA-Setup.exe` and press **Install / Repair**.
-- GOG: supported since v0.2.99. The [v0.2.99 page](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/beta-v0.2.99) has the guide
+- GOG: KOTOR I and KOTOR II from GOG are supported since v0.2.99. The [v0.2.99 page](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/tag/beta-v0.2.99) has the guide
   for GOG and says how much room you need. Download `KJA-Setup.exe` from that page, not from the Installer release, and choose a new, empty install folder.
 - Install *Star Wars: The Old Republic* (free to play). Setup needs it.
 - Install the [Microsoft .NET 9 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/9.0).
