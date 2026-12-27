@@ -129,6 +129,22 @@ Kotor Academy builds on the work of many others. See [CREDITS.md](CREDITS.md) an
 
 - The downloader (kja-dl, inside `KJA-Setup.exe`) is a separate GPL-3.0-or-later program; parts of it are adapted from Wabbajack.
 
+## Voice & Audio Transparency Note
+
+This mod features custom dialogue performed by the mod creator and processed using a voice-conversion (speech-to-speech) filter to approximate the character’s original tone.
+
+**Human Performance**  
+Every line was written, acted, and spoken into a microphone by the developer. No text-to-speech generation was used.
+
+**Non-Commercial Fan Project**  
+This mod is 100% free, non-commercial, and created solely out of appreciation for the original game and characters.
+
+**No Affiliation**  
+The original voice actor had no involvement in, endorsement of, or connection to this project.
+
+**Takedown Policy**  
+Out of respect for the original performers and rights holders, any audio files will be promptly removed upon direct request from the voice actor, their representatives, or the studio.
+
 ## Legal
 A fan project. The games are required and are not included. Not affiliated with or endorsed by Lucasfilm, Disney, LucasArts,
 BioWare, Obsidian Entertainment, Raven Software, Electronic Arts or Aspyr.
