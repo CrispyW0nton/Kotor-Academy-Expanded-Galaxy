@@ -4,7 +4,7 @@
 choices, companions, world and dice rolls of both games, and runs the fight on a hidden Jedi Academy runtime: lightsaber duels
 with real exchanges, acrobatics, Force powers you control, first-person blasters and a rebuilt character creator.
 
-> Status: beta (v0.2.100). Updates arrive through **Check for Updates** in the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
+> Status: beta (v0.2.105). Updates install by themselves when you start the launcher. Join the [Discord](https://discord.gg/zyU7su59Hd).
 
 ## How to install
 
@@ -55,7 +55,7 @@ with real exchanges, acrobatics, Force powers you control, first-person blasters
   stay on "Working..." at that step: close it and start KJA-Setup.exe again, and it updates itself to the current Setup.
 
 **3. Updates**
-- In the launcher, press **Check for Updates**. Updates install the next time you press **Play**.
+- Close the game and the launcher, then start the launcher again. It installs the update by itself.
 - After a new install the launcher installs one update each time you open it (a Setup window shows it). Close the launcher and open
   it again until **Check for Updates** says "No newer update on this channel"; then you have the current release. Then leave the
   launcher open, without pressing **Play**, until the bottom line says **Storage optimized** (NTFS drives; about an hour).
@@ -101,8 +101,7 @@ no account. If you are offline, the report is kept and you can send it later. Yo
 which opens a prefilled issue here (that needs a GitHub account).
 
 ## Updating
-Press **Check for Updates** in the launcher. The update downloads in the background and is applied the next time you press
-**Play**. Your saves, options and key bindings are kept.
+Close the game and the launcher, then start the launcher again. It installs the update by itself. Your saves, options and key bindings are kept.
 
 ## Basilisk War Droid
 [Basilisk War Droid 1.0.3](https://github.com/CrispyW0nton/Kotor-Academy-Expanded-Galaxy/releases/download/installer-v0.2.80/Basilisk_War_Droid_1.0.3.zip) is ShaolinGhost's own KOTOR II mod, which Kotor Academy uses.
