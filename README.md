@@ -50,8 +50,12 @@ Stopped halfway? Start Setup again. It carries on where it was.
 
 When Setup says **READY TO PLAY**, open the **Kotor Academy** shortcut.
 
-The first time, let the launcher bring you up to date: close it and open it again until **Check for Updates** says
-"No newer update on this channel". Then press **Play**.
+The first time, the launcher brings you up to date by itself. There are many updates, so give it some time. If it says that another
+update is available, close it and open it again. When **Check for Updates** says "No newer update on this channel", press **Play**.
+
+**Want 37 GB back?** Once Setup has said **READY TO PLAY**, you can delete `KJA_PACK_S001.zip` to `KJA_PACK_S011.zip` and
+`k2rs_30fps_1920x1080.7z` from the folder with your downloads. If you ever install again, Setup fetches them by itself. Keep the other
+archives: some of them need a click on a website.
 
 ## Updates
 
