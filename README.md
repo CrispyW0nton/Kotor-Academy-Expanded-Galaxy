@@ -99,10 +99,7 @@ Kotor Academy builds on the work of many others. See [CREDITS.md](CREDITS.md) an
 
 ## Voice & Audio Transparency Note
 
-This mod features custom dialogue performed by the mod creator and processed using a voice-conversion (speech-to-speech) filter to approximate the character’s original tone.
-
-**Human Performance**  
-Every line was written, acted, and spoken into a microphone by the developer. No text-to-speech generation was used.
+We generated speech through voice acting in our own custom AI voice changer program.
 
 **Non-Commercial Fan Project**  
 This mod is 100% free, non-commercial, and created solely out of appreciation for the original game and characters.
